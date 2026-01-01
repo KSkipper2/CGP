@@ -471,5 +471,6 @@ bool parseDataset(DatasetCharacteristics& dataset, string filePath) {
         return false;
     }
 
+    closeFile(file);
     return true;
 }
