@@ -7,12 +7,42 @@
  * date: 21.11.2025
  */
 
+#include <iostream>
+#include <fstream>
+
+#include "fileHandler.hpp"
+#include "dataset.hpp"
+#include "datasetParser.hpp"
 #include "cgp.hpp"
 
 using namespace std;
 
+/**
+ * @brief Main function
+ * 
+ * Application should be run as ./cgp <dataset_file_path>
+ * 
+ * Dataset filepath argument is mandatory and file is expected to be in ARFF format.
+ * It is assumed that last attribute in the dataset is the output variable and all other
+ * attributes are input variables
+ */
+int main(int argc, char** argv) {
+    string help = "Usage: ./" + string(argv[0]) + " <dataset_file_path>\nDataset file is expected to be in ARFF format\n";
+    if (argc < 2) {
+        cerr << "ERROR: Missing dataset file path argument" << endl;
+        cerr << help;
+        return 1;
+    } else if (argc > 2) {
+        cerr << "ERROR: Too many arguments provided" << endl;
+        cerr << help;
+        return 1;
+    }
 
-int main() {
+    DatasetCharacteristics dataset;
+    if (!parseDataset(dataset, argv[1])) {
+        return 1;
+    }
+
     CGP cgp;
     cgp.run();
 
