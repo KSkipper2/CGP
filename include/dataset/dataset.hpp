@@ -47,7 +47,6 @@ struct Data {
 
 struct DatasetCharacteristics {
     string name;
-    int attribCnt;
     vector<Attribute> attribs;
     vector<Data> data;
 };

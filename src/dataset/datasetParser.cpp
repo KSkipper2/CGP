@@ -268,9 +268,8 @@ bool parseAttribute(DatasetCharacteristics& dataset, ifstream& file, ParseState&
         }
 
         dataset.attribs.push_back(attr);
-        dataset.attribCnt++;
     } else if (word == "DATA") {
-        if (dataset.attribCnt == 0) {
+        if (dataset.attribs.size() == 0) {
             cerr << "ERROR: No attributes defined before @DATA" << endl;
             return false;
         }
