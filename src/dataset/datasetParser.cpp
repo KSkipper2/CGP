@@ -220,14 +220,14 @@ bool parseRelation( string& datasetName, ifstream& file, ParseState& state) {
  * If @ATTRIBUTE is parsed, the attribute is added to the dataset characteristics.
  * If @DATA is parsed, the parse state is updated to DATA
  * 
- * @param dataset Reference to DatasetCharacteristics where the parsed attribute will be added // TODO give only attribs vector and attribCnt as param
+ * @param dataset Reference to DatasetCharacteristics where the parsed attribute will be added
  * @param file File stream object
  * @param state Reference to current parse state, will be updated to DATA on parsing @DATA
  * 
  * @return `true` If parsing was successful
  * @return `false` If parsing failed
  */
-bool parseAttribute(DatasetCharacteristics& dataset, ifstream& file, ParseState& state) {
+bool parseAttribute(vector<Attribute>& attribs, ifstream& file, ParseState& state) {
     string word;
 
     if (!(file >> word)) {
@@ -267,9 +267,9 @@ bool parseAttribute(DatasetCharacteristics& dataset, ifstream& file, ParseState&
             return false;
         }
 
-        dataset.attribs.push_back(attr);
+        attribs.push_back(attr);
     } else if (word == "DATA") {
-        if (dataset.attribs.size() == 0) {
+        if (attribs.size() == 0) {
             cerr << "ERROR: No attributes defined before @DATA" << endl;
             return false;
         }
@@ -415,7 +415,7 @@ bool parseFile(DatasetCharacteristics& dataset, ifstream& file) {
                 break;
             case ATTRIBUTE:
                 if (c == '@') {
-                    if (!parseAttribute(dataset, file, state)) {
+                    if (!parseAttribute(dataset.attribs, file, state)) {
                         cerr << "ERROR: Could not parse dataset, failed to parse @ATTRIBUTE or @DATA at line " << lineNum << endl;
                         return false;
                     }
