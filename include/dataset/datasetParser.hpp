@@ -10,6 +10,10 @@
 #ifndef DATASET_PARSER_HPP
 #define DATASET_PARSER_HPP
 
+#include <string>
+
+#include "dataset.hpp"
+
 using namespace std;
 
 
@@ -20,6 +24,6 @@ enum ParseState {
 };
 
 
-bool parseDataset(ifstream& file, DatasetCharacteristics& dataset);
+bool parseDataset(DatasetCharacteristics& dataset, string filePath);
 
 #endif // DATASET_PARSER_HPP
