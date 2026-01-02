@@ -256,11 +256,9 @@ bool parseAttribute(vector<Attribute>& attribs, ifstream& file, ParseState& stat
         } else if (word == "NOMINAL") {
             attr.type = NOMINAL;
 
-            if (!parseNominal(file, attr.nominalValues.values)) {
+            if (!parseNominal(file, attr.nominalValues)) {
                 return false;
             }
-
-            attr.nominalValues.count = static_cast<int>(attr.nominalValues.values.size());
         } else {
             // NOTE: String is not supported, for this application this argument type cannot be represented
             cerr << "ERROR: Unknown attribute type" << endl;
@@ -328,7 +326,7 @@ bool parseData(const vector<Attribute>& attribs, vector<Data>& data, ifstream& f
                     p = file.peek();
                 }
 
-                if (find(attribs[i].nominalValues.values.begin(), attribs[i].nominalValues.values.end(), NomValue) == attribs[i].nominalValues.values.end()) {
+                if (find(attribs[i].nominalValues.begin(), attribs[i].nominalValues.end(), NomValue) == attribs[i].nominalValues.end()) {
                     return false;
                 }
                 

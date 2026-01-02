@@ -27,10 +27,7 @@ enum AttributeType {
 struct Attribute {
     string name;
     AttributeType type;
-    struct nominalValues_s { // only for NOMINAL type
-        int count;
-        vector<string> values;
-    } nominalValues;
+    vector<string> nominalValues; // only for NOMINAL type
 };
 
 struct dataValue {
