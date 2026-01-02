@@ -12,6 +12,7 @@
 
 #include <string>
 #include <vector>
+#include <limits>
 
 using namespace std;
 
@@ -26,7 +27,11 @@ enum AttributeType {
 struct Attribute {
     string name;
     AttributeType type;
-    vector<string> nominalValues; // only for NOMINAL type
+    // only for NOMINAL type
+    vector<string> nominalValues;
+    // only for NUMERIC, REAL, INTEGER types
+    double minValue = numeric_limits<double>::max();
+    double maxValue = numeric_limits<double>::lowest();
 };
 
 // Only one of the struct members is used at a time (based on AttributeType)

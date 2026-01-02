@@ -293,7 +293,7 @@ bool parseAttribute(vector<Attribute>& attribs, ifstream& file, ParseState& stat
  * @return `true` If parsing was successful
  * @return `false` If parsing failed 
  */
-bool parseData(const vector<Attribute>& attribs, vector<Data>& data, ifstream& file) {
+bool parseData(vector<Attribute>& attribs, vector<Data>& data, ifstream& file) {
     Data dataRow;
 
     for (size_t i = 0; i < attribs.size(); i++) {
@@ -305,15 +305,27 @@ bool parseData(const vector<Attribute>& attribs, vector<Data>& data, ifstream& f
                 if (!(file >> value.numericValue)) {
                     return false;
                 }
+
+                if (value.numericValue < attribs[i].minValue) {
+                    attribs[i].minValue = value.numericValue;
+                }
                 break;
             case REAL:
                 if (!(file >> value.realValue)) {
                     return false;
                 }
+
+                if (value.numericValue < attribs[i].minValue) {
+                    attribs[i].minValue = value.numericValue;
+                }
                 break;
             case INTEGER:
                 if (!(file >> value.integerValue)) {
                     return false;
+                }
+
+                if (value.numericValue < attribs[i].minValue) {
+                    attribs[i].minValue = value.numericValue;
                 }
                 break;
             case NOMINAL: {
