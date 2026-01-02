@@ -17,6 +17,22 @@
 
 using namespace std;
 
+
+bool checkArguments(int argc, char **argv) {
+    string help = "Usage: ./" + string(argv[0]) + " <dataset_file_path>\nDataset file is expected to be in ARFF format\n";
+    if (argc < 2) {
+        cerr << "ERROR: Missing dataset file path argument" << endl;
+        cerr << help;
+        return false;
+    } else if (argc > 2) {
+        cerr << "ERROR: Too many arguments provided" << endl;
+        cerr << help;
+        return false;
+    }
+
+    return true;
+}
+
 /**
  * @brief Main function
  * 
@@ -27,14 +43,7 @@ using namespace std;
  * attributes are input variables
  */
 int main(int argc, char** argv) {
-    string help = "Usage: ./" + string(argv[0]) + " <dataset_file_path>\nDataset file is expected to be in ARFF format\n";
-    if (argc < 2) {
-        cerr << "ERROR: Missing dataset file path argument" << endl;
-        cerr << help;
-        return 1;
-    } else if (argc > 2) {
-        cerr << "ERROR: Too many arguments provided" << endl;
-        cerr << help;
+    if (!checkArguments(argc, argv)) {
         return 1;
     }
 
