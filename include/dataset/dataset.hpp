@@ -20,8 +20,7 @@ enum AttributeType {
     NUMERIC,
     REAL,
     INTEGER,
-    NOMINAL,
-    STRING
+    NOMINAL
 };
 
 struct Attribute {
@@ -30,12 +29,13 @@ struct Attribute {
     vector<string> nominalValues; // only for NOMINAL type
 };
 
+// Only one of the struct members is used at a time (based on AttributeType)
+// (Union doesn't support complex types) // TODO char[256] + check => union
 struct dataValue {
     double numericValue = 0.0;
     double realValue = 0.0;
     long long integerValue = 0;
     string nominalValue;
-    string stringValue;
 };
 
 struct Data {
