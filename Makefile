@@ -7,7 +7,7 @@
 
 CC=g++
 CFLAGS=-g -std=c++20
-SRCS=$(wildcard src/*.cpp)
+SRCS=$(wildcard src/*.cpp src/dataset/*.cpp)
 OBJS=$(patsubst src/%.cpp,$(BUILD_DIR)/%.o,$(SRCS))
 BUILD_DIR=build
 TARGET=cgp
@@ -15,8 +15,8 @@ TARGET=cgp
 # debug flags
 CFLAGS+=-pedantic -Wall -Wextra -Werror
 # developement flags
-CFLAGS+=-fsanitize=address
-LDFLAGS+=-fsanitize=address
+# CFLAGS+=-fsanitize=address
+# LDFLAGS+=-fsanitize=address
 
 
 .PHONY: all debug clean 

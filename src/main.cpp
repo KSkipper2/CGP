@@ -10,9 +10,9 @@
 #include <iostream>
 #include <fstream>
 
-#include "fileHandler.hpp"
-#include "dataset.hpp"
-#include "datasetParser.hpp"
+#include "dataset/fileHandler.hpp"
+#include "dataset/dataset.hpp"
+#include "dataset/datasetParser.hpp"
 #include "cgp.hpp"
 
 using namespace std;

@@ -13,9 +13,10 @@
 #include <iostream>
 #include <exception>
 
-#include "datasetParser.hpp"
-#include "dataset.hpp"
-#include "fileHandler.hpp"
+#include "dataset/datasetParser.hpp"
+#include "dataset/dataset.hpp"
+#include "dataset/fileHandler.hpp"
+#include "debugPrints.hpp"
 
 using namespace std;
 
@@ -149,11 +150,11 @@ bool parseNominal(ifstream& file, vector<string>& values) {
     file.get(c); // '{'
 
     c = file.peek();
-    while (c != EOF || c != '}') {
+    while (c != EOF && c != '}') {
         // read value
         string value = "";
         
-        while (c != ',' || c == '}') {
+        while (c != ',' && c != '}') {
             c = file.get();
             value.push_back(c);
             c = file.peek();
@@ -242,27 +243,31 @@ bool parseAttribute(vector<Attribute>& attribs, ifstream& file, ParseState& stat
             return false;
         }
 
-        if (!(file >> word)) {
-            return false;
-        }
-
-        toUpper(word);
-        if (word == "NUMERIC") {
-            attr.type = NUMERIC;
-        } else if (word == "REAL") {
-            attr.type = REAL;
-        } else if (word == "INTEGER") {
-            attr.type = INTEGER;
-        } else if (word == "NOMINAL") {
+        skipWhitespace(file);
+        char c = file.peek();
+        if (c == '{') {
             attr.type = NOMINAL;
 
             if (!parseNominal(file, attr.nominalValues)) {
                 return false;
             }
         } else {
-            // NOTE: String is not supported, for this application this argument type cannot be represented
-            cerr << "ERROR: Unknown attribute type" << endl;
-            return false;
+            if (!(file >> word)) {
+                return false;
+            }
+    
+            toUpper(word);
+            if (word == "NUMERIC") {
+                attr.type = NUMERIC;
+            } else if (word == "REAL") {
+                attr.type = REAL;
+            } else if (word == "INTEGER") {
+                attr.type = INTEGER;
+            } else {
+                // NOTE: String is not supported, for this application this argument type cannot be represented
+                cerr << "ERROR: Unknown attribute type" << endl;
+                return false;
+            }
         }
 
         attribs.push_back(attr);
@@ -298,6 +303,7 @@ bool parseData(vector<Attribute>& attribs, vector<Data>& data, ifstream& file) {
 
     for (size_t i = 0; i < attribs.size(); i++) {
         char c;
+        string numberStr;
         dataValue value;
 
         switch (attribs[i].type) {
@@ -332,13 +338,20 @@ bool parseData(vector<Attribute>& attribs, vector<Data>& data, ifstream& file) {
                 char p = file.peek();
                 string NomValue = "";
 
-                while (p != ',' && p != '\n' && p != '\r') {
+                while (p != ',' && p != '\n' && p != '\r' && p != EOF) {
                     file.get(p);
                     NomValue.push_back(p);
                     p = file.peek();
                 }
 
-                if (find(attribs[i].nominalValues.begin(), attribs[i].nominalValues.end(), NomValue) == attribs[i].nominalValues.end()) {
+                bool found = false;
+                for (size_t j = 0; j < attribs[i].nominalValues.size(); j++) {
+                    if (attribs[i].nominalValues[j] == NomValue) {
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
                     return false;
                 }
                 
@@ -375,7 +388,6 @@ bool parseData(vector<Attribute>& attribs, vector<Data>& data, ifstream& file) {
  * @return `false` If file could not be opened
  */
 bool initParse(ifstream& file, string filePath) {
-    ifstream file;
     try {
         file = openFile(filePath);
         return true;
@@ -397,18 +409,20 @@ bool initParse(ifstream& file, string filePath) {
  */
 bool parseFile(DatasetCharacteristics& dataset, ifstream& file) {
     ParseState state = RELATION;
-    long lineNum = 0;
+    long lineNum = 1;
 
     char c;
     string word;
     skipWhitespace(file);
 
-    while (file.get(c)) {
+    c = file.peek();
+    while (c != EOF) {
         // beggining of line
 
         switch (state) {
             case RELATION:
                 if (c == '@') {
+                    file.get(c); // '@'
                     if (!parseRelation(dataset.name, file, state)) {
                         cerr << "ERROR: Could not parse dataset, failed to parse @RELATION at line " << lineNum << endl;
                         return false;
@@ -425,6 +439,7 @@ bool parseFile(DatasetCharacteristics& dataset, ifstream& file) {
                 break;
             case ATTRIBUTE:
                 if (c == '@') {
+                    file.get(c); // '@'
                     if (!parseAttribute(dataset.attribs, file, state)) {
                         cerr << "ERROR: Could not parse dataset, failed to parse @ATTRIBUTE or @DATA at line " << lineNum << endl;
                         return false;
@@ -446,6 +461,7 @@ bool parseFile(DatasetCharacteristics& dataset, ifstream& file) {
                 } else if (c == '\n' || c == '\r') {
                     skipToNewline(file);
                 } else {
+                    DEBUG_PRINT("Parsing data row at line " << lineNum);
                     if (!parseData(dataset.attribs, dataset.data, file)) {
                         cerr << "ERROR: Could not parse dataset, failed to parse data row at line " << lineNum << endl;
                         return false;
@@ -457,6 +473,7 @@ bool parseFile(DatasetCharacteristics& dataset, ifstream& file) {
 
         lineNum++;
         skipWhitespace(file);
+        c = file.peek();
     }
 
     return true;
