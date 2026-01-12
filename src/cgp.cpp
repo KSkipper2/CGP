@@ -20,6 +20,55 @@ CGP::CGP(uint32_t columns, uint32_t rows, uint32_t levelsBack) : n_c(columns), n
 
 
 bool convertInputs(const DatasetCharacteristics& dataset, vector<threshold>& attributeThresholds, ThresholdMode thresholdMode) {
+    if (thresholdMode == AUTO) {
+        // TODO implement, analyze distribution of each attribute and decide between QUANTIZATION and QUANTILES
+        cout << "ERROR: AUTO threshold mode is not implemented yet" << endl;
+        return false;
+    } else if (thresholdMode == QUANTIZATION) {
+        for (int i; i < dataset.attribs.size() - 1; i++) { // excluding output attribute
+            Attribute attrib = dataset.attribs[i];
+            threshold thresh;
+
+            if (attrib.type == NUMERIC || attrib.type == REAL) {
+                int threshCnt = (1 << MAX_BITS_PER_INPUT) - 1;
+                double step = (attrib.maxValue - attrib.minValue) / (threshCnt + 1);
+
+                for (int t = 1; t <= threshCnt; t++) {
+                    thresh.values.push_back(attrib.minValue + t * step);
+                }
+                attributeThresholds.push_back(thresh);
+            } else if (attrib.type == INTEGER) {
+                int valCnt = static_cast<int>(attrib.maxValue - attrib.minValue + 1);
+                int threshCnt = (1 << MAX_BITS_PER_INPUT) - 1;
+                while (threshCnt > 0 && threshCnt < valCnt) {
+                    threshCnt >> 1;
+                }
+
+                if (threshCnt == 0) {
+                    // attribute has only one value
+                    attributeThresholds.push_back(thresh);
+                    continue;
+                }
+
+                double step = (attrib.maxValue - attrib.minValue) / (threshCnt + 1);
+
+                for (int t = 1; t <= threshCnt; t++) {
+                    thresh.values.push_back(attrib.minValue + t * step);
+                }
+                attributeThresholds.push_back(thresh);
+            } else {
+                // NOMINAL
+                // no thresholds needed
+                continue;
+            }
+        }
+    } else {
+        // QUANTILES
+        // TODO implement
+        cout << "ERROR: QUANTILES threshold mode is not implemented yet" << endl;
+        return false;
+    }
+
     return true;
 }
 
