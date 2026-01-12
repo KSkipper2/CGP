@@ -461,7 +461,6 @@ bool parseFile(DatasetCharacteristics& dataset, ifstream& file) {
                 } else if (c == '\n' || c == '\r') {
                     skipToNewline(file);
                 } else {
-                    DEBUG_PRINT("Parsing data row at line " << lineNum);
                     if (!parseData(dataset.attribs, dataset.data, file)) {
                         cerr << "ERROR: Could not parse dataset, failed to parse data row at line " << lineNum << endl;
                         return false;
