@@ -11,6 +11,7 @@
 #define DEBUG_PRINTS_HPP
 
 #include <iostream>
+#include <time.h>
 
 #ifdef DEBUG
     #define DEBUG_PRINT(x) std::cerr << "[DEBUG " << __FUNCTION__ << ":" << __LINE__ << "] " << x << std::endl
@@ -18,6 +19,6 @@
     #define DEBUG_PRINT(x)
 #endif
 
-void hex_dump(std::ostream& os, const void* data, size_t size);
+#define TIME_ELAPSED(start) (double)(clock()-start)/CLOCKS_PER_SEC
 
 #endif // DEBUG_PRINTS_HPP
