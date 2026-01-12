@@ -24,6 +24,37 @@ bool convertInputs(const DatasetCharacteristics& dataset, vector<threshold>& att
 }
 
 bool convertOutputs(const DatasetCharacteristics& dataset, EncodingMode encodingMode) {
+    Attribute output = dataset.attribs.back();
+
+    switch (output.type) {
+        case NOMINAL: {
+            int valueCnt = output.nominalValues.size(); // NOTE: it is not necesary to check if valueCnt == 0, already checked during dataset parsing 
+            int bitsNeeded = 0;
+
+            if (encodingMode == ONE_HOT) {
+                if (valueCnt > MAX_BITS_PER_INPUT) {
+                    cout << "ERROR: Number of nominal output values (" << valueCnt << ") exceeds maximum number of bits per input for ONE_HOT encoding (" << MAX_BITS_PER_INPUT << ")" << endl;
+                    return false;
+                }
+                bitsNeeded = valueCnt;
+            } else {
+                while ((1 << bitsNeeded) < valueCnt) {
+                    bitsNeeded++;
+                }
+                if (bitsNeeded > MAX_BITS_PER_INPUT) {
+                    cout << "ERROR: Number of nominal output values (" << valueCnt << ") exceeds maximum number of bits per input for selected encoding (" << MAX_BITS_PER_INPUT << ")" << endl;
+                    return false;
+                }
+            }
+
+            break;
+        }
+        // TODO implement other output attribute types
+        default:
+            cout << "ERROR: Output conversion for this attribute type is not implemented yet" << endl;
+            return false;
+    }
+
     return true;
 }
 
