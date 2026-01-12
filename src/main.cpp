@@ -9,10 +9,13 @@
 
 #include <iostream>
 #include <fstream>
+#include <cstdint>
+#include <time.h>
 
 #include "dataset/fileHandler.hpp"
 #include "dataset/dataset.hpp"
 #include "dataset/datasetParser.hpp"
+#include "debugPrints.hpp"
 #include "cgp.hpp"
 
 using namespace std;
@@ -43,6 +46,9 @@ bool checkArguments(int argc, char **argv) {
  * attributes are input variables
  */
 int main(int argc, char** argv) {
+    clock_t startTime = clock();
+    cout << "Application started." << endl;
+
     if (!checkArguments(argc, argv)) {
         return 1;
     }
@@ -54,6 +60,14 @@ int main(int argc, char** argv) {
 
     CGP cgp;
     cgp.run();
+    uint32_t columns = 10;
+    uint32_t rows = 5;
+    uint32_t levelsBack = 2;
+    
+    CGP cgp(columns, rows, levelsBack);
+    cgp.init(dataset);
+    //cgp.run();
 
+    cout << "Application finished in " << TIME_ELAPSED(startTime) << " s" << endl;
     return 0;
 }
