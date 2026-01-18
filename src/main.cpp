@@ -53,19 +53,18 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    clock_t parseStartTime = clock();
     DatasetCharacteristics dataset;
     if (!parseDataset(dataset, argv[1])) {
         return 1;
     }
 
-    CGP cgp;
-    cgp.run();
     uint32_t columns = 10;
     uint32_t rows = 5;
     uint32_t levelsBack = 2;
-    
+
     CGP cgp(columns, rows, levelsBack);
-    cgp.init(dataset);
+    cgp.init(dataset, QUANTIZATION);
     //cgp.run();
 
     cout << "Application finished in " << TIME_ELAPSED(startTime) << " s" << endl;
