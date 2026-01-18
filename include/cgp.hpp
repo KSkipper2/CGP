@@ -43,6 +43,7 @@ enum ThresholdMode {
 };
 
 #define MAX_BITS_PER_INPUT 4
+#define MAX_BITS_PER_OUTPUT 4
 
 /**
  * @brief Encoding modes for input (and output) conversion
@@ -76,6 +77,8 @@ class CGP {
         uint32_t n_r; // number of rows
         uint32_t l;   // levels back
 
+        uint32_t n_o; // number of outputs
+
         unsigned long genotype[1 + LAMBDA]; // genotype[0] = parent, genotype[1..LAMBDA] = offspring
 
 
@@ -90,7 +93,7 @@ class CGP {
         CGP(uint32_t columns, uint32_t rows, uint32_t levelsBack);
         ~CGP() = default;
 
-        bool init(const DatasetCharacteristics& dataset, ThresholdMode thresholdMode = AUTO, EncodingMode inputEncoding = BINARY, EncodingMode outputEncoding = ONE_HOT); 
+        bool init(const DatasetCharacteristics& dataset, EncodingMode inputEncodMode = BINARY, ThresholdMode inputThresMode = AUTO, EncodingMode outputEncodMode = ONE_HOT, ThresholdMode outputThresMode = AUTO);
 
         void run();
 
