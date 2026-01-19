@@ -315,6 +315,9 @@ bool parseData(vector<Attribute>& attribs, vector<Data>& data, ifstream& file) {
                 if (value.numericValue < attribs[i].minValue) {
                     attribs[i].minValue = value.numericValue;
                 }
+                if (value.numericValue > attribs[i].maxValue) {
+                    attribs[i].maxValue = value.numericValue;
+                }
                 break;
             case REAL:
                 if (!(file >> value.realValue)) {
@@ -324,6 +327,9 @@ bool parseData(vector<Attribute>& attribs, vector<Data>& data, ifstream& file) {
                 if (value.numericValue < attribs[i].minValue) {
                     attribs[i].minValue = value.numericValue;
                 }
+                if (value.numericValue > attribs[i].maxValue) {
+                    attribs[i].maxValue = value.numericValue;
+                }
                 break;
             case INTEGER:
                 if (!(file >> value.integerValue)) {
@@ -332,6 +338,9 @@ bool parseData(vector<Attribute>& attribs, vector<Data>& data, ifstream& file) {
 
                 if (value.numericValue < attribs[i].minValue) {
                     attribs[i].minValue = value.numericValue;
+                }
+                if (value.numericValue > attribs[i].maxValue) {
+                    attribs[i].maxValue = value.numericValue;
                 }
                 break;
             case NOMINAL: {
