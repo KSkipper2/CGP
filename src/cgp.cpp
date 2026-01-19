@@ -13,6 +13,7 @@
 #include <set>
 
 #include "cgp.hpp"
+#include "debugPrints.hpp"
 
 using namespace std;
 
@@ -109,7 +110,7 @@ bool getValueCnt(const DatasetCharacteristics& dataset, uint32_t attributeIndex,
                 bits = values;
             } else {
                 bits = 1;
-                while ((1 << bits) < values) {
+                while (static_cast<uint32_t>(1 << bits) < values) {
                     bits++;
                 }
             }
@@ -121,7 +122,7 @@ bool getValueCnt(const DatasetCharacteristics& dataset, uint32_t attributeIndex,
                 bits = values;
             } else {
                 bits = 1;
-                while ((1 << bits) < values) {
+                while (static_cast<uint32_t>(1 << bits) < values) {
                     bits++;
                 }
             }
@@ -165,7 +166,7 @@ bool getThresholds(const DatasetCharacteristics& dataset, uint32_t attributeInde
             }
 
             double step = (attrib.maxValue - attrib.minValue) / (thresholdCnt + 1);
-            for (int i = 1; i <= thresholdCnt; i++) {
+            for (uint32_t i = 1; i <= thresholdCnt; i++) {
                 resultThreshold.values.push_back(attrib.minValue + i * step);
             }
 
@@ -181,7 +182,7 @@ bool getThresholds(const DatasetCharacteristics& dataset, uint32_t attributeInde
 
             int quantiles = thresholdCnt + 1;
             int valuesPerQuantile = dataCnt / quantiles;
-            int remainder = dataCnt % quantiles;
+            uint32_t remainder = dataCnt % quantiles;
             
             // First 'remainder' quantiles have (baseSize + 1) elements
             // Remaining quantiles have 'baseSize' elements
@@ -190,7 +191,7 @@ bool getThresholds(const DatasetCharacteristics& dataset, uint32_t attributeInde
             int index = 0;
             AttributeType attrType = dataset.attribs[attributeIndex].type;
 
-            for (int i = 0; i < thresholdCnt; i++) {
+            for (uint32_t i = 0; i < thresholdCnt; i++) {
                 int currQuantileSize = (i < remainder) ? (valuesPerQuantile + 1) : valuesPerQuantile;
                 index += currQuantileSize;
 
@@ -317,7 +318,7 @@ uint32_t convertOutputs(const DatasetCharacteristics& dataset, threshold& output
     return convertArgument(dataset, dataset.attribs.size() - 1, outputEncodMode, mode, outputThreshold);
 }
 
-bool convertData(const DatasetCharacteristics& dataset, vector<threshold>& attributeThresholds) {
+bool convertData() {
     return true;
 }
 
@@ -338,7 +339,7 @@ bool CGP::init(const DatasetCharacteristics& dataset, EncodingMode inputEncodMod
     
     dataThresholds.push_back(outputThreshold);
 
-    if (!convertData(dataset, dataThresholds)) {
+    if (!convertData()) {
         return false;
     }
 
