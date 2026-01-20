@@ -11,6 +11,7 @@
 #define CGP_HPP
 
 #include <cstdint>
+#include <vector>
 
 #include "dataset/dataset.hpp"
 
@@ -78,6 +79,34 @@ class CGP {
         uint32_t l;   // levels back
 
         uint32_t n_o; // number of outputs
+
+        /**
+         * This structure represents transformed dataset data
+         * 
+         * Columns and rows are switched for faster evaluation
+         *  - meaning row = `vector<uint64_t>` represents one bit of all data instances for given input/output,
+         * higher vector (`vector<row>`) represents all input/output bits
+         * 
+         * If dataset looks like this:
+         * arg_x
+         * arg_y
+         * arg_z
+         * 
+         * @data
+         * x1,y1,z1
+         * x2,y2,z2
+         * x3,y3,z3
+         * ...
+         * 
+         * Then transformed data will look like this:
+         * arg_x_bit_0: [x1_bit_0, x2_bit_0, x3_bit_0, ... ]
+         * arg_x_bit_1: [x1_bit_1, x2_bit_1, x3_bit_1, ... ]
+         * arg_y_bit_0: [y1_bit_0, y2_bit_0, y3_bit_0, ... ]
+         * ...
+         */
+        vector<vector<uint64_t>> data;
+
+        bool convertData(const DatasetCharacteristics& dataset, const vector<threshold>& thresholds, EncodingMode inputEncodMode, EncodingMode outputEncodMode);
 
         unsigned long genotype[1 + LAMBDA]; // genotype[0] = parent, genotype[1..LAMBDA] = offspring
 

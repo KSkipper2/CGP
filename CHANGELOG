@@ -6,6 +6,10 @@ All notable changes to this project
 ### Added
  - Initial code structure, Makefile, CHANGELOG, Licence, .gitignore
 
-## [0.1.0] - 2025-01-03
+## [0.1.0] - 2026-01-03
 ### Added
  - Dataset parser
+
+## [0.2.0] - 2026-01-20
+### Added
+ - Input, output and data transformation logic

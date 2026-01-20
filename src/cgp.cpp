@@ -318,7 +318,113 @@ uint32_t convertOutputs(const DatasetCharacteristics& dataset, threshold& output
     return convertArgument(dataset, dataset.attribs.size() - 1, outputEncodMode, mode, outputThreshold);
 }
 
-bool convertData() {
+bool CGP::convertData(const DatasetCharacteristics& dataset, const vector<threshold>& thresholds, EncodingMode inputEncodMode, EncodingMode outputEncodMode) {
+    // prepare data structure
+    uint64_t bitsToStoreDataRow = n_i + n_o;
+    for (uint64_t i = 0; i < bitsToStoreDataRow; i++) {
+        vector<uint64_t> row;
+        size_t vecSize = (dataset.data.size() + 63) / 64;
+        for (size_t j = 0; j < vecSize; j++) {
+            row.push_back(0);
+        }
+        data.push_back(row);
+    }
+
+    // convert data
+    for (size_t r = 0; r < dataset.data.size(); r++) {
+        const Data& dataRow = dataset.data[r];
+        uint32_t bitIndex = 0;
+
+        for (size_t attrIndex = 0; attrIndex < dataset.attribs.size(); attrIndex++) {
+            const dataValue& val = dataRow.values[attrIndex];
+            const threshold& thres = thresholds[attrIndex];
+
+            Attribute attrib = dataset.attribs[attrIndex]; // TODO fix other assigns to const references
+
+            
+            EncodingMode mode = (attrIndex < dataset.attribs.size() - 1) ? inputEncodMode : outputEncodMode;
+            AttributeType atype = attrib.type;
+
+            uint32_t bitsPerArg = 1;
+            if (atype != NOMINAL) {
+                uint32_t valuesPerArg = thres.values.size() + 1;
+
+                if (mode == ONE_HOT) {
+                    bitsPerArg = valuesPerArg;
+                } else {
+                    while ((1U << bitsPerArg) < valuesPerArg) {
+                        bitsPerArg++;
+                    }
+                }
+            } else {
+                uint32_t valuesPerArg = attrib.nominalValues.size();
+                if (mode == ONE_HOT) {
+                    bitsPerArg = valuesPerArg;
+                } else {
+                    while ((1U << bitsPerArg) < valuesPerArg) {
+                        bitsPerArg++;
+                    }
+                }
+            }
+
+            uint32_t valueToEncode = 0;
+            if (attrib.type != NOMINAL) {
+                for (size_t t = 0; t < thres.values.size(); t++) {
+                    if (attrib.type == NUMERIC) {
+                        if (val.numericValue > thres.values[t]) {
+                            valueToEncode++;
+                        } else {
+                            break;
+                        }
+                    } else if (attrib.type == REAL) {
+                        if (val.realValue > thres.values[t]) {
+                            valueToEncode++;
+                        } else {
+                            break;
+                        }
+                    } else if (attrib.type == INTEGER) {
+                        if (val.integerValue > static_cast<long long>(thres.values[t])) {
+                            valueToEncode++;
+                        } else {
+                            break;
+                        }
+                    }
+                }
+            } else {
+                // nominal
+                for (size_t n = 0; n < attrib.nominalValues.size(); n++) {
+                    if (val.nominalValue == attrib.nominalValues[n]) {
+                        valueToEncode = n;
+                        break;
+                    }
+                }
+            }
+            
+            if (mode == BINARY) {
+                // do nothing, value is already in binary form
+            } else if (mode == GRAY_CODE) {
+                valueToEncode = valueToEncode ^ (valueToEncode >> 1);
+            } else if (mode == ONE_HOT) {
+                valueToEncode = 1U << valueToEncode;
+            } else {
+                cerr << "ERROR: Unsupported input encoding mode" << endl;
+                return false;
+            }
+
+            // store encoded value bit by bit
+            for (uint32_t b = 0; b < bitsPerArg; b++) {
+                uint32_t rowIndex = bitIndex + b;
+                uint32_t vecIndex = r / 64;
+                uint32_t bitInVect = r % 64;
+                uint64_t bitValue = (valueToEncode >> b) & 1U;
+
+                data[rowIndex][vecIndex] |= (bitValue << bitInVect);
+            }
+
+            bitIndex += bitsPerArg;
+        }
+    }
+    
     return true;
 }
 
@@ -339,7 +445,7 @@ bool CGP::init(const DatasetCharacteristics& dataset, EncodingMode inputEncodMod
     
     dataThresholds.push_back(outputThreshold);
 
-    if (!convertData()) {
+    if (!convertData(dataset, dataThresholds, inputEncodMode, outputEncodMode)) {
         return false;
     }
 
