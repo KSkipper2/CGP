@@ -66,7 +66,6 @@ int main(int argc, char** argv) {
     uint32_t levelsBack = 2;
 
     CGP cgp(columns, rows, levelsBack);
-    // cgp.init(dataset);
     clock_t conversionStartTime = clock();
     cgp.init(dataset, BINARY, QUANTIZATION);
     cout << "Data conversion completed in " << TIME_ELAPSED(conversionStartTime) << " s" << endl;
