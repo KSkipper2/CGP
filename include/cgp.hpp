@@ -16,7 +16,7 @@
 #include <functional>
 #include <set>
 
-#include "dataset/dataset.hpp"
+#include "dataset/datasetParser.hpp"
 
 using namespace std;
 
@@ -122,7 +122,7 @@ class CGP {
 
         uint64_t n_data_rows; // number of data rows (instances)
 
-        bool convertData(const DatasetCharacteristics& dataset, const vector<threshold>& thresholds, EncodingMode inputEncodMode, EncodingMode outputEncodMode);
+        bool convertData(const Dataset& dataset, const vector<threshold>& thresholds, EncodingMode inputEncodMode, EncodingMode outputEncodMode);
 
         
         genotype_t genotype[1 + LAMBDA]; // genotype[0] = parent, genotype[1..LAMBDA] = offspring
@@ -152,7 +152,7 @@ class CGP {
         CGP(uint32_t columns, uint32_t rows, uint32_t levelsBack);
         ~CGP() = default;
 
-        bool init(const DatasetCharacteristics& dataset, EncodingMode inputEncodMode = BINARY, ThresholdMode inputThresMode = AUTO, EncodingMode outputEncodMode = ONE_HOT, ThresholdMode outputThresMode = AUTO);
+        bool init(const Dataset& dataset, EncodingMode inputEncodMode = BINARY, ThresholdMode inputThresMode = AUTO, EncodingMode outputEncodMode = ONE_HOT, ThresholdMode outputThresMode = AUTO);
 
         void run();
 

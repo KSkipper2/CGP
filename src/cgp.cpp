@@ -15,6 +15,7 @@
 #include <bitset>
 
 #include "cgp.hpp"
+#include "dataset/datasetParser.hpp"
 #include "debugPrints.hpp"
 
 using namespace std;
@@ -56,13 +57,13 @@ uint32_t maxValueCnt(EncodingMode mode, uint32_t maxBits) {
  * 
  * @return Number of unique integer values for given attribute
  */
-uint32_t integerValueCnt(const DatasetCharacteristics& dataset, uint32_t attributeIndex, EncodingMode mode) {
+uint32_t integerValueCnt(const Dataset& dataset, uint32_t attributeIndex, EncodingMode mode) {
     uint32_t maxBits = attributeIndex != dataset.attribs.size() - 1 ? MAX_BITS_PER_INPUT : MAX_BITS_PER_OUTPUT;
     uint32_t maxValues = maxValueCnt(mode, maxBits);
     set<long long> uniqueValues;
 
-    for (const Data& dataRow : dataset.data) {
-        const dataValue& val = dataRow.values[attributeIndex];
+    for (const DataRow& dataRow : dataset.data) {
+        const DataValue& val = dataRow.values[attributeIndex];
         uniqueValues.insert(val.integerValue);
 
         if (uniqueValues.size() >= maxValues) {
@@ -85,7 +86,7 @@ uint32_t integerValueCnt(const DatasetCharacteristics& dataset, uint32_t attribu
  * @return `true` if successful
  * @return `false` otherwise
  */
-bool getValueCnt(const DatasetCharacteristics& dataset, uint32_t attributeIndex, EncodingMode mode, uint32_t& valueCnt, uint32_t& bitsNeeded) {
+bool getValueCnt(const Dataset& dataset, uint32_t attributeIndex, EncodingMode mode, uint32_t& valueCnt, uint32_t& bitsNeeded) {
     uint32_t values;
     uint32_t bits;
 
@@ -156,7 +157,7 @@ bool getValueCnt(const DatasetCharacteristics& dataset, uint32_t attributeIndex,
  * @return `true` if successful
  * @return `false` otherwise
  */
-bool getThresholds(const DatasetCharacteristics& dataset, uint32_t attributeIndex, ThresholdMode thresholdMode, uint32_t thresholdCnt,  threshold& resultThreshold) {
+bool getThresholds(const Dataset& dataset, uint32_t attributeIndex, ThresholdMode thresholdMode, uint32_t thresholdCnt,  threshold& resultThreshold) {
     resultThreshold.values.clear();
     Attribute attrib = dataset.attribs[attributeIndex];
 
@@ -239,7 +240,7 @@ bool getThresholds(const DatasetCharacteristics& dataset, uint32_t attributeInde
  * @return Number of bits needed for encoding the attribute
  * @return 0 if error occurs
  */
-uint32_t convertArgument(const DatasetCharacteristics& dataset, uint32_t attributeIndex, EncodingMode encodingMode, ThresholdMode thresholdMode, threshold& resultThreshold) {
+uint32_t convertArgument(const Dataset& dataset, uint32_t attributeIndex, EncodingMode encodingMode, ThresholdMode thresholdMode, threshold& resultThreshold) {
     if (attributeIndex >= dataset.attribs.size()) {
         cerr << "ERROR: Attribute index out of range" << endl;
         return 0;
@@ -276,7 +277,7 @@ uint32_t convertArgument(const DatasetCharacteristics& dataset, uint32_t attribu
  * @return Number of bits needed for encoding all input attributes
  * @return 0 if error occurs
  */
-uint32_t convertInputs(const DatasetCharacteristics& dataset, vector<threshold>& inputThresholds, EncodingMode inputEncodMode, ThresholdMode inputThresMode) {
+uint32_t convertInputs(const Dataset& dataset, vector<threshold>& inputThresholds, EncodingMode inputEncodMode, ThresholdMode inputThresMode) {
     uint32_t bitsNeeded = 0;
 
     for (size_t i = 0; i < dataset.attribs.size() - 1; i++) { // excluding output attribute (last one will be .size() - 2)
@@ -307,7 +308,7 @@ uint32_t convertInputs(const DatasetCharacteristics& dataset, vector<threshold>&
  * @return Number of bits needed for encoding output attribute
  * @return 0 if error occurs
  */
-uint32_t convertOutputs(const DatasetCharacteristics& dataset, threshold& outputThreshold, EncodingMode outputEncodMode, ThresholdMode outputThresMode) {
+uint32_t convertOutputs(const Dataset& dataset, threshold& outputThreshold, EncodingMode outputEncodMode, ThresholdMode outputThresMode) {
     ThresholdMode mode;
     // function expects only QUANTIZATION or QUANTILES modes
     // other than that, output threshold shouldn't be relevant, as output is expected to be nominal attribute
@@ -320,7 +321,7 @@ uint32_t convertOutputs(const DatasetCharacteristics& dataset, threshold& output
     return convertArgument(dataset, dataset.attribs.size() - 1, outputEncodMode, mode, outputThreshold);
 }
 
-bool CGP::convertData(const DatasetCharacteristics& dataset, const vector<threshold>& thresholds, EncodingMode inputEncodMode, EncodingMode outputEncodMode) {
+bool CGP::convertData(const Dataset& dataset, const vector<threshold>& thresholds, EncodingMode inputEncodMode, EncodingMode outputEncodMode) {
     // prepare data structure
     uint64_t bitsToStoreDataRow = n_i + n_o;
     for (uint64_t i = 0; i < bitsToStoreDataRow; i++) {
@@ -334,11 +335,11 @@ bool CGP::convertData(const DatasetCharacteristics& dataset, const vector<thresh
 
     // convert data
     for (size_t r = 0; r < dataset.data.size(); r++) {
-        const Data& dataRow = dataset.data[r];
+        const DataRow& dataRow = dataset.data[r];
         uint32_t bitIndex = 0;
 
         for (size_t attrIndex = 0; attrIndex < dataset.attribs.size(); attrIndex++) {
-            const dataValue& val = dataRow.values[attrIndex];
+            const DataValue& val = dataRow.values[attrIndex];
             const threshold& thres = thresholds[attrIndex];
 
             Attribute attrib = dataset.attribs[attrIndex]; // TODO fix other assigns to const references
@@ -430,7 +431,7 @@ bool CGP::convertData(const DatasetCharacteristics& dataset, const vector<thresh
     return true;
 }
 
-bool CGP::init(const DatasetCharacteristics& dataset, EncodingMode inputEncodMode, ThresholdMode inputThresMode, EncodingMode outputEncodMode, ThresholdMode outputThresMode) {
+bool CGP::init(const Dataset& dataset, EncodingMode inputEncodMode, ThresholdMode inputThresMode, EncodingMode outputEncodMode, ThresholdMode outputThresMode) {
     vector<threshold> dataThresholds;
 
     n_i = convertInputs(dataset, dataThresholds, inputEncodMode, inputThresMode);

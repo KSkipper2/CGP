@@ -13,7 +13,6 @@
 #include <time.h>
 
 #include "dataset/fileHandler.hpp"
-#include "dataset/dataset.hpp"
 #include "dataset/datasetParser.hpp"
 #include "debugPrints.hpp"
 #include "cgp.hpp"
@@ -54,10 +53,12 @@ int main(int argc, char** argv) {
     }
 
     clock_t parseStartTime = clock();
-    DatasetCharacteristics dataset;
-    if (!parseDataset(dataset, argv[1])) {
+    DatasetParser datasetParser;
+    if (!datasetParser.parseDataset(argv[1])) {
         return 1;
     }
+
+    Dataset& dataset = datasetParser.getDatset();
 
     cout << "Dataset parsed in " << TIME_ELAPSED(parseStartTime) << " s" << endl;
 
@@ -66,6 +67,7 @@ int main(int argc, char** argv) {
     uint32_t levelsBack = 2;
 
     CGP cgp(columns, rows, levelsBack);
+
     clock_t conversionStartTime = clock();
     cgp.init(dataset, BINARY, QUANTIZATION);
     cout << "Data conversion completed in " << TIME_ELAPSED(conversionStartTime) << " s" << endl;

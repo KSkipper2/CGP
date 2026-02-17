@@ -14,22 +14,21 @@
 #include <exception>
 
 #include "dataset/datasetParser.hpp"
-#include "dataset/dataset.hpp"
 #include "dataset/fileHandler.hpp"
 #include "debugPrints.hpp"
 
 using namespace std;
 
 
+DatasetParser::DatasetParser() : dataset{}, state(RELATION) {}
+
 /**
  * @brief Skips whitespace characters in the file stream
  * 
  * Skips only following whitespace characters: space, tab, vertical tab, form feed
  * (due to line counting is it necesary to not skip newlines)
- * 
- * @param file File stream object
  */
-void skipWhitespace(ifstream& file) {
+void DatasetParser::skipWhitespace() {
     char c = file.peek();
     while (c == ' ' || c == '\t' || c == '\v' || c == '\f') {
         if (!file.get(c)) {
@@ -45,8 +44,8 @@ void skipWhitespace(ifstream& file) {
  * Skips all whitespace characters first, then skips newline and optionally carriage return.
  * If unexpected character is encountered, function returns without consuming any characters
  */
-void skipToNewline(ifstream& file) {
-    skipWhitespace(file);
+void DatasetParser::skipToNewline() {
+    skipWhitespace();
     char c;
     if (file.peek() == '\r') {
         file.get(c);
@@ -60,10 +59,8 @@ void skipToNewline(ifstream& file) {
  * @brief Skips a line comment in the file stream
  * 
  * Skips all characters until newline or end of file is reached
- * 
- * @param file File stream object
  */
-void skipLineComment(ifstream& file) {
+void DatasetParser::skipLineComment() {
     char c = file.peek();
     while (c != '\n' && c != '\r' && file.get(c)) {
         c = file.peek();
@@ -82,14 +79,13 @@ void skipLineComment(ifstream& file) {
  * 
  * Following formats are parsed: string, 'string', "string"
  * 
- * @param file File stream object
  * @param str Reference to string where the parsed value will be stored
  * 
  * @return `true` If parsing was successful
  * @return `false` If parsing failed
  */
-bool parseString(ifstream& file, string& str) {
-    skipWhitespace(file);
+bool DatasetParser::parseString(string& str) {
+    skipWhitespace();
 
     char c = file.peek();
     if (c == '\'' || c == '\"') {
@@ -118,29 +114,19 @@ bool parseString(ifstream& file, string& str) {
 }
 
 /**
- * @brief Transfroms string to uppercase
- * 
- * @param str Reference to string to be transformed
- */
-void toUpper(string& str) {
-    transform(str.begin(), str.end(), str.begin(), ::toupper);
-}
-
-/**
  * @brief Parses nominal values from the file stream
  * 
  * Values are expected in the following format: "{value1,value2,valueN}",
  * no whitespace characters between values are allowed
  * 
- * @param file File stream object
  * @param values Reference to vector where the parsed values will be stored, vector is cleared before parsing
  * 
  * @return `true` If parsing was successful
  * @return `false` If parsing failed
  */
-bool parseNominal(ifstream& file, vector<string>& values) {
+bool DatasetParser::parseNominal(vector<string>& values) {
     values.clear();
-    skipWhitespace(file);
+    skipWhitespace();
 
     char c = file.peek();
     if (c != '{') {
@@ -184,18 +170,23 @@ bool parseNominal(ifstream& file, vector<string>& values) {
 }
 
 /**
+ * @brief Transfroms string to uppercase
+ * 
+ * @param str Reference to string to be transformed
+ */
+void DatasetParser::toUpper(string& str) {
+    transform(str.begin(), str.end(), str.begin(), ::toupper);
+}
+
+/**
  * @brief Parses @RELATION line from the dataset file
  * 
  * Parses the dataset name and updates the parse state to ATTRIBUTE
  * 
- * @param datasetName Reference to string where the parsed dataset name will be stored
- * @param file File stream object
- * @param state Reference to current parse state, will be updated to ATTRIBUTE on success
- * 
  * @return `true` If parsing was successful
  * @return `false` If parsing failed
  */
-bool parseRelation( string& datasetName, ifstream& file, ParseState& state) {
+bool DatasetParser::parseRelation() {
     string word;
 
     if (!(file >> word)) {
@@ -207,28 +198,24 @@ bool parseRelation( string& datasetName, ifstream& file, ParseState& state) {
         return false;
     }
 
-    if (!parseString(file, datasetName)) {
+    if (!parseString(dataset.name)) {
         return false;
     }
     state = ATTRIBUTE;
-    skipToNewline(file);
+    skipToNewline();
     return true;
 }
 
 /**
  * @brief Parses @ATTRIBUTE or @DATA line from the dataset file
  * 
- * If @ATTRIBUTE is parsed, the attribute is added to the dataset characteristics.
+ * If @ATTRIBUTE is parsed, the attribute is added to the dataset struct.
  * If @DATA is parsed, the parse state is updated to DATA
- * 
- * @param dataset Reference to DatasetCharacteristics where the parsed attribute will be added
- * @param file File stream object
- * @param state Reference to current parse state, will be updated to DATA on parsing @DATA
  * 
  * @return `true` If parsing was successful
  * @return `false` If parsing failed
  */
-bool parseAttribute(vector<Attribute>& attribs, ifstream& file, ParseState& state) {
+bool DatasetParser::parseAttribute() {
     string word;
 
     if (!(file >> word)) {
@@ -239,16 +226,16 @@ bool parseAttribute(vector<Attribute>& attribs, ifstream& file, ParseState& stat
     if (word == "ATTRIBUTE") {
         Attribute attr;
 
-        if (!parseString(file, attr.name)) {
+        if (!parseString(attr.name)) {
             return false;
         }
 
-        skipWhitespace(file);
+        skipWhitespace();
         char c = file.peek();
         if (c == '{') {
             attr.type = NOMINAL;
 
-            if (!parseNominal(file, attr.nominalValues)) {
+            if (!parseNominal(attr.nominalValues)) {
                 return false;
             }
         } else {
@@ -270,9 +257,9 @@ bool parseAttribute(vector<Attribute>& attribs, ifstream& file, ParseState& stat
             }
         }
 
-        attribs.push_back(attr);
+        dataset.attribs.push_back(attr);
     } else if (word == "DATA") {
-        if (attribs.size() == 0) {
+        if (dataset.attribs.size() == 0) {
             cerr << "ERROR: No attributes defined before @DATA" << endl;
             return false;
         }
@@ -282,7 +269,7 @@ bool parseAttribute(vector<Attribute>& attribs, ifstream& file, ParseState& stat
         return false;
     }
 
-    skipToNewline(file);
+    skipToNewline();
     return true;
 }
 
@@ -291,56 +278,31 @@ bool parseAttribute(vector<Attribute>& attribs, ifstream& file, ParseState& stat
  * 
  * Expected format: "value1,value2,valueN", no whitespace characters between values are allowed
  * 
- * @param attribs Reference to vector of Attributes defining the value types in every data row
- * @param data Reference to vector of Data where the parsed data row will be added
- * @param file File stream object
- * 
  * @return `true` If parsing was successful
  * @return `false` If parsing failed 
  */
-bool parseData(vector<Attribute>& attribs, vector<Data>& data, ifstream& file) {
-    Data dataRow;
+bool DatasetParser::parseData() {
+    DataRow dataRow;
 
-    for (size_t i = 0; i < attribs.size(); i++) {
+    for (size_t i = 0; i < dataset.attribs.size(); i++) {
         char c;
         string numberStr;
-        dataValue value;
+        DataValue value;
 
-        switch (attribs[i].type) {
+        switch (dataset.attribs[i].type) {
             case NUMERIC:
                 if (!(file >> value.numericValue)) {
                     return false;
-                }
-
-                if (value.numericValue < attribs[i].minValue) {
-                    attribs[i].minValue = value.numericValue;
-                }
-                if (value.numericValue > attribs[i].maxValue) {
-                    attribs[i].maxValue = value.numericValue;
                 }
                 break;
             case REAL:
                 if (!(file >> value.realValue)) {
                     return false;
                 }
-
-                if (value.numericValue < attribs[i].minValue) {
-                    attribs[i].minValue = value.numericValue;
-                }
-                if (value.numericValue > attribs[i].maxValue) {
-                    attribs[i].maxValue = value.numericValue;
-                }
                 break;
             case INTEGER:
                 if (!(file >> value.integerValue)) {
                     return false;
-                }
-
-                if (value.numericValue < attribs[i].minValue) {
-                    attribs[i].minValue = value.numericValue;
-                }
-                if (value.numericValue > attribs[i].maxValue) {
-                    attribs[i].maxValue = value.numericValue;
                 }
                 break;
             case NOMINAL: {
@@ -354,8 +316,8 @@ bool parseData(vector<Attribute>& attribs, vector<Data>& data, ifstream& file) {
                 }
 
                 bool found = false;
-                for (size_t j = 0; j < attribs[i].nominalValues.size(); j++) {
-                    if (attribs[i].nominalValues[j] == NomValue) {
+                for (size_t j = 0; j < dataset.attribs[i].nominalValues.size(); j++) {
+                    if (dataset.attribs[i].nominalValues[j] == NomValue) {
                         found = true;
                         break;
                     }
@@ -371,7 +333,7 @@ bool parseData(vector<Attribute>& attribs, vector<Data>& data, ifstream& file) {
                 return false;
         }
 
-        if (i < attribs.size() - 1) {
+        if (i < dataset.attribs.size() - 1) {
             c = file.peek();
             if (c != ',') {
                 return false;
@@ -382,21 +344,20 @@ bool parseData(vector<Attribute>& attribs, vector<Data>& data, ifstream& file) {
         dataRow.values.push_back(value);
     }
 
-    data.push_back(dataRow);
-    skipToNewline(file);
+    dataset.data.push_back(dataRow);
+    skipToNewline();
     return true;
 }
 
 /**
  * @brief Initializes parsing by opening the dataset file
  * 
- * @param file Reference to ifstream object where the opened file will be stored
  * @param filePath Path to the dataset file
  * 
  * @return `true` If file was opened successfully
  * @return `false` If file could not be opened
  */
-bool initParse(ifstream& file, string filePath) {
+bool DatasetParser::initParse(string filePath) {
     try {
         file = openFile(filePath);
         return true;
@@ -406,23 +367,21 @@ bool initParse(ifstream& file, string filePath) {
 }
 
 /**
- * @brief Parses the dataset file into DatasetCharacteristics structure
+ * @brief Parses the dataset file into Dataset structure
  * 
  * Main logic for dataset parsing
- * 
- * @param dataset Reference to DatasetCharacteristics where the parsed dataset will be stored
- * @param file Reference to ifstream object of the opened dataset file
  * 
  * @return `true` If parsing was successful
  * @return `false` If parsing failed
  */
-bool parseFile(DatasetCharacteristics& dataset, ifstream& file) {
-    ParseState state = RELATION;
+bool DatasetParser::parseFile() {
+    dataset = Dataset{};
+    state = RELATION;
     long lineNum = 1;
 
     char c;
     string word;
-    skipWhitespace(file);
+    skipWhitespace();
 
     c = file.peek();
     while (c != EOF) {
@@ -432,14 +391,14 @@ bool parseFile(DatasetCharacteristics& dataset, ifstream& file) {
             case RELATION:
                 if (c == '@') {
                     file.get(c); // '@'
-                    if (!parseRelation(dataset.name, file, state)) {
+                    if (!parseRelation()) {
                         cerr << "ERROR: Could not parse dataset, failed to parse @RELATION at line " << lineNum << endl;
                         return false;
                     }
                 } else if (c == '%') {
-                    skipLineComment(file);
+                    skipLineComment();
                 } else if (c == '\n' || c == '\r') {
-                    skipToNewline(file);
+                    skipToNewline();
                 } else {
                     cerr << "ERROR: Could not parse dataset, incorrect syntax, parsed '" << c << "' expected '@RELATION' at line " << lineNum << endl;
                     return false;
@@ -449,14 +408,14 @@ bool parseFile(DatasetCharacteristics& dataset, ifstream& file) {
             case ATTRIBUTE:
                 if (c == '@') {
                     file.get(c); // '@'
-                    if (!parseAttribute(dataset.attribs, file, state)) {
+                    if (!parseAttribute()) {
                         cerr << "ERROR: Could not parse dataset, failed to parse @ATTRIBUTE or @DATA at line " << lineNum << endl;
                         return false;
                     }
                 } else if (c == '%') {
-                    skipLineComment(file);
+                    skipLineComment();
                 } else if (c == '\n' || c == '\r') {
-                    skipToNewline(file);
+                    skipToNewline();
                 } else {
                     cerr << "ERROR: Could not parse dataset, incorrect syntax, parsed '" << c << "' expected '@ATTRIBUTE' or '@DATA' at line " << lineNum << endl;
                     return false;
@@ -466,11 +425,11 @@ bool parseFile(DatasetCharacteristics& dataset, ifstream& file) {
             default:
                 // DATA
                 if (c == '%') {
-                    skipLineComment(file);
+                    skipLineComment();
                 } else if (c == '\n' || c == '\r') {
-                    skipToNewline(file);
+                    skipToNewline();
                 } else {
-                    if (!parseData(dataset.attribs, dataset.data, file)) {
+                    if (!parseData()) {
                         cerr << "ERROR: Could not parse dataset, failed to parse data row at line " << lineNum << endl;
                         return false;
                     }
@@ -480,7 +439,7 @@ bool parseFile(DatasetCharacteristics& dataset, ifstream& file) {
         }
 
         lineNum++;
-        skipWhitespace(file);
+        skipWhitespace();
         c = file.peek();
     }
 
@@ -488,24 +447,34 @@ bool parseFile(DatasetCharacteristics& dataset, ifstream& file) {
 }
 
 /**
- * @brief Parses the dataset file into DatasetCharacteristics structure
+ * @brief Parses the dataset file into Dataset structure
  * 
- * @param dataset Reference to DatasetCharacteristics where the parsed dataset will be stored
  * @param filePath Path to the dataset file
  * 
  * @return `true` If parsing was successful
  * @return `false` If parsing failed
  */
-bool parseDataset(DatasetCharacteristics& dataset, string filePath) {
-    ifstream file;
-    if (!initParse(file, filePath)) {
+bool DatasetParser::parseDataset(string filePath) {
+    if (!initParse(filePath)) {
         return false;
     }
 
-    if (!parseFile(dataset, file)) {
+    if (!parseFile()) {
         return false;
     }
 
     closeFile(file);
     return true;
+}
+
+/**
+ * @brief Returns reference to parsed dataset
+ * 
+ * This function should be called after successful parsing of the dataset file,
+ * otherwise returned dataset is empty (initialized empty struct)
+ * 
+ * @return Reference to parsed dataset struct
+ */
+Dataset& DatasetParser::getDatset() {
+    return dataset;
 }

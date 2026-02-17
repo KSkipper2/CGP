@@ -11,11 +11,46 @@
 #define DATASET_PARSER_HPP
 
 #include <string>
-
-#include "dataset.hpp"
+#include <vector>
+#include <cstdint>
+#include <fstream>
 
 using namespace std;
 
+
+enum AttributeType {
+    NUMERIC,
+    REAL,
+    INTEGER,
+    NOMINAL
+};
+
+struct Attribute {
+    string name;
+    AttributeType type;
+    // only for NOMINAL type
+    vector<string> nominalValues;
+};
+
+union DataValue {
+    double numericValue;
+    double realValue;
+    uint64_t integerValue;
+    string nominalValue;
+
+    DataValue() {}
+    ~DataValue() {}
+};
+
+struct DataRow {
+    vector<DataValue> values;
+};
+
+struct Dataset {
+    string name;
+    vector<Attribute> attribs;
+    vector<DataRow> data;
+};
 
 enum ParseState {
     RELATION,
@@ -24,6 +59,33 @@ enum ParseState {
 };
 
 
-bool parseDataset(DatasetCharacteristics& dataset, string filePath);
+class DatasetParser {
+    private:
+        Dataset dataset;
+        ifstream file;
+
+        ParseState state;
+
+        void skipWhitespace();
+        void skipToNewline();
+        void skipLineComment();
+        bool parseString(string& str);
+        bool parseNominal(vector<string>& values);
+        void toUpper(string& str);
+
+        bool parseRelation();
+        bool parseAttribute();
+        bool parseData();
+
+        bool initParse(string filePath);
+        bool parseFile();
+    
+    public:
+        DatasetParser();
+        ~DatasetParser() = default;
+
+        bool parseDataset(string filePath);
+        Dataset& getDatset();
+};
 
 #endif // DATASET_PARSER_HPP
