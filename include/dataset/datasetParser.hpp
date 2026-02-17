@@ -85,7 +85,7 @@ class DatasetParser {
         ~DatasetParser() = default;
 
         bool parseDataset(string filePath);
-        Dataset& getDatset();
+        Dataset& getDataset();
 };
 
 #endif // DATASET_PARSER_HPP

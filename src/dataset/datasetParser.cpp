@@ -476,6 +476,6 @@ bool DatasetParser::parseDataset(string filePath) {
  * 
  * @return Reference to parsed dataset struct
  */
-Dataset& DatasetParser::getDatset() {
+Dataset& DatasetParser::getDataset() {
     return dataset;
 }
