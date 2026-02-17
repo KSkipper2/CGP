@@ -358,6 +358,9 @@ bool DatasetParser::parseData() {
  * @return `false` If file could not be opened
  */
 bool DatasetParser::initParse(string filePath) {
+    dataset = Dataset{};
+    state = RELATION;
+    
     try {
         file = openFile(filePath);
         return true;
@@ -375,8 +378,6 @@ bool DatasetParser::initParse(string filePath) {
  * @return `false` If parsing failed
  */
 bool DatasetParser::parseFile() {
-    dataset = Dataset{};
-    state = RELATION;
     long lineNum = 1;
 
     char c;
