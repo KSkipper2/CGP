@@ -80,7 +80,34 @@ using BitSlice = vector<uint64_t>;
  * `CGP_BITWIDTH` bit of all data instances for given input/output.
  * For this reason there need to be Cnt variables for cutting out
  * irrelevant bits in the last data vector (when number of data instances
- * is not divisible by 64) 
+ * is not divisible by 64)
+ * 
+ * If dataset looks like this:
+ * arg_x
+ * arg_y
+ * arg_z
+ * 
+ * @data
+ * x1,y1,z1
+ * x2,y2,z2
+ * x3,y3,z3
+ * ...
+ * 
+ * Then transformed data are translated and will look like this: (vector<BitSlice>)
+ * CGP_BITWIDTH = 1:
+ * [x1_bit_0, x2_bit_0, x3_bit_0, ... ] // arg_x_bit_0
+ * [x1_bit_1, x2_bit_1, x3_bit_1, ... ] // arg_x_bit_1
+ * [y1_bit_0, y2_bit_0, y3_bit_0, ... ] // arg_y_bit_0
+ * [y1_bit_1, y2_bit_1, y3_bit_1, ... ] // arg_y_bit_1
+ * [y1_bit_2, y2_bit_2, y3_bit_2, ... ] // arg_y_bit_2
+ * [y1_bit_3, y2_bit_3, y3_bit_3, ... ] // arg_y_bit_3
+ * ...
+ * 
+ * CGP_BITWIDTH = 2:
+ * [x1_bit_0, x1_bit_1, x2_bit_0, x2_bit_1, x3_bit_0, x3_bit_1, ... ] // arg_x_bits_0_1
+ * [y1_bit_0, y1_bit_1, y2_bit_0, y2_bit_1, y3_bit_0, y3_bit_1, ... ] // arg_y_bits_0_1
+ * [y1_bit_2, y1_bit_3, y2_bit_2, y2_bit_3, y3_bit_2, y3_bit_3, ... ] // arg_y_bits_2_3
+ * ...
  */
 struct CGPData {
     uint32_t n_i;
