@@ -26,53 +26,10 @@ using namespace std;
 #define LAMBDA 4
 #define MAX_GENERATIONS 10000
 
+// μ_r = mutation rate
+// μ_g = actual number of genes mutated per generation
+// μ_g = μ_r * L_g where L_g = length of genotype
 #define MUTATION_RATE 0.03
-
-/**
- * @brief Thresholding modes for input conversion
- * 
- * Each dataset attribute is converted to binary representation based on selected thresholding mode.
- * 
- * Threshold modes:
- * 
- *  - `AUTO`: thresholds are determined automatically based on value distribution    
- * 
- *  - `QUANTIZATION`: value range is divided into equal sized intervals    
- * 
- *  - `QUANTILES`: thresholds are selected so that each interval contains approximately same number of values
- */
-enum ThresholdMode {
-    AUTO,
-    QUANTIZATION,
-    QUANTILES
-};
-
-#define MAX_BITS_PER_INPUT 4
-#define MAX_BITS_PER_OUTPUT 4
-
-/**
- * @brief Encoding modes for input (and output) conversion
- * 
- * All data values are converted to binary representation before being processed by CGP based on
- * selected encoding mode. It is recommended to use BINARY or GRAY_CODE encoding for inputs and
- * ONE_HOT encoding for outputs.
- * 
- * The number of bits used for encoding is determined automatically based on number of unique values.
- * Minimum number of bits per input is 1 and maximum is defined by MAX_BITS_PER_INPUT constant. It is 
- * advised to use maximum of 4 bits per input, as it greatly increases computational time.
- * 
- * Encoding modes: self-explanatory
- */
-enum EncodingMode {
-    BINARY,
-    GRAY_CODE,
-    ONE_HOT
-};
-
-// threshold values for one attribute
-struct threshold {
-    vector<double> values;
-};
 
 /**
  * Semantics: address of first function gene is n_i
@@ -122,7 +79,6 @@ class CGP {
 
         uint64_t n_data_rows; // number of data rows (instances)
 
-        bool convertData(const Dataset& dataset, const vector<threshold>& thresholds, EncodingMode inputEncodMode, EncodingMode outputEncodMode);
 
         
         genotype_t genotype[1 + LAMBDA]; // genotype[0] = parent, genotype[1..LAMBDA] = offspring
@@ -152,7 +108,7 @@ class CGP {
         CGP(uint32_t columns, uint32_t rows, uint32_t levelsBack);
         ~CGP() = default;
 
-        bool init(const Dataset& dataset, EncodingMode inputEncodMode = BINARY, ThresholdMode inputThresMode = AUTO, EncodingMode outputEncodMode = ONE_HOT, ThresholdMode outputThresMode = AUTO);
+        bool init();
 
         void run();
 

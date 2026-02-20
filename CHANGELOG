@@ -13,3 +13,23 @@ All notable changes to this project
 ## [0.2.0] - 2026-01-20
 ### Added
  - Input, output and data transformation logic
+
+## [0.3.0] - 2026-02-17
+### Added
+ - DatasetParser class
+
+### Changed
+ - All struct definitions moved to one file (datasetParser.cpp)
+ - DatasetParser logic encased in class, so that every function doesn't have to pass many references to keep context
+
+### Removed
+ - During parsing min and max values aren't stored to attributes - this can be done only on training data, not on all data, because then the results are not valid
+
+## [0.4.0] - 2026-02-20
+### Added
+ - DataConverter class
+
+### Changed
+ - Data conversion logic moved to its own class and is no longer done in `CGP.init()` method
+ - Dataset is correctly split into training and test data and statistical variables are computed only from training data
+ - Added support for storing converted data in different bit widths

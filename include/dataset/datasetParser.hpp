@@ -36,14 +36,19 @@ struct Attribute {
     double maxValue = numeric_limits<double>::lowest();
 };
 
-union DataValue {
+/**
+ * @brief Data structure for storing parsed dataset data
+ * 
+ * For easier implementation and because it is not that important,
+ * this data structure is struct instead of union. However, it is 
+ * expected that only one of the members will be used at a time
+ * (as in union data structures).
+ */
+struct DataValue {
     double numericValue;
     double realValue;
     uint64_t integerValue;
     string nominalValue;
-
-    DataValue() {}
-    ~DataValue() {}
 };
 
 using DataRow = vector<DataValue>;

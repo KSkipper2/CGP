@@ -14,6 +14,7 @@
 
 #include "dataset/fileHandler.hpp"
 #include "dataset/datasetParser.hpp"
+#include "dataConverter.hpp"
 #include "debugPrints.hpp"
 #include "cgp.hpp"
 
@@ -61,17 +62,34 @@ int main(int argc, char** argv) {
     Dataset& dataset = datasetParser.getDataset();
 
     cout << "Dataset parsed in " << TIME_ELAPSED(parseStartTime) << " s" << endl;
+    cout << "Dataset '" << dataset.name << "' successfully parsed." << endl;
+    cout << "Number of attributes: " << dataset.attribs.size() << endl;
+    cout << "Number of data instances: " << dataset.data.size() << endl;
 
-    uint32_t columns = 10;
-    uint32_t rows = 5;
-    uint32_t levelsBack = 2;
+    clock_t conversionStartTime = clock();
+    DataConverter dataConverter;
+    if (!dataConverter.convertData(dataset, BINARY, QUANTIZATION, ONE_HOT, QUANTIZATION)) {
+        return 1;
+    }
+
+    CGPData& convertedData = dataConverter.getConvertedData();
+
+    cout << "Data conversion completed in " << TIME_ELAPSED(conversionStartTime) << " s" << endl;
+
+    uint32_t columns = 100;
+    uint32_t rows = 100;
+    uint32_t levelsBack = 25;
 
     CGP cgp(columns, rows, levelsBack);
 
-    clock_t conversionStartTime = clock();
-    cgp.init(dataset, BINARY, QUANTIZATION);
-    cout << "Data conversion completed in " << TIME_ELAPSED(conversionStartTime) << " s" << endl;
+    cgp.init();
+    
+    //clock_t runStartTime = clock();
     //cgp.run();
+    //cout << "CGP run completed in " << TIME_ELAPSED(runStartTime) << " s" << endl;
+    //cout << "Average time per generation: " << TIME_ELAPSED(runStartTime) / MAX_GENERATIONS << " s" << endl;
+
+    // cgp.getResult();
 
     cout << "Application finished in " << TIME_ELAPSED(startTime) << " s" << endl;
     return 0;
