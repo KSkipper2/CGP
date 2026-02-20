@@ -341,7 +341,7 @@ bool DatasetParser::parseData() {
             file.get(c); // ','
         }
 
-        dataRow.values.push_back(value);
+        dataRow.push_back(value);
     }
 
     dataset.data.push_back(dataRow);

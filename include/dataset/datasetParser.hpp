@@ -12,6 +12,7 @@
 
 #include <string>
 #include <vector>
+#include <limits>
 #include <cstdint>
 #include <fstream>
 
@@ -30,6 +31,9 @@ struct Attribute {
     AttributeType type;
     // only for NOMINAL type
     vector<string> nominalValues;
+    // only for NUMERIC, REAL and INTEGER types, for training data conversion (must be used after parsing and dividing dataset into training and test data)
+    double minValue = numeric_limits<double>::max();
+    double maxValue = numeric_limits<double>::lowest();
 };
 
 union DataValue {
@@ -42,9 +46,7 @@ union DataValue {
     ~DataValue() {}
 };
 
-struct DataRow {
-    vector<DataValue> values;
-};
+using DataRow = vector<DataValue>;
 
 struct Dataset {
     string name;
