@@ -58,7 +58,7 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    Dataset& dataset = datasetParser.getDatset();
+    Dataset& dataset = datasetParser.getDataset();
 
     cout << "Dataset parsed in " << TIME_ELAPSED(parseStartTime) << " s" << endl;
 
