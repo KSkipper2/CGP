@@ -11,6 +11,8 @@
 #include <vector>
 #include <iostream>
 #include <set>
+#include <random>
+#include <algorithm>
 
 #include "dataConverter.hpp"
 #include "dataset/datasetParser.hpp"
@@ -380,6 +382,10 @@ bool DataConverter::convertOutputs(EncodingMode outputEncodMode, ThresholdMode o
 /**
  * @brief Splits dataset into training and test data according to `dataRatio` member
  * 
+ * Before splitting, dataset is shuffled to ensure random distribution of data instances in training and test datasets.
+ * Function fills `trainingDataset` and `testDataset` members with corresponding data instances and sets
+ * `convertedData.trainingDataCnt` and `convertedData.testDataCnt` members with corresponding data counts.
+ * 
  * @param dataset Dataset to split
  * 
  * @return `true` if successful
@@ -397,9 +403,13 @@ bool DataConverter::splitData(const Dataset& dataset) {
     convertedData.trainingDataCnt = trainingDataCnt;
     convertedData.testDataCnt = testDataCnt;
 
-    // TODO shuffle or random pick
-    trainingDataset.insert(trainingDataset.end(), dataset.data.begin(), dataset.data.begin() + trainingDataCnt);
-    testDataset.insert(testDataset.end(), dataset.data.begin() + trainingDataCnt, dataset.data.end());
+    vector<DataRow> shuffledData = dataset.data;
+    mt19937 rng(random_device{}());
+
+    shuffle(shuffledData.begin(), shuffledData.end(), rng);
+
+    trainingDataset.insert(trainingDataset.end(), shuffledData.begin(), shuffledData.begin() + trainingDataCnt);
+    testDataset.insert(testDataset.end(), shuffledData.begin() + trainingDataCnt, shuffledData.end());
 
     return true;
 }
