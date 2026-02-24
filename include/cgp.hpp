@@ -30,7 +30,7 @@ using namespace std;
 // μ_r = mutation rate
 // μ_g = actual number of genes mutated per generation
 // μ_g = μ_r * L_g where L_g = length of genotype
-#define MUTATION_RATE 0.03
+#define DEFAULT_MUTATION_RATE 0.03
 
 /**
  * Semantics: address of first function gene is n_i
@@ -73,9 +73,7 @@ class CGP {
         uint32_t getRndConnectionGene(uint32_t nodeColumn);
         uint32_t getRndOutputGene();
 
-        // uint32_t fitness1(const genotype_t& g, const vector<BitSlice>& evaluationData, uint64_t evaluationDataCnt, map<uint32_t, uint64_t> activeNodeValues, uint32_t evaluationIndex, uint32_t evaluationCnt);
         uint32_t fitness1(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
-        // uint32_t fitness2(const genotype_t& g, const vector<BitSlice>& evaluationData, uint64_t evaluationDataCnt, map<uint32_t, uint64_t> activeNodeValues, uint32_t evaluationIndex, uint32_t evaluationCnt);
         uint32_t fitness2(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
 
         genotype_t mutate(const genotype_t& parent);
