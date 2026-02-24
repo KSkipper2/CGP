@@ -45,3 +45,10 @@ All notable changes to this project
 ## [0.5.1] - 2026-02-24
 ### Changed
  - In function splitData(), before splitting, dataset is now shuffled to ensure random data distribution in both training and test datasets
+
+## [0.6.0] - 2026-02-24
+### Added
+ - Command line argument parser (ArgParser class)
+
+### Changed
+ - all config parameters can be now set through flags

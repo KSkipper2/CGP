@@ -88,7 +88,7 @@ class CGP {
         CGP(uint32_t columns, uint32_t rows, uint32_t levelsBack, CGPData& cgpData);
         ~CGP() = default;
 
-        bool init();
+        bool init(double mutationRate = DEFAULT_MUTATION_RATE);
 
         void run();
         void assessAccuracy();

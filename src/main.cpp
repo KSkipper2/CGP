@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <time.h>
 
+#include "argParser.hpp"
 #include "dataset/fileHandler.hpp"
 #include "dataset/datasetParser.hpp"
 #include "dataConverter.hpp"
@@ -21,19 +22,21 @@
 using namespace std;
 
 
-bool checkArguments(int argc, char **argv) {
-    string help = "Usage: ./" + string(argv[0]) + " <dataset_file_path>\nDataset file is expected to be in ARFF format\n";
-    if (argc < 2) {
-        cerr << "ERROR: Missing dataset file path argument" << endl;
-        cerr << help;
-        return false;
-    } else if (argc > 2) {
-        cerr << "ERROR: Too many arguments provided" << endl;
-        cerr << help;
-        return false;
-    }
-
-    return true;
+void printHelp(string programName) {
+    cout << "Usage: ./" << programName << " <dataset_file_path> [options]" << endl;
+    cout << "Arguments can be specified in any order, dataset file path argument is mandatory and is expected to be in ARFF format." << endl;
+    cout << "For more info, check README.md" << endl;
+    cout << "Options:" << endl;
+    cout << "  --help, -h         Show this help message and exit" << endl;
+    cout << "  --ratio <value>    Set training data ratio (1-99), default is 80" << endl;
+    cout << "  -ic <value>        Set input encoding mode ('binary', 'gray', 'onehot'), default is gray" << endl;
+    cout << "  -it <value>        Set input threshold mode ('quantization', 'quantiles'), default is quantiles" << endl;
+    cout << "  -oc <value>        Set output encoding mode ('binary', 'gray', 'onehot'), default is onehot" << endl;
+    cout << "  -ot <value>        Set output threshold mode ('quantization', 'quantiles'), default is quantiles" << endl;
+    cout << "  -c <value>         Set number of CGP columns (positive integer), default is set based on dataset characteristics" << endl;
+    cout << "  -r <value>         Set number of CGP rows (positive integer), default is set based on dataset characteristics" << endl;
+    cout << "  -l <value>         Set CGP levels back (positive integer), default is set based on dataset characteristics" << endl;
+    cout << "  -m <value>         Set CGP mutation rate (0.0-1.0), default is 0.03" << endl;
 }
 
 /**
@@ -49,13 +52,21 @@ int main(int argc, char** argv) {
     clock_t startTime = clock();
     cout << "Application started." << endl;
 
-    if (!checkArguments(argc, argv)) {
+    // Parse command line arguments
+    ArgParser argParser;
+    Action action = argParser.parseArgs(argc, argv);
+    if (action == ERROR_A) {
+        printHelp(argv[0]);
         return 1;
+    } else if (action == HELP_A) {
+        printHelp(argv[0]);
+        return 0;
     }
 
+    // Parse dataset
     clock_t parseStartTime = clock();
     DatasetParser datasetParser;
-    if (!datasetParser.parseDataset(argv[1])) {
+    if (!datasetParser.parseDataset(argParser.getDatasetFilePath())) {
         return 1;
     }
 
@@ -66,23 +77,31 @@ int main(int argc, char** argv) {
     cout << "Number of attributes: " << dataset.attribs.size() << endl;
     cout << "Number of data instances: " << dataset.data.size() << endl;
 
+    // Convert dataset to CGP representation
     clock_t conversionStartTime = clock();
-    DataConverter dataConverter;
-    if (!dataConverter.convertData(dataset, BINARY, QUANTIZATION, ONE_HOT, QUANTIZATION)) {
+    DataConverterConfig dcConfig = argParser.getDataConverterConfig();
+    DataConverter dataConverter = DataConverter(dcConfig.trainingDataRatio);
+    if (!dataConverter.convertData(dataset, dcConfig.inputEncodMode, dcConfig.inputThresMode, dcConfig.outputEncodMode, dcConfig.outputThresMode)) {
         return 1;
     }
 
     CGPData& convertedData = dataConverter.getConvertedData();
 
     cout << "Data conversion completed in " << TIME_ELAPSED(conversionStartTime) << " s" << endl;
+    cout << "Training data vectors: " << convertedData.trainingDataCnt << endl;
+    cout << "Test data vectors: " << convertedData.testDataCnt << endl;
 
-    uint32_t columns = 100;
-    uint32_t rows = 10;
-    uint32_t levelsBack = 40;
+    // Initialize and run CGP
+    CGPConfig cgpConfig = argParser.getCGPConfig();
+    uint32_t columns = cgpConfig.columns > 0 ? cgpConfig.columns : (convertedData.trainingDataCnt + convertedData.testDataCnt) / 25; // heuristic for setting columns based on dataset size
+    uint32_t rows = cgpConfig.rows > 0 ? cgpConfig.rows : convertedData.n_i + convertedData.n_o; // heuristic for setting rows based on number of inputs and outputs
+    uint32_t levelsBack = cgpConfig.levelsBack > 0 ? cgpConfig.levelsBack : columns / 3; // heuristic for setting levels back based on number of columns
 
     CGP cgp(columns, rows, levelsBack, convertedData);
 
-    cgp.init();
+    if (!cgp.init(cgpConfig.mutationRate)) {
+        return 1;
+    }
     
     clock_t runStartTime = clock();
     cgp.run();

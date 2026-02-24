@@ -344,7 +344,7 @@ void CGP::assessAccuracy() {
     cout << "Test accuracy: " << accuracy * 100.0 << "% (" << incorrectVectors << " incorrect vectors out of " << data.testDataCnt << ")" << endl;
 }
 
-bool CGP::init() {
+bool CGP::init(double mutationRate) {
     n_i = data.n_i;
     n_o = data.n_o;
 
@@ -367,8 +367,8 @@ bool CGP::init() {
     dist_f = uniform_int_distribution<uint32_t>(0, n_f - 1);
     dist_o = uniform_int_distribution<uint32_t>(0, n_i + n_c * n_r - 1);
 
-    μ_g = static_cast<uint32_t>(DEFAULT_MUTATION_RATE * (n_c * n_r * (1 + FIXED_ARITY) + n_o));
-    cout << "Mutation rate: " << DEFAULT_MUTATION_RATE << ", genes to mutate per generation: " << μ_g << endl;
+    μ_g = static_cast<uint32_t>(mutationRate * (n_c * n_r * (1 + FIXED_ARITY) + n_o));
+    cout << "Mutation rate: " << mutationRate << ", genes to mutate per generation: " << μ_g << endl;
     if (μ_g == 0) {
         cerr << "ERROR: Mutation rate too low, no genes will be mutated per generation" << endl;
         return false;
