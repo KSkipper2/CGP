@@ -21,38 +21,8 @@
 using namespace std;
 
 
-CGP::CGP(uint32_t columns, uint32_t rows, uint32_t levelsBack) : n_c(columns), n_r(rows), l(levelsBack), rng(random_device{}()) {}
+CGP::CGP(uint32_t columns, uint32_t rows, uint32_t levelsBack, CGPData& cgpData) : n_c(columns), n_r(rows), l(levelsBack), data(cgpData), rng(random_device{}()) {}
 
-
-bool CGP::init() {
-    // fill LUT
-    lut = {
-        [](uint64_t a, uint64_t b) { return a & b; },          // AND
-        [](uint64_t a, uint64_t b) { return a | b; },          // OR
-        [](uint64_t a, uint64_t b) { return a ^ b; },          // XOR
-        // [](uint64_t a, uint64_t b) { return ~(a & b); },       // NAND
-        // [](uint64_t a, uint64_t b) { return ~(a | b); },       // NOR
-        // [](uint64_t a, uint64_t b) { return ~(a ^ b); },       // XNOR
-        [](uint64_t a, uint64_t b) { return a; },              // BUF A
-        // [](uint64_t a, uint64_t b) { return b; },              // BUF B
-        [](uint64_t a, uint64_t b) { return ~a; },             // NOT A
-        // [](uint64_t a, uint64_t b) { return ~b; }              // NOT B
-    };
-
-    n_f = lut.size();
-
-    dist_f = uniform_int_distribution<uint32_t>(0, n_f - 1);
-    dist_o = uniform_int_distribution<uint32_t>(0, n_i + n_c * n_r - 1);
-
-    μ_g = static_cast<uint32_t>(MUTATION_RATE * (n_c * n_r * (1 + FIXED_ARITY) + n_o));
-    cout << "Mutation rate: " << MUTATION_RATE << ", genes to mutate per generation: " << μ_g << endl;
-    if (μ_g == 0) {
-        cerr << "ERROR: Mutation rate too low, no genes will be mutated per generation" << endl;
-        return false;
-    }
-
-    return true;
-}
 
 /**
  * @brief Generates valid random value for function gene
@@ -110,24 +80,89 @@ uint32_t CGP::getRndOutputGene() {
     return dist_o(rng);
 }
 
-void CGP::generateInitialPopulation() {
-    for (int i = 0; i < 1 + LAMBDA; i++) {
-        // initialize genotype[i]
-        genotype_t g;
+/**
+ * @brief Fitness function calculating number of wrong bits in output (0 = best fitness)
+ * 
+ * Fitness is calculated by comparing output values with expected values bit by bit and counting number of different bits.
+ * 
+ * @param outputValues Output values to compare, each `BitSlice` represents `CGP_BITWIDTH` bit of all data instances for given output
+ * @param expectedValues Expected values to compare, each `BitSlice` represents `CGP_BITWIDTH` bit of all data instances for given output
+ * @param evaluationDataCnt Number of data instances in evaluation data, needed for cutting out irrelevant bits in last data vector
+ * 
+ * @return Fitness value, number of wrong bits (0 = best fitness)
+ */
+uint32_t CGP::fitness1(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt) {
+    uint32_t fitness = 0;
+    uint32_t evaluationCnt = (evaluationDataCnt + 63) / 64;
 
-        // nodes
-        for (uint32_t j = 0; j < n_c * n_r; j++) {
-            g.push_back(getRndFunctionGene());
-            g.push_back(getRndConnectionGene(j / n_r)); // connection gene 1
-            g.push_back(getRndConnectionGene(j / n_r)); // connection gene 2
-        }
-        // outputs
-        for (uint32_t j = 0; j < n_o; j++) {
-            g.push_back(getRndOutputGene());
-        }
+    for (uint32_t o = 0; o < n_o; o++) {
+        for (uint32_t i = 0; i < evaluationCnt; i++) {
+            uint64_t outputValue = outputValues[o][i];
+            uint64_t expectedValue = expectedValues[o][i];
 
-        genotype[i] = g;
+            // cut out irrelevant bits (last data vector case)
+            if (i == evaluationCnt - 1) {
+                uint64_t relevantBits = evaluationDataCnt % 64;
+                uint64_t shift = 64 - relevantBits;
+
+                outputValue = (outputValue << shift) >> shift;
+                expectedValue = (expectedValue << shift) >> shift;
+            }
+
+            uint64_t diff = outputValue ^ expectedValue;
+
+            while (diff > 0) {
+                fitness += (diff & 1ULL);
+                diff >>= 1;
+            }
+        }
     }
+
+    return fitness;
+}
+
+/**
+ * @brief Fitness function calculating number of incorrectly classified data instances (0 = best fitness)
+ * 
+ * Fitness is calculated by comparing output values with expected values bit by bit and counting number of data instances where at least one output bit is different.
+ * 
+ * @param outputValues Output values to compare, each `BitSlice` represents `CGP_BITWIDTH` bit of all data instances for given output
+ * @param expectedValues Expected values to compare, each `BitSlice` represents `CGP_BITWIDTH` bit of all data instances for given output
+ * @param evaluationDataCnt Number of data instances in evaluation data, needed for cutting out irrelevant bits in last data vector
+ * 
+ * @return Fitness value, number of incorrectly classified data instances (0 = best fitness)
+ */
+uint32_t CGP::fitness2(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt) {
+    uint32_t fitness = 0;
+    uint32_t evaluationCnt = (evaluationDataCnt + 63) / 64;
+
+    for (uint32_t i = 0; i < evaluationCnt; i++) {
+        uint64_t incorrectOutputVectors = 0;
+
+        for (uint32_t o = 0; o < n_o; o++) {
+            uint64_t outputValue = outputValues[o][i];
+            uint64_t expectedValue = expectedValues[o][i];
+
+            // cut out irrelevant bits (last data vector case)
+            if (i == evaluationCnt - 1) {
+                uint64_t relevantBits = evaluationDataCnt % 64;
+                uint64_t shift = 64 - relevantBits;
+
+                outputValue = (outputValue << shift) >> shift;
+                expectedValue = (expectedValue << shift) >> shift;
+            }
+
+            uint64_t diff = outputValue ^ expectedValue;
+            incorrectOutputVectors |= diff;
+        }
+
+        while (incorrectOutputVectors > 0) {
+            fitness += (incorrectOutputVectors & 1ULL);
+            incorrectOutputVectors >>= 1;
+        }
+    }
+
+    return fitness;
 }
 
 genotype_t CGP::mutate(const genotype_t& parent) {
@@ -165,12 +200,6 @@ genotype_t CGP::mutate(const genotype_t& parent) {
     return offspring;
 }
 
-void CGP::generateOffspring() {
-    for (int i = 1; i < LAMBDA; i++) {
-        genotype[i] = mutate(genotype[0]);
-    }
-}
-
 void CGP::findActiveNodes(const genotype_t& g, set<uint32_t>& activeNodes, uint32_t nodeIndex) {
     activeNodes.insert(nodeIndex);
 
@@ -187,12 +216,22 @@ void CGP::findActiveNodes(const genotype_t& g, set<uint32_t>& activeNodes, uint3
     }
 }
 
-uint32_t CGP::evaluateFitness(const genotype_t& g) {
-    // optimization:
-    // - only active nodes evaluated
-    // - recursive search for active nodes
-    // - then sequential evaluation - values can be reused (x recursive would reevaluate same node multiple times)
-    uint32_t fitness = 0;
+/**
+ * @brief Evaluates fitness of given genotype on given evaluation data using provided fitness function
+ * 
+ * Function is generic, so that it can be used for both training and test data with different fitness functions.
+ * 
+ * Evaluation is optimized by only evaluating active nodes, recursive search for active nodes and then sequential
+ * evaluation of active nodes (values can be reused).
+ * 
+ * @param g Genotype to evaluate
+ * @param evaluationData Evaluation data to evaluate on, vector of `BitSlice`, where each `BitSlice` represents `CGP_BITWIDTH` bit of all data instances for given input/output
+ * @param evaluationDataCnt Number of data instances in evaluation data, needed for cutting out irrelevant bits in last data vector
+ * @param fitnessFunc Fitness function to use for calculating fitness value from output and expected values
+ * 
+ * @return Fitness value calculated by provided fitness function
+ */
+uint32_t CGP::evaluateFitness(const genotype_t& g, const vector<BitSlice>& evaluationData, uint64_t evaluationDataCnt, fitnessCb_t fitnessFunc) {
     map<uint32_t, uint64_t> activeNodeValues; // node index -> value
     set<uint32_t> activeNodes;
 
@@ -206,12 +245,14 @@ uint32_t CGP::evaluateFitness(const genotype_t& g) {
         }
     }
 
-    // evaluate fitness
-    uint32_t evaluationCnt = data[0].size(); // TODO find better way to do this
+    uint32_t evaluationCnt = (evaluationDataCnt + 63) / 64;
+    vector<BitSlice> outputValues(n_o, BitSlice(evaluationCnt));
+    vector<BitSlice> expectedValues(n_o, BitSlice(evaluationCnt));
+
     for (uint32_t i = 0; i < evaluationCnt; i++) {
         // fill input values
         for (uint32_t input = 0; input < n_i; input++) {
-            activeNodeValues[input] = data[input][i];
+            activeNodeValues[input] = evaluationData[input][i];
         }
 
         // evaluate active nodes in order
@@ -226,38 +267,54 @@ uint32_t CGP::evaluateFitness(const genotype_t& g) {
             activeNodeValues[nodeIndex + n_i] = lut[funcGene](val1, val2); 
         }
 
-        // compare outputs and calculate fitness(number of wrong bits, 0 = best fitness)
         for (uint32_t o = 0; o < n_o; o++) {
             uint32_t outputGeneIndex = n_c * n_r * (1 + FIXED_ARITY) + o;
             uint32_t outputConnection = g[outputGeneIndex];
 
             uint64_t outputValue = activeNodeValues[outputConnection];
-            uint64_t expectedValue = data[n_i + o][i];
+            uint64_t expectedValue = evaluationData[n_i + o][i];
 
             // cut out irrelevant bits (last data vector case)
             if (i == evaluationCnt - 1) {
-                uint64_t relevantBits = n_data_rows % 64;
+                uint64_t relevantBits = evaluationDataCnt % 64;
                 uint64_t shift = 64 - relevantBits;
 
                 outputValue = (outputValue << shift) >> shift;
                 expectedValue = (expectedValue << shift) >> shift;
             }
 
-            uint64_t diff = outputValue ^ expectedValue;
-            /*
-            cout << "Output " << o << endl;
-            cout << "  outputValue   = " << bitset<64>(outputValue) << endl;
-            cout << "  expectedValue = " << bitset<64>(expectedValue) << endl;
-            cout << "  diff          = " << bitset<64>(diff) << endl;*/
-
-            while (diff > 0) {
-                fitness += (diff & 1ULL);
-                diff >>= 1;
-            }
+            outputValues[o][i] = outputValue;
+            expectedValues[o][i] = expectedValue;
         }
     }
 
-    return fitness;
+    return (this->*fitnessFunc)(outputValues, expectedValues, evaluationDataCnt);
+}
+
+void CGP::generateInitialPopulation() {
+    for (int i = 0; i < 1 + LAMBDA; i++) {
+        // initialize genotype[i]
+        genotype_t g;
+
+        // nodes
+        for (uint32_t j = 0; j < n_c * n_r; j++) {
+            g.push_back(getRndFunctionGene());
+            g.push_back(getRndConnectionGene(j / n_r)); // connection gene 1
+            g.push_back(getRndConnectionGene(j / n_r)); // connection gene 2
+        }
+        // outputs
+        for (uint32_t j = 0; j < n_o; j++) {
+            g.push_back(getRndOutputGene());
+        }
+
+        genotype[i] = g;
+    }
+}
+
+void CGP::generateOffspring() {
+    for (int i = 1; i < LAMBDA; i++) {
+        genotype[i] = mutate(genotype[0]);
+    }
 }
 
 bool CGP::selectFittest() {
@@ -265,7 +322,7 @@ bool CGP::selectFittest() {
     int bestIndex = 0;
 
     for (int i = 0; i < 1 + LAMBDA; i++) {
-        uint32_t fitness = evaluateFitness(genotype[i]);
+        uint32_t fitness = evaluateFitness(genotype[i], data.trainingData, data.trainingDataCnt, fitness2);
 
         if (i == 0 || fitness < bestFitness) {
             bestFitness = fitness;
@@ -278,6 +335,46 @@ bool CGP::selectFittest() {
     // cout << "Best fitness in generation: " << bestFitness << endl;
     topFitness = bestFitness;
     return bestFitness == 0;
+}
+
+void CGP::assessAccuracy() {
+    uint32_t incorrectVectors = evaluateFitness(genotype[0], data.testData, data.testDataCnt, fitness2);
+    double accuracy = 1.0 - static_cast<double>(incorrectVectors) / data.testDataCnt;
+    
+    cout << "Test accuracy: " << accuracy * 100.0 << "% (" << incorrectVectors << " incorrect vectors out of " << data.testDataCnt << ")" << endl;
+}
+
+bool CGP::init() {
+    n_i = data.n_i;
+    n_o = data.n_o;
+
+    // fill LUT
+    lut = {
+        [](uint64_t a, uint64_t b) { return a & b; },          // AND
+        [](uint64_t a, uint64_t b) { return a | b; },          // OR
+        [](uint64_t a, uint64_t b) { return a ^ b; },          // XOR
+        // [](uint64_t a, uint64_t b) { return ~(a & b); },       // NAND
+        // [](uint64_t a, uint64_t b) { return ~(a | b); },       // NOR
+        // [](uint64_t a, uint64_t b) { return ~(a ^ b); },       // XNOR
+        [](uint64_t a, uint64_t b) { return a; },              // BUF A
+        // [](uint64_t a, uint64_t b) { return b; },              // BUF B
+        [](uint64_t a, uint64_t b) { return ~a; },             // NOT A
+        // [](uint64_t a, uint64_t b) { return ~b; }              // NOT B
+    };
+
+    n_f = lut.size();
+
+    dist_f = uniform_int_distribution<uint32_t>(0, n_f - 1);
+    dist_o = uniform_int_distribution<uint32_t>(0, n_i + n_c * n_r - 1);
+
+    μ_g = static_cast<uint32_t>(MUTATION_RATE * (n_c * n_r * (1 + FIXED_ARITY) + n_o));
+    cout << "Mutation rate: " << MUTATION_RATE << ", genes to mutate per generation: " << μ_g << endl;
+    if (μ_g == 0) {
+        cerr << "ERROR: Mutation rate too low, no genes will be mutated per generation" << endl;
+        return false;
+    }
+
+    return true;
 }
 
 void CGP::run() {
@@ -307,10 +404,6 @@ void CGP::run() {
         cout << "Top fitness: " << topFitness << endl;
     }
 }
-
-
-
-
 
 void CGP::getResult() {
     for (size_t i = 0; i < genotype[0].size(); i++) {

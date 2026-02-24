@@ -15,8 +15,9 @@
 #include <random>
 #include <functional>
 #include <set>
+#include <map>
 
-#include "dataset/datasetParser.hpp"
+#include "dataConverter.hpp"
 
 using namespace std;
 
@@ -42,6 +43,9 @@ using genotype_t = vector<uint32_t>;
 using func_t = function<uint64_t(uint64_t, uint64_t)>;
 
 class CGP {
+    public:
+        using fitnessCb_t = uint32_t (CGP::*)(vector<BitSlice>, vector<BitSlice>, uint64_t);
+
     private:
         uint32_t n_i; // number of inputs
 
@@ -51,42 +55,15 @@ class CGP {
 
         uint32_t n_o; // number of outputs
 
-        /**
-         * This structure represents transformed dataset data
-         * 
-         * Columns and rows are switched for faster evaluation
-         *  - meaning row = `vector<uint64_t>` represents one bit of all data instances for given input/output,
-         * higher vector (`vector<row>`) represents all input/output bits
-         * 
-         * If dataset looks like this:
-         * arg_x
-         * arg_y
-         * arg_z
-         * 
-         * @data
-         * x1,y1,z1
-         * x2,y2,z2
-         * x3,y3,z3
-         * ...
-         * 
-         * Then transformed data are translated and will look like this:
-         * arg_x_bit_0: [x1_bit_0, x2_bit_0, x3_bit_0, ... ]
-         * arg_x_bit_1: [x1_bit_1, x2_bit_1, x3_bit_1, ... ]
-         * arg_y_bit_0: [y1_bit_0, y2_bit_0, y3_bit_0, ... ]
-         * ...
-         */
-        vector<vector<uint64_t>> data;
-
-        uint64_t n_data_rows; // number of data rows (instances)
-
+        CGPData& data;
 
         
         genotype_t genotype[1 + LAMBDA]; // genotype[0] = parent, genotype[1..LAMBDA] = offspring
         uint32_t topFitness;
 
         vector<func_t> lut;
-        uint32_t n_f;
-        uint32_t μ_g;
+        uint32_t n_f; // number of functions
+        uint32_t μ_g; // number of genes to mutate per generation
 
         mt19937 rng;
         uniform_int_distribution<uint32_t> dist_f; // distribution for function genes
@@ -96,22 +73,27 @@ class CGP {
         uint32_t getRndConnectionGene(uint32_t nodeColumn);
         uint32_t getRndOutputGene();
 
+        // uint32_t fitness1(const genotype_t& g, const vector<BitSlice>& evaluationData, uint64_t evaluationDataCnt, map<uint32_t, uint64_t> activeNodeValues, uint32_t evaluationIndex, uint32_t evaluationCnt);
+        uint32_t fitness1(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
+        // uint32_t fitness2(const genotype_t& g, const vector<BitSlice>& evaluationData, uint64_t evaluationDataCnt, map<uint32_t, uint64_t> activeNodeValues, uint32_t evaluationIndex, uint32_t evaluationCnt);
+        uint32_t fitness2(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
+
         genotype_t mutate(const genotype_t& parent);
         void findActiveNodes(const genotype_t& g, set<uint32_t>& activeNodes, uint32_t nodeIndex);
-        uint32_t evaluateFitness(const genotype_t& g);
+        uint32_t evaluateFitness(const genotype_t& g, const vector<BitSlice>& evaluationData, uint64_t evaluationDataCnt, fitnessCb_t fitnessFunc);
 
         void generateInitialPopulation();
         void generateOffspring();
         bool selectFittest();
 
     public:
-        CGP(uint32_t columns, uint32_t rows, uint32_t levelsBack);
+        CGP(uint32_t columns, uint32_t rows, uint32_t levelsBack, CGPData& cgpData);
         ~CGP() = default;
 
         bool init();
 
         void run();
-
+        void assessAccuracy();
         void getResult();
 };
 

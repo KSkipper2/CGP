@@ -33,3 +33,11 @@ All notable changes to this project
  - Data conversion logic moved to its own class and is no longer done in `CGP.init()` method
  - Dataset is correctly split into training and test data and statistical variables are computed only from training data
  - Added support for storing converted data in different bit widths
+
+## [0.5.0] - 2026-02-24
+### Added
+ - fitness function (number of wrong data vectors)
+
+### Changed
+ - CGP class now correctly initialized with converted data structure `CGPData` instead of old `Dataset` structure that needed data conversion
+ - evaluateFitness method now evaluates fitness for given evaluationData with given fitness function, meaning it can now be used for training as well as assessing final genotype accuracy

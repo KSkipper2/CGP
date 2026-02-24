@@ -77,17 +77,18 @@ int main(int argc, char** argv) {
     cout << "Data conversion completed in " << TIME_ELAPSED(conversionStartTime) << " s" << endl;
 
     uint32_t columns = 100;
-    uint32_t rows = 100;
-    uint32_t levelsBack = 25;
+    uint32_t rows = 10;
+    uint32_t levelsBack = 40;
 
-    CGP cgp(columns, rows, levelsBack);
+    CGP cgp(columns, rows, levelsBack, convertedData);
 
     cgp.init();
     
-    //clock_t runStartTime = clock();
-    //cgp.run();
-    //cout << "CGP run completed in " << TIME_ELAPSED(runStartTime) << " s" << endl;
-    //cout << "Average time per generation: " << TIME_ELAPSED(runStartTime) / MAX_GENERATIONS << " s" << endl;
+    clock_t runStartTime = clock();
+    cgp.run();
+    cgp.assessAccuracy();
+    cout << "CGP run completed in " << TIME_ELAPSED(runStartTime) << " s" << endl;
+    cout << "Average time per generation: " << TIME_ELAPSED(runStartTime) / MAX_GENERATIONS << " s" << endl;
 
     // cgp.getResult();
 
