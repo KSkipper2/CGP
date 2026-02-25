@@ -6,13 +6,16 @@ All notable changes to this project
 ### Added
  - Initial code structure, Makefile, CHANGELOG, Licence, .gitignore
 
+
 ## [0.1.0] - 2026-01-03
 ### Added
  - Dataset parser
 
+
 ## [0.2.0] - 2026-01-20
 ### Added
  - Input, output and data transformation logic
+
 
 ## [0.3.0] - 2026-02-17
 ### Added
@@ -25,26 +28,34 @@ All notable changes to this project
 ### Removed
  - During parsing min and max values aren't stored to attributes - this can be done only on training data, not on all data, because then the results are not valid
 
+
 ## [0.4.0] - 2026-02-20
 ### Added
  - DataConverter class
 
 ### Changed
  - Data conversion logic moved to its own class and is no longer done in `CGP.init()` method
+
+### Fixed
  - Dataset is correctly split into training and test data and statistical variables are computed only from training data
  - Added support for storing converted data in different bit widths
+
 
 ## [0.5.0] - 2026-02-24
 ### Added
  - fitness function (number of wrong data vectors)
 
 ### Changed
- - CGP class now correctly initialized with converted data structure `CGPData` instead of old `Dataset` structure that needed data conversion
  - evaluateFitness method now evaluates fitness for given evaluationData with given fitness function, meaning it can now be used for training as well as assessing final genotype accuracy
+
+### Fixed
+ - CGP class now correctly initialized with converted data structure `CGPData` instead of old `Dataset` structure that needed data conversion
+
 
 ## [0.5.1] - 2026-02-24
 ### Changed
  - In function splitData(), before splitting, dataset is now shuffled to ensure random data distribution in both training and test datasets
+
 
 ## [0.6.0] - 2026-02-24
 ### Added
@@ -52,3 +63,11 @@ All notable changes to this project
 
 ### Changed
  - all config parameters can be now set through flags
+
+
+## [0.6.1] - 2026-02-25
+### Added
+ - Added fitness function calculating percentage of wrong vectors
+
+### Fixed
+ - `topFitness` member of CGP class now correctly initialized

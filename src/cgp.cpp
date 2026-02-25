@@ -13,6 +13,7 @@
 #include <set>
 #include <map>
 #include <bitset>
+#include <limits>
 
 #include "cgp.hpp"
 #include "dataset/datasetParser.hpp"
@@ -21,7 +22,7 @@
 using namespace std;
 
 
-CGP::CGP(uint32_t columns, uint32_t rows, uint32_t levelsBack, CGPData& cgpData) : n_c(columns), n_r(rows), l(levelsBack), data(cgpData), rng(random_device{}()) {}
+CGP::CGP(uint32_t columns, uint32_t rows, uint32_t levelsBack, CGPData& cgpData) : n_c(columns), n_r(rows), l(levelsBack), data(cgpData), topFitness(numeric_limits<uint32_t>::max()), rng(random_device{}()) {}
 
 
 /**
@@ -91,7 +92,7 @@ uint32_t CGP::getRndOutputGene() {
  * 
  * @return Fitness value, number of wrong bits (0 = best fitness)
  */
-uint32_t CGP::fitness1(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt) {
+uint32_t CGP::fitnessWrongBits(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt) {
     uint32_t fitness = 0;
     uint32_t evaluationCnt = (evaluationDataCnt + 63) / 64;
 
@@ -132,7 +133,7 @@ uint32_t CGP::fitness1(vector<BitSlice> outputValues, vector<BitSlice> expectedV
  * 
  * @return Fitness value, number of incorrectly classified data instances (0 = best fitness)
  */
-uint32_t CGP::fitness2(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt) {
+uint32_t CGP::fitnessWrongVectors(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt) {
     uint32_t fitness = 0;
     uint32_t evaluationCnt = (evaluationDataCnt + 63) / 64;
 
@@ -162,6 +163,28 @@ uint32_t CGP::fitness2(vector<BitSlice> outputValues, vector<BitSlice> expectedV
         }
     }
 
+    return fitness;
+}
+
+/**
+ * @brief Fitness function calculating percentage of incorrectly classified data instances (0 = best fitness)
+ * 
+ * Fitness is calculated by first using `fitness2` to get number of incorrectly classified data instances and
+ * then calculating percentage based on total number of data instances in evaluation data. The goal of this
+ * approach is to give the cgp a bit more flexibility to overcome local minima by allowing fluctuations in 
+ * incorrectly classified vectors, but still giving a good signal for improvement
+ * 
+ * @param outputValues Output values to compare, each `BitSlice` represents `CGP_BITWIDTH` bit of all data instances for given output
+ * @param expectedValues Expected values to compare, each `BitSlice` represents `CGP_BITWIDTH` bit of all data instances for given output
+ * @param evaluationDataCnt Number of data instances in evaluation data, needed for cutting out irrelevant bits in last data vector and for calculating percentage
+ * 
+ * @return Fitness value, percentage of incorrectly classified data instances (0 = best fitness)
+ */
+uint32_t CGP::fitnessPercentageOfWV(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt) {
+    uint32_t fitness = 0;
+    uint32_t incorrectVectors = fitnessWrongVectors(outputValues, expectedValues, evaluationDataCnt);
+
+    fitness = (incorrectVectors * 100) / evaluationDataCnt;
     return fitness;
 }
 
@@ -322,7 +345,7 @@ bool CGP::selectFittest() {
     int bestIndex = 0;
 
     for (int i = 0; i < 1 + LAMBDA; i++) {
-        uint32_t fitness = evaluateFitness(genotype[i], data.trainingData, data.trainingDataCnt, fitness2);
+        uint32_t fitness = evaluateFitness(genotype[i], data.trainingData, data.trainingDataCnt, fitnessWrongVectors);
 
         if (i == 0 || fitness < bestFitness) {
             bestFitness = fitness;
@@ -338,10 +361,14 @@ bool CGP::selectFittest() {
 }
 
 void CGP::assessAccuracy() {
-    uint32_t incorrectVectors = evaluateFitness(genotype[0], data.testData, data.testDataCnt, fitness2);
-    double accuracy = 1.0 - static_cast<double>(incorrectVectors) / data.testDataCnt;
+    uint32_t incorrectTestVectors = evaluateFitness(genotype[0], data.testData, data.testDataCnt, fitnessWrongVectors);
+    double accuracy = 1.0 - static_cast<double>(incorrectTestVectors) / data.testDataCnt;
+
+    // Fitness evaluated one more time to get number of incorrect vectors, in case other fitness function was used during evolution
+    uint32_t incorrectTrainingVectors = evaluateFitness(genotype[0], data.trainingData, data.trainingDataCnt, fitnessWrongVectors);
     
-    cout << "Test accuracy: " << accuracy * 100.0 << "% (" << incorrectVectors << " incorrect vectors out of " << data.testDataCnt << ")" << endl;
+    cout << "Test accuracy: " << accuracy * 100.0 << "% (" << incorrectTestVectors << " incorrect vectors out of " << data.testDataCnt << ")" << endl;
+    cout << "Number of all incorrect vectors (training + test data): " << incorrectTrainingVectors + incorrectTestVectors << "/" << data.trainingDataCnt + data.testDataCnt << endl;
 }
 
 bool CGP::init(double mutationRate) {
@@ -387,9 +414,9 @@ void CGP::run() {
     bool solutionFound = false;
 
     while (!solutionFound && generation < MAX_GENERATIONS) {
-        if (generation % 1000 == 0) {
-            cout << "Generation " << generation << ", top fitness: " << topFitness << endl;
-        }
+        // if (generation % 1000 == 0) {
+        //     cout << "Generation " << generation << ", top fitness: " << topFitness << endl;
+        // }
         generateOffspring();
 
         solutionFound = selectFittest();

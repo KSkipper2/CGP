@@ -73,8 +73,9 @@ class CGP {
         uint32_t getRndConnectionGene(uint32_t nodeColumn);
         uint32_t getRndOutputGene();
 
-        uint32_t fitness1(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
-        uint32_t fitness2(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
+        uint32_t fitnessWrongBits(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
+        uint32_t fitnessWrongVectors(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
+        uint32_t fitnessPercentageOfWV(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
 
         genotype_t mutate(const genotype_t& parent);
         void findActiveNodes(const genotype_t& g, set<uint32_t>& activeNodes, uint32_t nodeIndex);
