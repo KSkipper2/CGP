@@ -14,10 +14,14 @@
 #include <map>
 #include <bitset>
 #include <limits>
+#include <fstream>
 
 #include "cgp.hpp"
 #include "dataset/datasetParser.hpp"
 #include "debugPrints.hpp"
+#include "resultPrinter.hpp"
+#include "dataset/datasetParser.hpp"
+#include "argParser.hpp"
 
 using namespace std;
 
@@ -362,10 +366,10 @@ bool CGP::selectFittest() {
 
 void CGP::assessAccuracy() {
     uint32_t incorrectTestVectors = evaluateFitness(genotype[0], data.testData, data.testDataCnt, fitnessWrongVectors);
-    double accuracy = 1.0 - static_cast<double>(incorrectTestVectors) / data.testDataCnt;
+    accuracy = 1.0 - static_cast<double>(incorrectTestVectors) / data.testDataCnt;
 
     // Fitness evaluated one more time to get number of incorrect vectors, in case other fitness function was used during evolution
-    uint32_t incorrectTrainingVectors = evaluateFitness(genotype[0], data.trainingData, data.trainingDataCnt, fitnessWrongVectors);
+    incorrectTrainingVectors = evaluateFitness(genotype[0], data.trainingData, data.trainingDataCnt, fitnessWrongVectors);
     
     cout << "Test accuracy: " << accuracy * 100.0 << "% (" << incorrectTestVectors << " incorrect vectors out of " << data.testDataCnt << ")" << endl;
     cout << "Number of all incorrect vectors (training + test data): " << incorrectTrainingVectors + incorrectTestVectors << "/" << data.trainingDataCnt + data.testDataCnt << endl;
@@ -408,18 +412,33 @@ void CGP::run() {
     generateInitialPopulation();
 
     selectFittest();
+    // debug
+    DEBUG_PRINT("Initial top fitness: " << topFitness);
 
     // 1 + λ evolutionary algorithm
     long generation = 0;
     bool solutionFound = false;
 
     while (!solutionFound && generation < MAX_GENERATIONS) {
-        // if (generation % 1000 == 0) {
-        //     cout << "Generation " << generation << ", top fitness: " << topFitness << endl;
-        // }
+        // debug
+        #ifdef DEBUG
+        if (generation % 1000 == 0) {
+            DEBUG_PRINT("Generation " << generation << ", top fitness: " << topFitness);
+        }
+        #endif
         generateOffspring();
 
+        // debug
+        uint32_t prevBestFitness = topFitness;
+
         solutionFound = selectFittest();
+
+        // debug
+        #ifdef DEBUG
+        if (topFitness < prevBestFitness) {
+            DEBUG_PRINT("New best fitness: " << topFitness << " in generation " << generation);
+        }
+        #endif
 
         generation++;
     }
@@ -432,8 +451,175 @@ void CGP::run() {
     }
 }
 
-void CGP::getResult() {
-    for (size_t i = 0; i < genotype[0].size(); i++) {
-        cout << genotype[0][i] << " ";
+/**
+ * @brief Prints all cgp parameters and its resulting genotype
+ * 
+ * @param saveToFilePath If not empty, results will be appended to file at given path, otherwise printed to console
+ * @param dataset Dataset used for evolution, needed for printing dataset parameters
+ * @param dcConfig Data converter configuration used for evolution, needed for printing data conversion parameters
+ * @param attributeThresholds Attribute thresholds used for evolution, needed for printing thresholds
+ * @param cgpConfig CGP configuration used for evolution, needed for printing CGP parameters
+ * @param evolutionTime Time taken for evolution, needed for printing evolution time
+ */
+void CGP::getResult(string saveToFilePath, const Dataset& dataset, const DataConverterConfig& dcConfig, AttributeThresholds& attributeThresholds, const CGPConfig& cgpConfig, double evolutionTime) {
+    ofstream fileStream;
+    ostream* outStream;
+
+    if (!saveToFilePath.empty()) {
+        fileStream.open(saveToFilePath, ios::app);
+        if (!fileStream) {
+            cerr << "ERROR: Could not open file for writing results: " << saveToFilePath << endl;
+            return;
+        }
+        outStream = &fileStream;
+    } else {
+        outStream = &cout;
     }
+
+    *outStream << "Dataset: " << dataset.name << "\n";
+    *outStream << "  Attributes: " << dataset.attribs.size() << "\n";
+    *outStream << "  Instances: " << data.trainingDataCnt + data.testDataCnt << "\n";
+    *outStream << "    Training:Test data ratio: " << dcConfig.trainingDataRatio << ":" << 100 - dcConfig.trainingDataRatio << "\n";
+    *outStream << "    Training data instances: " << data.trainingDataCnt << "\n";
+    *outStream << "    Test data instances: " << data.testDataCnt << "\n";
+    *outStream << "  Data conversion:" << "\n";
+    string ic = (dcConfig.inputEncodMode == BINARY) ? "BINARY" : (dcConfig.inputEncodMode == GRAY_CODE) ? "GRAY_CODE" : "ONE_HOT";
+    string it = (dcConfig.inputThresMode == QUANTIZATION) ? "QUANTIZATION" : "QUANTILES";
+    string oc = (dcConfig.outputEncodMode == BINARY) ? "BINARY" : (dcConfig.outputEncodMode == GRAY_CODE) ? "GRAY_CODE" : "ONE_HOT";
+    string ot = (dcConfig.outputThresMode == QUANTIZATION) ? "QUANTIZATION" : "QUANTILES";
+    *outStream << "    Input encoding mode: " << ic << "\n";
+    *outStream << "    Input threshold mode: " << it << "\n";
+    *outStream << "    Output encoding mode: " << oc << "\n";
+    *outStream << "    Output threshold mode: " << ot << "\n";
+    *outStream << "    Thresholds:" << "\n";
+    for (size_t i = 0; i < dataset.attribs.size(); i++) {
+        threshold& thres = attributeThresholds.inputThresholds[i];
+        *outStream << "      Input attribute " << (i + 1) << ": ";
+        if (!thres.values.empty()) {
+            for (size_t t = 0; t < thres.values.size(); t++) {
+                *outStream << thres.values[t];
+                if (t < thres.values.size() - 1) {
+                    *outStream << ", ";
+                }
+            }
+            *outStream << "\n";
+        } else if (dataset.attribs[i].type == NOMINAL) {
+            for (size_t v = 0; v < dataset.attribs[i].nominalValues.size(); v++) {
+                *outStream << dataset.attribs[i].nominalValues[v];
+                if (v < dataset.attribs[i].nominalValues.size() - 1) {
+                    *outStream << ", ";
+                }
+            }
+            *outStream << "\n";
+        }
+    }
+    *outStream << "      Output attribute: ";
+    threshold& thres = attributeThresholds.outputThreshold;
+    if (!thres.values.empty()) {
+        for (size_t t = 0; t < thres.values.size(); t++) {
+            *outStream << thres.values[t];
+            if (t < thres.values.size() - 1) {
+                *outStream << ", ";
+            }
+        }
+    } else if (dataset.attribs.back().type == NOMINAL) {
+        for (size_t v = 0; v < dataset.attribs.back().nominalValues.size(); v++) {
+            *outStream << dataset.attribs.back().nominalValues[v];
+            if (v < dataset.attribs.back().nominalValues.size() - 1) {
+                *outStream << ", ";
+            }
+        }
+    }
+    *outStream << "\n";
+    *outStream << "  CGP parameters:" << "\n";
+    *outStream << "    Columns: " << n_c << "\n";
+    *outStream << "    Rows: " << n_r << "\n";
+    *outStream << "    Levels back: " << l << "\n";
+    *outStream << "    Mutation rate: " << cgpConfig.mutationRate << " (genes to mutate per generation: " << μ_g << ")" << "\n";
+    *outStream << "    Input bits: " << n_i << "\n";
+    *outStream << "    Output bits: " << n_o << "\n";
+    *outStream << "  Evolution:" << "\n";
+    *outStream << "    Generations: " << MAX_GENERATIONS << "\n";
+    *outStream << "    Population size: " << (1 + LAMBDA) << "\n";
+    *outStream << "    Time: " << evolutionTime << "\n";
+    *outStream << "  Results:" << "\n";
+    *outStream << "    Top fitness: " << topFitness << "\n";
+    *outStream << "    Accuracy: " << accuracy << " %" << "\n";
+    *outStream << "    Incorrectly classified vectors: " << incorrectTrainingVectors << "/" << data.trainingDataCnt + data.testDataCnt << "\n";
+    *outStream << "\n";
+    *outStream << "Genotype:" << "\n" << "\n";
+
+    printGenotype(outStream);
+
+    *outStream << "\n" << endl;
+
+    if (fileStream.is_open()) {
+        fileStream.close();
+    }
+}
+
+static string getFuncName(uint32_t funcGene) {
+    switch (funcGene) {
+        case 0: return "AND";
+        case 1: return "OR";
+        case 2: return "XOR";
+        // case 3: return "NAND";
+        // case 4: return "NOR";
+        // case 5: return "XNOR";
+        case 3: return "BUF A";
+        // case 7: return "BUF B";
+        case 4: return "NOT A";
+        // case 9: return "NOT B";
+        default: return "UNKNOWN";
+    }
+}
+
+/**
+ * @brief Function prints final evolved genotype in original form (inactive node are omited, but node indices are not changed)
+ * 
+ * @param outStream Output stream to print to (if empty, defaults to cout)
+ */
+void CGP::printGenotype(ostream* outStream) {
+    uint32_t rows = n_r > n_o ? n_r + 1 : n_o + 1;
+    uint32_t columns = n_c + 2;
+    ResultPrinter printer(rows, columns);
+    genotype_t& g = genotype[0];
+    
+    set<uint32_t> activeNodes;
+    
+    for (uint32_t o = 0; o < n_o; o++) {
+        uint32_t outputGeneIndex = n_c * n_r * (1 + FIXED_ARITY) + o;
+        uint32_t outputConnection = g[outputGeneIndex];
+        
+        if (outputConnection >= n_i) {
+            uint32_t nodeIndex = outputConnection - n_i;
+            findActiveNodes(g, activeNodes, nodeIndex);
+        }
+    }
+
+    printer[0][0] = make_unique<BlankTile>("_________");
+    for (uint32_t c = 0; c < n_c; c++) {
+        printer[0][c + 1] = make_unique<ColumnTile>(c);
+    }
+    for (uint32_t r = 0; r < n_r; r++) {
+        printer[r + 1][0] = make_unique<RowTile>(r);
+    }
+
+    for (uint32_t nodeIndex : activeNodes) {
+        uint32_t funcGeneIndex = nodeIndex * (1 + FIXED_ARITY);
+        uint32_t funcGene = g[funcGeneIndex];
+        uint32_t connGene1 = g[funcGeneIndex + 1];
+        uint32_t connGene2 = g[funcGeneIndex + 2];
+
+        printer[nodeIndex % n_r + 1][nodeIndex / n_r + 1] = make_unique<NodeTile>(connGene1, connGene2, getFuncName(funcGene), n_i + nodeIndex);
+    }
+
+    for (uint32_t o = 0; o < n_o; o++) {
+        uint32_t outputGeneIndex = n_c * n_r * (1 + FIXED_ARITY) + o;
+        uint32_t outputConnection = g[outputGeneIndex];
+
+        printer[o + 1][columns - 1] = make_unique<OutputTile>(outputConnection, o);
+    }
+
+    printer.print(outStream);
 }

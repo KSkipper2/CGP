@@ -18,6 +18,10 @@
 #include <map>
 
 #include "dataConverter.hpp"
+// TODO implement better
+#include "dataset/datasetParser.hpp"
+struct DataConverterConfig;
+struct CGPConfig;
 
 using namespace std;
 
@@ -85,6 +89,9 @@ class CGP {
         void generateOffspring();
         bool selectFittest();
 
+        double accuracy = 0.0;
+        uint32_t incorrectTrainingVectors = 0;
+
     public:
         CGP(uint32_t columns, uint32_t rows, uint32_t levelsBack, CGPData& cgpData);
         ~CGP() = default;
@@ -93,7 +100,9 @@ class CGP {
 
         void run();
         void assessAccuracy();
-        void getResult();
+        
+        void getResult(string saveToFilePath, const Dataset& dataset, const DataConverterConfig& dcConfig, AttributeThresholds& attributeThresholds, const CGPConfig& cgpConfig, double evolutionTime);
+        void printGenotype(ostream* outStream);
 };
 
 

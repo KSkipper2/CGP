@@ -62,6 +62,7 @@ int main(int argc, char** argv) {
         printHelp(argv[0]);
         return 0;
     }
+    // else RUN_A - continue with execution
 
     // Parse dataset
     clock_t parseStartTime = clock();
@@ -81,6 +82,7 @@ int main(int argc, char** argv) {
     clock_t conversionStartTime = clock();
     DataConverterConfig dcConfig = argParser.getDataConverterConfig();
     DataConverter dataConverter = DataConverter(dcConfig.trainingDataRatio);
+    // TODO QUANTIZATION doens't work - need data sorting
     if (!dataConverter.convertData(dataset, dcConfig.inputEncodMode, dcConfig.inputThresMode, dcConfig.outputEncodMode, dcConfig.outputThresMode)) {
         return 1;
     }
@@ -109,7 +111,7 @@ int main(int argc, char** argv) {
     cout << "CGP run completed in " << TIME_ELAPSED(runStartTime) << " s" << endl;
     cout << "Average time per generation: " << TIME_ELAPSED(runStartTime) / MAX_GENERATIONS << " s" << endl;
 
-    // cgp.getResult();
+    cgp.getResult("log.txt", dataset, dcConfig, dataConverter.getAttributeThresholds(), cgpConfig, TIME_ELAPSED(runStartTime));
 
     cout << "Application finished in " << TIME_ELAPSED(startTime) << " s" << endl;
     return 0;
