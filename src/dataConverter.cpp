@@ -92,7 +92,7 @@ uint32_t DataConverter::integerValueCnt(uint32_t attributeIndex, EncodingMode mo
  * @return `false` otherwise
  */
 bool DataConverter::calculateAttributeLimits(uint32_t attributeIndex) {
-    Attribute attrib = attributes[attributeIndex];
+    Attribute& attrib = attributes[attributeIndex];
 
      if (attrib.type == NOMINAL) {
         return true;
@@ -627,4 +627,8 @@ bool DataConverter::convertData(const Dataset& dataset, EncodingMode inputEncodM
 
 CGPData& DataConverter::getConvertedData() {
     return convertedData;
+}
+
+AttributeThresholds& DataConverter::getAttributeThresholds() {
+    return attributeThresholds;
 }

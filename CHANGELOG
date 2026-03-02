@@ -71,3 +71,8 @@ All notable changes to this project
 
 ### Fixed
  - `topFitness` member of CGP class now correctly initialized
+
+
+## [0.6.2] - 2026-03-02
+### Fixed
+ - Major Bug fixed: thresholds not properly generated due to Attribute struct being only local variable

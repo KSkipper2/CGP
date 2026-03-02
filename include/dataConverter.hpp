@@ -156,6 +156,7 @@ class DataConverter {
 
         bool convertData(const Dataset& dataset, EncodingMode inputEncodMode = GRAY_CODE, ThresholdMode inputThresMode = QUANTILES, EncodingMode outputEncodMode = ONE_HOT, ThresholdMode outputThresMode = QUANTILES);
         CGPData& getConvertedData();
+        AttributeThresholds& getAttributeThresholds();
 };
 
 #endif // DATA_CONVERTER_HPP
