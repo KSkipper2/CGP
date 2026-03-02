@@ -618,7 +618,7 @@ void CGP::printGenotype(ostream* outStream) {
         uint32_t outputGeneIndex = n_c * n_r * (1 + FIXED_ARITY) + o;
         uint32_t outputConnection = g[outputGeneIndex];
 
-        printer[o + 1][columns - 1] = make_unique<OutputTile>(outputConnection, o);
+        printer[o + 1][columns - 1] = make_unique<OutputTile>(o, outputConnection);
     }
 
     printer.print(outStream);
