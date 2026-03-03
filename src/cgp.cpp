@@ -319,7 +319,7 @@ uint32_t CGP::evaluateFitness(const genotype_t& g, const vector<BitSlice>& evalu
 }
 
 void CGP::generateInitialPopulation() {
-    for (int i = 0; i < 1 + LAMBDA; i++) {
+    for (int i = 0; i < 1 + DEFAULT_POPULATION_CNT; i++) {
         // initialize genotype[i]
         genotype_t g;
 
@@ -339,7 +339,7 @@ void CGP::generateInitialPopulation() {
 }
 
 void CGP::generateOffspring() {
-    for (int i = 1; i < LAMBDA; i++) {
+    for (int i = 1; i < DEFAULT_POPULATION_CNT; i++) {
         genotype[i] = mutate(genotype[0]);
     }
 }
@@ -348,7 +348,7 @@ bool CGP::selectFittest() {
     uint32_t bestFitness = 0;
     int bestIndex = 0;
 
-    for (int i = 0; i < 1 + LAMBDA; i++) {
+    for (int i = 0; i < 1 + DEFAULT_POPULATION_CNT; i++) {
         uint32_t fitness = evaluateFitness(genotype[i], data.trainingData, data.trainingDataCnt, fitnessWrongVectors);
 
         if (i == 0 || fitness < bestFitness) {
@@ -419,7 +419,7 @@ void CGP::run() {
     long generation = 0;
     bool solutionFound = false;
 
-    while (!solutionFound && generation < MAX_GENERATIONS) {
+    while (!solutionFound && generation < DEFAULT_GENERATION_CNT) {
         // debug
         #ifdef DEBUG
         if (generation % 1000 == 0) {
@@ -446,7 +446,7 @@ void CGP::run() {
     if (solutionFound) {
         cout << "Solution found in generation " << generation << endl;
     } else {
-        cout << "Maximum number of generations reached (" << MAX_GENERATIONS << "), solution not found" << endl;
+        cout << "Maximum number of generations reached (" << DEFAULT_GENERATION_CNT << "), solution not found" << endl;
         cout << "Top fitness: " << topFitness << endl;
     }
 }
@@ -539,8 +539,8 @@ void CGP::getResult(string saveToFilePath, const Dataset& dataset, const DataCon
     *outStream << "    Input bits: " << n_i << "\n";
     *outStream << "    Output bits: " << n_o << "\n";
     *outStream << "  Evolution:" << "\n";
-    *outStream << "    Generations: " << MAX_GENERATIONS << "\n";
-    *outStream << "    Population size: " << (1 + LAMBDA) << "\n";
+    *outStream << "    Generations: " << DEFAULT_GENERATION_CNT << "\n";
+    *outStream << "    Population size: " << (1 + DEFAULT_POPULATION_CNT) << "\n";
     *outStream << "    Time: " << evolutionTime << "\n";
     *outStream << "  Results:" << "\n";
     *outStream << "    Top fitness: " << topFitness << "\n";

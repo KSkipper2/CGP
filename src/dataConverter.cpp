@@ -398,8 +398,8 @@ void DataConverter::convertDataset(const vector<DataRow>& srcDataset, vector<Bit
     // prepare data structure
     uint64_t dataCnt = srcDataset.size();
     
-    uint64_t rowCnt = (convertedData.n_i + convertedData.n_o + CGP_BITWIDTH - 1) / CGP_BITWIDTH;
-    size_t columnCnt = ((dataCnt * CGP_BITWIDTH) + 63) / 64;    // bitSliceSize
+    uint64_t rowCnt = (convertedData.n_i + convertedData.n_o + DEFAULT_CGP_BITWIDTH - 1) / DEFAULT_CGP_BITWIDTH;
+    size_t columnCnt = ((dataCnt * DEFAULT_CGP_BITWIDTH) + 63) / 64;    // bitSliceSize
 
     for (uint64_t i = 0; i < rowCnt; i++) {
         BitSlice dataRow;
@@ -496,15 +496,15 @@ void DataConverter::convertDataset(const vector<DataRow>& srcDataset, vector<Bit
 
             // store encoded value
             for (uint32_t bit = 0; bit < bitsPerAttr; bit++) {
-                uint32_t row = rowIndex + (bit / CGP_BITWIDTH);
-                uint32_t column = (r * CGP_BITWIDTH) / 64;
-                uint32_t bitInColumn = (r * CGP_BITWIDTH) % 64 + (bit % CGP_BITWIDTH);
+                uint32_t row = rowIndex + (bit / DEFAULT_CGP_BITWIDTH);
+                uint32_t column = (r * DEFAULT_CGP_BITWIDTH) / 64;
+                uint32_t bitInColumn = (r * DEFAULT_CGP_BITWIDTH) % 64 + (bit % DEFAULT_CGP_BITWIDTH);
                 uint64_t bitValue = (encodedValue >> bit) & 1U;
 
                 dstConvertedData[row][column] |= (bitValue << bitInColumn);
             }
 
-            rowIndex += (bitsPerAttr + CGP_BITWIDTH - 1) / CGP_BITWIDTH; // move to next row for next attribute
+            rowIndex += (bitsPerAttr + DEFAULT_CGP_BITWIDTH - 1) / DEFAULT_CGP_BITWIDTH; // move to next row for next attribute
         }
     }
 }

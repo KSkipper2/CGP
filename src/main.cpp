@@ -109,7 +109,7 @@ int main(int argc, char** argv) {
     cgp.run();
     cgp.assessAccuracy();
     cout << "CGP run completed in " << TIME_ELAPSED(runStartTime) << " s" << endl;
-    cout << "Average time per generation: " << TIME_ELAPSED(runStartTime) / MAX_GENERATIONS << " s" << endl;
+    cout << "Average time per generation: " << TIME_ELAPSED(runStartTime) / DEFAULT_GENERATION_CNT << " s" << endl;
 
     cgp.getResult("log.txt", dataset, dcConfig, dataConverter.getAttributeThresholds(), cgpConfig, TIME_ELAPSED(runStartTime));
 

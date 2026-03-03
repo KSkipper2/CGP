@@ -18,7 +18,7 @@
 using namespace std;
 
 
-#define CGP_BITWIDTH 1
+#define DEFAULT_CGP_BITWIDTH 1
 
 #define DEFAULT_TRAINING_DATA_RATIO 80
 

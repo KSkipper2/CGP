@@ -18,25 +18,46 @@ using namespace std;
 
 /**
  * @brief Parses command line arguments and sets corresponding flags and argument values
- * 
+ *
  * Function parses arguments in any order, but it does not allow duplicate arguments.
- * 
+ *
  * Arguments:
- * - `--help` or `-h`: shows help message
- * - `--ratio <value>`: sets training data ratio, value should be between 1 and 99, default is 80
- * - `-ic <value>`: sets input encoding mode, value should be 'binary', 'gray' or 'onehot', default is 'gray'
- * - `-it <value>`: sets input threshold mode, value should be 'quantization' or 'quantiles', default is 'quantiles'
- * - `-oc <value>`: sets output encoding mode, value should be 'binary', 'gray' or 'onehot', default is 'onehot'
- * - `-ot <value>`: sets output threshold mode, value should be 'quantization' or 'quantiles', default is 'quantiles'
- * - `-c <value>`: sets number of CGP columns, value should be positive integer, default is set later based on dataset characteristics
- * - `-r <value>`: sets number of CGP rows, value should be positive integer, default is set later based on dataset characteristics
- * - `-l <value>`: sets CGP levels back, value should be positive integer, default is set later based on dataset characteristics
- * - `-m <value>`: sets CGP mutation rate, value should be between 0 and 1, default is 0.03
- * - `<dataset_file_path>`: sets dataset file path, argument is mandatory, file is expected to be in ARFF format
  * 
+ * - `--help` or `-h`: shows help message
+ * 
+ * - `--bitwidth <value>`        or `-b <value>`:  sets CGP bitwidth, value should be between 1 and 64, default is 1
+ * 
+ * - `--ratio <value>`           or `-t <value>`:  sets training data ratio, value should be between 1 and 99, default is 80
+ * 
+ * - `--bits-per-input <value>`  or `-ib <value>`: sets max bits per input, value should be between 1 and 8, default is 4
+ * 
+ * - `--bits-per-output <value>` or `-ob <value>`: sets max bits per output, value should be between 1 and 16, default is 8
+ * 
+ * - `--input-coding <value>`    or `-ic <value>`: sets input encoding mode, value should be 'binary', 'gray' or 'onehot', default is 'gray'
+ * 
+ * - `--input-thres <value>`     or `-it <value>`: sets input threshold mode, value should be 'quantization' or 'quantiles', default is 'quantiles'
+ * 
+ * - `--output-coding <value>`   or `-oc <value>`: sets output encoding mode, value should be 'binary', 'gray' or 'onehot', default is 'onehot'
+ * 
+ * - `--output-thres <value>`    or `-ot <value>`: sets output threshold mode, value should be 'quantization' or 'quantiles', default is 'quantiles'
+ * 
+ * - `--population <value>`      or `-p <value>`:  sets CGP population count, value should be positive integer, default is 5
+ * 
+ * - `--generations <value>`     or `-g <value>`:  sets CGP generation count, value should be positive integer, default is 100000
+ * 
+ * - `--columns <value>`         or `-c <value>`:  sets number of CGP columns, value should be positive integer, default is set later based on dataset characteristics
+ * 
+ * - `--rows <value>`            or `-r <value>`:  sets number of CGP rows, value should be positive integer, default is 1
+ * 
+ * - `--levels-back <value>`     or `-l <value>`:  sets CGP levels back, value should be positive integer, default is set later based on dataset characteristics
+ * 
+ * - `--mutation-rate <value>`   or `-m <value>`:  sets CGP mutation rate, value should be between 0 and 1, default is 0.03
+ * 
+ * - `<dataset_file_path>`: sets dataset file path, argument is mandatory, file is expected to be in ARFF format
+ *
  * @param argc Argument count
  * @param argv Argument values
- * 
+ *
  * @return `true` if arguments are parsed successfully
  * @return `false` otherwise
  */
@@ -46,18 +67,39 @@ bool ArgParser::parse(int argc, char** argv) {
         return false;
     }
 
-    if (argc > 20) {
+    if (argc > 31) {
         cerr << "ERROR: Too many arguments" << endl;
         return false;
     }
 
     for (int i = 1; i < argc; i++) {
-        if ((string)argv[i] == "--help" || (string)argv[i] == "-h") {
+        if ((string)argv[i] == "-h" || (string)argv[i] == "--help") {
             help_f = true;
             return true;
-        } else if ((string)argv[i] == "--ratio") {
+        } else if ((string)argv[i] == "-b" || (string)argv[i] == "--bitwidth") {
+            if (cgpBitwidth_f) {
+                cerr << "ERROR: Duplicate argument -b/--bitwidth" << endl;
+                return false;
+            }
+
+            cgpBitwidth_f = true;
+            i++;
+
+            if (i >= argc) {
+                cerr << "ERROR: Missing value for argument -b/--bitwidth" << endl;
+                return false;
+            }
+
+            int bitwidth = stoi(argv[i]);
+            if (bitwidth < 1 || bitwidth > 64) {
+                cerr << "ERROR: Bitwidth argument must be between 1 and 64" << endl; // TODO figure out max (4, 8, 16?)
+                return false;
+            }
+
+            dataConverterConfig.cgpBitwidth = static_cast<uint32_t>(bitwidth);
+        } else if ((string)argv[i] == "-t" || (string)argv[i] == "--ratio") {
             if (trainingDataRatio_f) {
-                cerr << "ERROR: Duplicate argument --ratio" << endl;
+                cerr << "ERROR: Duplicate argument -t/--ratio" << endl;
                 return false;
             }
 
@@ -65,20 +107,58 @@ bool ArgParser::parse(int argc, char** argv) {
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument --ratio" << endl;
+                cerr << "ERROR: Missing value for argument -t/--ratio" << endl;
                 return false;
             }
 
             int ratio = stoi(argv[i]);
             if (ratio < 1 || ratio > 99) {
-                cerr << "ERROR: Training data ratio should be between 1 and 99" << endl;
+                cerr << "ERROR: Training data ratio must be between 1 and 99" << endl;
                 return false;
             }
 
             dataConverterConfig.trainingDataRatio = static_cast<uint32_t>(ratio);
-        } else if ((string)argv[i] == "-ic") {
+        } else if ((string)argv[i] == "-ib" || (string)argv[i] == "--bits-per-input") {
+            if (maxBitsPerInput_f) {
+                cerr << "ERROR: Duplicate argument -ib/--bits-per-input" << endl;
+                return false;
+            }
+
+            maxBitsPerInput_f = true;
+            i++;
+            if (i >= argc) {
+                cerr << "ERROR: Missing value for argument -ib/--bits-per-input" << endl;
+                return false;
+            }
+
+            int inputBits = stoi(argv[i]);
+            if (inputBits < 1 || inputBits > 8) {
+                cerr << "ERROR: Max bits per input must be between 1 and 8" << endl;
+            }
+
+            dataConverterConfig.maxBitsPerInput = static_cast<uint32_t>(inputBits);
+        } else if ((string)argv[i] == "-ob" || (string)argv[i] == "--bits-per-output") {
+            if (maxBitsPerOutput_f) {
+                cerr << "ERROR: Duplicate argument -ob/--bits-per-output" << endl;
+                return false;
+            }
+
+            maxBitsPerOutput_f = true;
+            i++;
+            if (i >= argc) {
+                cerr << "ERROR: Missing value for argument -ob/--bits-per-output" << endl;
+                return false;
+            }
+
+            int outputBits = stoi(argv[i]);
+            if (outputBits < 1 || outputBits > 8) {
+                cerr << "ERROR: Max bits per output must be between 1 and 16" << endl;
+            }
+
+            dataConverterConfig.maxBitsPerOutput = static_cast<uint32_t>(outputBits);
+        } else if ((string)argv[i] == "-ic" || (string)argv[i] == "--input-coding") {
             if (inputEncodMode_f) {
-                cerr << "ERROR: Duplicate argument -ic" << endl;
+                cerr << "ERROR: Duplicate argument -ic/--input-coding" << endl;
                 return false;
             }
 
@@ -86,7 +166,7 @@ bool ArgParser::parse(int argc, char** argv) {
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -ic" << endl;
+                cerr << "ERROR: Missing value for argument -ic/--input-coding" << endl;
                 return false;
             }
 
@@ -98,12 +178,12 @@ bool ArgParser::parse(int argc, char** argv) {
             } else if (ieMode == "onehot") {
                 dataConverterConfig.inputEncodMode = ONE_HOT;
             } else {
-                cerr << "ERROR: Invalid value for argument -ic, expected 'binary', 'gray' or 'onehot'" << endl;
+                cerr << "ERROR: Invalid value for argument -ic/--input-coding, expected 'binary', 'gray' or 'onehot'" << endl;
                 return false;
             }
-        } else if ((string)argv[i] == "-it") {
+        } else if ((string)argv[i] == "-it" || (string)argv[i] == "--input-thres") {
             if (inputThresMode_f) {
-                cerr << "ERROR: Duplicate argument -it" << endl;
+                cerr << "ERROR: Duplicate argument -it/--input-thres" << endl;
                 return false;
             }
 
@@ -111,7 +191,7 @@ bool ArgParser::parse(int argc, char** argv) {
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -it" << endl;
+                cerr << "ERROR: Missing value for argument -it/--input-thres" << endl;
                 return false;
             }
 
@@ -121,12 +201,12 @@ bool ArgParser::parse(int argc, char** argv) {
             } else if (itMode == "quantiles") {
                 dataConverterConfig.inputThresMode = QUANTILES;
             } else {
-                cerr << "ERROR: Invalid value for argument -it, expected 'quantization' or 'quantiles'" << endl;
+                cerr << "ERROR: Invalid value for argument -it/--input-thres, expected 'quantization' or 'quantiles'" << endl;
                 return false;
             }
-        } else if ((string)argv[i] == "-oc") {
+        } else if ((string)argv[i] == "-oc" || (string)argv[i] == "--output-coding") {
             if (outputEncodMode_f) {
-                cerr << "ERROR: Duplicate argument -oc" << endl;
+                cerr << "ERROR: Duplicate argument -oc/--output-coding" << endl;
                 return false;
             }
 
@@ -134,7 +214,7 @@ bool ArgParser::parse(int argc, char** argv) {
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -oc" << endl;
+                cerr << "ERROR: Missing value for argument -oc/--output-coding" << endl;
                 return false;
             }
 
@@ -146,12 +226,12 @@ bool ArgParser::parse(int argc, char** argv) {
             } else if (oeMode == "onehot") {
                 dataConverterConfig.outputEncodMode = ONE_HOT;
             } else {
-                cerr << "ERROR: Invalid value for argument -oc, expected 'binary', 'gray' or 'onehot'" << endl;
+                cerr << "ERROR: Invalid value for argument -oc/--output-coding, expected 'binary', 'gray' or 'onehot'" << endl;
                 return false;
             }
-        } else if ((string)argv[i] == "-ot") {
+        } else if ((string)argv[i] == "-ot" || (string)argv[i] == "--output-thres") {
             if (outputThresMode_f) {
-                cerr << "ERROR: Duplicate argument -ot" << endl;
+                cerr << "ERROR: Duplicate argument -ot/--output-thres" << endl;
                 return false;
             }
 
@@ -159,7 +239,7 @@ bool ArgParser::parse(int argc, char** argv) {
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -ot" << endl;
+                cerr << "ERROR: Missing value for argument -ot/--output-thres" << endl;
                 return false;
             }
 
@@ -169,12 +249,54 @@ bool ArgParser::parse(int argc, char** argv) {
             } else if (otMode == "quantiles") {
                 dataConverterConfig.outputThresMode = QUANTILES;
             } else {
-                cerr << "ERROR: Invalid value for argument -ot, expected 'quantization' or 'quantiles'" << endl;
+                cerr << "ERROR: Invalid value for argument -ot/--output-thres, expected 'quantization' or 'quantiles'" << endl;
                 return false;
             }
-        } else if ((string)argv[i] == "-c") {
+        } else if ((string)argv[i] == "-p" || (string)argv[i] == "--population") {
+            if (populationCnt_f) {
+                cerr << "ERROR: Duplicate argument -p/--population" << endl;
+                return false;
+            }
+
+            populationCnt_f = true;
+            i++;
+
+            if (i >= argc) {
+                cerr << "ERROR: Missing value for argument -p/--population" << endl;
+                return false;
+            }
+
+            int population = stoi(argv[i]);
+            if (population < 1) {
+                cerr << "ERROR: Population count must be positive" << endl;
+                return false;
+            }
+
+            cgpConfig.populationCnt = static_cast<uint32_t>(population);
+        } else if ((string)argv[i] == "-g" || (string)argv[i] == "--generations") {
+            if (generationCnt_f) {
+                cerr << "ERROR: Duplicate argument -g/--generations" << endl;
+                return false;
+            }
+
+            generationCnt_f = true;
+            i++;
+
+            if (i >= argc) {
+                cerr << "ERROR: Missing value for argument -g/--generations" << endl;
+                return false;
+            }
+
+            int generations = stoi(argv[i]);
+            if (generations < 1) {
+                cerr << "ERROR: Generation count must be positive" << endl;
+                return false;
+            }
+
+            cgpConfig.generationCnt = static_cast<uint64_t>(generations);
+        } else if ((string)argv[i] == "-c" || (string)argv[i] == "--columns") {
             if (columns_f) {
-                cerr << "ERROR: Duplicate argument -c" << endl;
+                cerr << "ERROR: Duplicate argument -c/--columns" << endl;
                 return false;
             }
 
@@ -182,7 +304,7 @@ bool ArgParser::parse(int argc, char** argv) {
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -c" << endl;
+                cerr << "ERROR: Missing value for argument -c/--columns" << endl;
                 return false;
             }
 
@@ -193,9 +315,9 @@ bool ArgParser::parse(int argc, char** argv) {
             }
 
             cgpConfig.columns = static_cast<uint32_t>(columns);
-        } else if ((string)argv[i] == "-r") {
+        } else if ((string)argv[i] == "-r" || (string)argv[i] == "--rows") {
             if (rows_f) {
-                cerr << "ERROR: Duplicate argument -r" << endl;
+                cerr << "ERROR: Duplicate argument -r/--rows" << endl;
                 return false;
             }
 
@@ -203,7 +325,7 @@ bool ArgParser::parse(int argc, char** argv) {
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -r" << endl;
+                cerr << "ERROR: Missing value for argument -r/--rows" << endl;
                 return false;
             }
 
@@ -214,9 +336,9 @@ bool ArgParser::parse(int argc, char** argv) {
             }
 
             cgpConfig.rows = static_cast<uint32_t>(rows);
-        } else if ((string)argv[i] == "-l") {
+        } else if ((string)argv[i] == "-l" || (string)argv[i] == "--levels-back") {
             if (levelsBack_f) {
-                cerr << "ERROR: Duplicate argument -l" << endl;
+                cerr << "ERROR: Duplicate argument -l/--levels-back" << endl;
                 return false;
             }
 
@@ -224,7 +346,7 @@ bool ArgParser::parse(int argc, char** argv) {
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -l" << endl;
+                cerr << "ERROR: Missing value for argument -l/--levels-back" << endl;
                 return false;
             }
 
@@ -235,9 +357,9 @@ bool ArgParser::parse(int argc, char** argv) {
             }
 
             cgpConfig.levelsBack = static_cast<uint32_t>(levelsBack);
-        } else if ((string)argv[i] == "-m") {
+        } else if ((string)argv[i] == "-m" || (string)argv[i] == "--mutation-rate") {
             if (mutationRate_f) {
-                cerr << "ERROR: Duplicate argument -m" << endl;
+                cerr << "ERROR: Duplicate argument -m/--mutation-rate" << endl;
                 return false;
             }
 
@@ -245,7 +367,7 @@ bool ArgParser::parse(int argc, char** argv) {
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -m" << endl;
+                cerr << "ERROR: Missing value for argument -m/--mutation-rate" << endl;
                 return false;
             }
             double mutationRate = stod(argv[i]);
