@@ -294,15 +294,36 @@ bool DatasetParser::parseData() {
                 if (!(file >> value.numericValue)) {
                     return false;
                 }
+
+                if (value.numericValue < dataset.attribs[i].minValue) {
+                    dataset.attribs[i].minValue = value.numericValue;
+                }
+                if (value.numericValue > dataset.attribs[i].maxValue) {
+                    dataset.attribs[i].maxValue = value.numericValue;
+                }
                 break;
             case REAL:
                 if (!(file >> value.realValue)) {
                     return false;
                 }
+
+                if (value.realValue < dataset.attribs[i].minValue) {
+                    dataset.attribs[i].minValue = value.realValue;
+                }
+                if (value.realValue > dataset.attribs[i].maxValue) {
+                    dataset.attribs[i].maxValue = value.realValue;
+                }
                 break;
             case INTEGER:
                 if (!(file >> value.integerValue)) {
                     return false;
+                }
+
+                if (value.integerValue < dataset.attribs[i].minValue) {
+                    dataset.attribs[i].minValue = value.integerValue;
+                }
+                if (value.integerValue > dataset.attribs[i].maxValue) {
+                    dataset.attribs[i].maxValue = value.integerValue;
                 }
                 break;
             case NOMINAL: {

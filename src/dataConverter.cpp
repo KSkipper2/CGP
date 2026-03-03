@@ -82,61 +82,6 @@ uint32_t DataConverter::integerValueCnt(uint32_t attributeIndex, EncodingMode mo
 }
 
 /**
- * @brief Fills attribute structure min and max members for given attribute index
- * 
- * Function expects that training data structure is filled and attribute index is valid (0 - attributes.size()-1)
- * 
- * @param attributeIndex Index of attribute to compute limits for
- * 
- * @return `true` if successful
- * @return `false` otherwise
- */
-bool DataConverter::calculateAttributeLimits(uint32_t attributeIndex) {
-    Attribute& attrib = attributes[attributeIndex];
-
-     if (attrib.type == NOMINAL) {
-        return true;
-    }
-
-    for (const DataRow& dataRow : trainingDataset) {
-        const DataValue& val = dataRow[attributeIndex];
-
-        switch (attrib.type) {
-            case NUMERIC:
-                if (val.numericValue < attrib.minValue) {
-                    attrib.minValue = val.numericValue;
-                }
-                if (val.numericValue > attrib.maxValue) {
-                    attrib.maxValue = val.numericValue;
-                }
-                break;
-            case REAL:
-                if (val.realValue < attrib.minValue) {
-                    attrib.minValue = val.realValue;
-                }
-                if (val.realValue > attrib.maxValue) {
-                    attrib.maxValue = val.realValue;
-                }
-                break;
-            case INTEGER:
-                if (val.integerValue < attrib.minValue) {
-                    attrib.minValue = val.integerValue;
-                }
-                if (val.integerValue > attrib.maxValue) {
-                    attrib.maxValue = val.integerValue;
-                }
-                break;
-            default:
-                cerr << "ERROR: Unsupported attribute type for limits calculation" << endl;
-                return false;
-        }
-    }
-
-    return true;
-}
-
-
-/**
  * @brief Determines number of unique values and bits needed for encoding for given attribute
  * 
  * @param attributeIndex Index of attribute to analyze, Index is expected to be valid (0 - attributes.size()-1)
@@ -301,10 +246,6 @@ bool DataConverter::getAttributeThreshold(uint32_t attributeIndex, ThresholdMode
 uint32_t DataConverter::convertAttribute(uint32_t attributeIndex, EncodingMode encodingMode, ThresholdMode thresholdMode, threshold& resultThreshold) {
     if (attributeIndex >= attributes.size()) {
         cerr << "ERROR: Attribute index out of range" << endl;
-        return 0;
-    }
-
-    if (!calculateAttributeLimits(attributeIndex)) {
         return 0;
     }
     

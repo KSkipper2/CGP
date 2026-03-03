@@ -31,7 +31,7 @@ struct Attribute {
     AttributeType type;
     // only for NOMINAL type
     vector<string> nominalValues;
-    // only for NUMERIC, REAL and INTEGER types, for training data conversion (must be used after parsing and dividing dataset into training and test data)
+    // only for NUMERIC, REAL and INTEGER types
     double minValue = numeric_limits<double>::max();
     double maxValue = numeric_limits<double>::lowest();
 };

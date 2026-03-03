@@ -136,7 +136,6 @@ class DataConverter {
         uint32_t maxValueCnt(EncodingMode mode, uint32_t maxBits);
         uint32_t integerValueCnt(uint32_t attributeIndex, EncodingMode mode);
         
-        bool calculateAttributeLimits(uint32_t attributeIndex);
         bool getValueCnt(uint32_t attributeIndex, EncodingMode mode, uint32_t& valueCnt, uint32_t& bitsNeeded);
         bool getAttributeThreshold(uint32_t attributeIndex, ThresholdMode thresholdMode, uint32_t thresholdCnt,  threshold& resultThreshold);
         
