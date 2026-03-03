@@ -165,7 +165,7 @@ bool DataConverter::getValueCnt(uint32_t attributeIndex, EncodingMode mode, uint
  * @return `false` otherwise
  */
 bool DataConverter::getAttributeThreshold(uint32_t attributeIndex, ThresholdMode thresholdMode, uint32_t thresholdCnt,  threshold& resultThreshold) {
-    resultThreshold.values.clear();
+    resultThreshold.clear();
     Attribute attrib = attributes[attributeIndex];
 
     if (attrib.type == NOMINAL || thresholdCnt == 0) {
@@ -177,7 +177,7 @@ bool DataConverter::getAttributeThreshold(uint32_t attributeIndex, ThresholdMode
         case QUANTIZATION: {
             double step = (attrib.maxValue - attrib.minValue) / (thresholdCnt + 1);
             for (uint32_t i = 1; i <= thresholdCnt; i++) {
-                resultThreshold.values.push_back(attrib.minValue + i * step);
+                resultThreshold.push_back(attrib.minValue + i * step);
             }
 
             break;
@@ -218,7 +218,7 @@ bool DataConverter::getAttributeThreshold(uint32_t attributeIndex, ThresholdMode
                     val2 = static_cast<double>(trainingDataset[index][attributeIndex].integerValue);
                 }
                 
-                resultThreshold.values.push_back((val1 + val2) / 2.0);
+                resultThreshold.push_back((val1 + val2) / 2.0);
             }
 
             break;
@@ -288,7 +288,7 @@ bool DataConverter::convertInputs(EncodingMode inputEncodMode, ThresholdMode inp
             return false;
         }
 
-        attributeThresholds.inputThresholds.push_back(inputThreshold);
+        attributeThresholds.push_back(inputThreshold);
         convertedData.n_i += inputBits;
     }
 
@@ -316,7 +316,7 @@ bool DataConverter::convertOutputs(EncodingMode outputEncodMode, ThresholdMode o
         return false;
     }
 
-    attributeThresholds.outputThreshold = outputThreshold;
+    attributeThresholds.push_back(outputThreshold);
     convertedData.n_o = outputBits;
     return true;
 }
@@ -423,7 +423,7 @@ void DataConverter::convertDataset(const vector<DataRow>& srcDataset, vector<Bit
             // take corresponding threshold
             // and take corresponding attribute struct
             const DataValue& val = dataRow[attrIndex];
-            const threshold& thres = isInput ? attributeThresholds.inputThresholds[attrIndex] : attributeThresholds.outputThreshold;
+            const threshold& thres = attributeThresholds[attrIndex];
             const Attribute& attrib = attributes[attrIndex];
 
             // calculate bits needed for encoding this attribute
@@ -431,7 +431,7 @@ void DataConverter::convertDataset(const vector<DataRow>& srcDataset, vector<Bit
             uint32_t bitsPerAttr = 1;
 
             if (attrib.type != NOMINAL) {
-                uint32_t valuesPerAttr = thres.values.size() + 1;
+                uint32_t valuesPerAttr = thres.size() + 1;
 
                 if (mode == ONE_HOT) {
                     bitsPerAttr = valuesPerAttr;
@@ -466,8 +466,8 @@ void DataConverter::convertDataset(const vector<DataRow>& srcDataset, vector<Bit
                     valueToCompare = static_cast<double>(val.integerValue);
                 }
 
-                for (size_t t = 0; t < thres.values.size(); t++) {
-                    if (valueToCompare > thres.values[t]) {
+                for (size_t t = 0; t < thres.size(); t++) {
+                    if (valueToCompare > thres[t]) {
                         convertedValue++;
                     } else {
                         break;

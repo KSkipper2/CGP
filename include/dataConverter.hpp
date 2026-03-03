@@ -20,14 +20,8 @@
 using namespace std;
 
 
-struct threshold {
-    vector<double> values; // TODO just do alias
-};
-
-struct AttributeThresholds {
-    vector<threshold> inputThresholds;
-    threshold outputThreshold;
-};
+using threshold = vector<double>;
+using AttributeThresholds = vector<threshold>;
 
 // vector of all n-th bits of all data instances for given argument (input/output)
 using BitSlice = vector<uint64_t>;
@@ -91,7 +85,7 @@ class DataConverter {
         vector<DataRow> testDataset;
         vector<Attribute> attributes;
 
-        AttributeThresholds attributeThresholds; // TODO don't split, just one vector
+        AttributeThresholds attributeThresholds;
 
         uint32_t maxValueCnt(EncodingMode mode, uint32_t maxBits);
         uint32_t integerValueCnt(uint32_t attributeIndex, EncodingMode mode);

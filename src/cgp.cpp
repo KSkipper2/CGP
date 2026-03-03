@@ -492,13 +492,13 @@ void CGP::getResult(string saveToFilePath, const Dataset& dataset, const DataCon
     *outStream << "    Output encoding mode: " << oc << "\n";
     *outStream << "    Output threshold mode: " << ot << "\n";
     *outStream << "    Thresholds:" << "\n";
-    for (size_t i = 0; i < dataset.attribs.size(); i++) {
-        threshold& thres = attributeThresholds.inputThresholds[i];
+    for (size_t i = 0; i < attributeThresholds.size() - 1; i++) {
+        threshold& thres = attributeThresholds[i];
         *outStream << "      Input attribute " << (i + 1) << ": ";
-        if (!thres.values.empty()) {
-            for (size_t t = 0; t < thres.values.size(); t++) {
-                *outStream << thres.values[t];
-                if (t < thres.values.size() - 1) {
+        if (!thres.empty()) {
+            for (size_t t = 0; t < thres.size(); t++) {
+                *outStream << thres[t];
+                if (t < thres.size() - 1) {
                     *outStream << ", ";
                 }
             }
@@ -514,11 +514,11 @@ void CGP::getResult(string saveToFilePath, const Dataset& dataset, const DataCon
         }
     }
     *outStream << "      Output attribute: ";
-    threshold& thres = attributeThresholds.outputThreshold;
-    if (!thres.values.empty()) {
-        for (size_t t = 0; t < thres.values.size(); t++) {
-            *outStream << thres.values[t];
-            if (t < thres.values.size() - 1) {
+    threshold& thres = attributeThresholds.back();
+    if (!thres.empty()) {
+        for (size_t t = 0; t < thres.size(); t++) {
+            *outStream << thres[t];
+            if (t < thres.size() - 1) {
                 *outStream << ", ";
             }
         }
