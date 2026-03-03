@@ -47,7 +47,7 @@ void printHelp(string programName) {
 /**
  * @brief Main function
  * 
- * Application should be run as ./cgp <dataset_file_path>
+ * Application should be run as ./cgp <dataset_file_path> [options]
  * 
  * Dataset filepath argument is mandatory and file is expected to be in ARFF format.
  * It is assumed that last attribute in the dataset is the output variable and all other
