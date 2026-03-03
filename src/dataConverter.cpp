@@ -16,6 +16,7 @@
 
 #include "dataConverter.hpp"
 #include "dataset/datasetParser.hpp"
+#include "defaults.hpp"
 
 
 using namespace std;
@@ -65,7 +66,7 @@ uint32_t DataConverter::maxValueCnt(EncodingMode mode, uint32_t maxBits) {
  * @return Number of unique integer values for given attribute
  */
 uint32_t DataConverter::integerValueCnt(uint32_t attributeIndex, EncodingMode mode) {
-    uint32_t maxBits = attributeIndex != attributes.size() - 1 ? MAX_BITS_PER_INPUT : MAX_BITS_PER_OUTPUT;
+    uint32_t maxBits = attributeIndex != attributes.size() - 1 ? DEFAULT_MAX_BITS_PER_INPUT : MAX_BITS_PER_OUTPUT;
     uint32_t maxValues = maxValueCnt(mode, maxBits);
     set<long long> uniqueValues;
 
@@ -97,7 +98,7 @@ bool DataConverter::getValueCnt(uint32_t attributeIndex, EncodingMode mode, uint
     uint32_t bits;
 
     bool isInput = attributeIndex < attributes.size() - 1;
-    uint32_t maxBits = isInput ? MAX_BITS_PER_INPUT : MAX_BITS_PER_OUTPUT;
+    uint32_t maxBits = isInput ? DEFAULT_MAX_BITS_PER_INPUT : MAX_BITS_PER_OUTPUT;
 
     Attribute attrib = attributes[attributeIndex];
 
@@ -138,7 +139,7 @@ bool DataConverter::getValueCnt(uint32_t attributeIndex, EncodingMode mode, uint
             }
 
             if (bits > maxBits) {
-                cerr << "ERROR: Number of nominal attribute values (" << values << ") exceeds maximum number of bits per " << (isInput ? "input" : "output") << " for selected encoding (" << (isInput ? MAX_BITS_PER_INPUT : MAX_BITS_PER_OUTPUT) << ")" << endl;
+                cerr << "ERROR: Number of nominal attribute values (" << values << ") exceeds maximum number of bits per " << (isInput ? "input" : "output") << " for selected encoding (" << (isInput ? DEFAULT_MAX_BITS_PER_INPUT : MAX_BITS_PER_OUTPUT) << ")" << endl;
                 return false;
             }
             break;

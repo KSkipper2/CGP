@@ -13,22 +13,67 @@
 #include <cstdint>
 #include <string>
 
-#include "dataConverter.hpp"
-#include "cgp.hpp"
+#include "defaults.hpp"
 
 using namespace std;
 
 
+/**
+ * @brief Actions returned by ArgParser::parseArgs function
+ * 
+ * Actions:
+ * 
+ *  - `RUN_A`: arguments parsed successfully and help flag is not set
+ * 
+ *  - `HELP_A`: help flag is set
+ * 
+ *  - `ERROR_A`: error occured during argument parsing
+ */
 enum Action {
     RUN_A,
     HELP_A,
     ERROR_A
 };
 
+/**
+ * @brief Thresholding modes for input conversion
+ * 
+ * Each dataset attribute is converted to binary representation based on selected thresholding mode.
+ * 
+ * Threshold modes:
+ * 
+ *  - `QUANTIZATION`: value range is divided into equal sized intervals    
+ * 
+ *  - `QUANTILES`: thresholds are selected so that each interval contains approximately same number of values
+ */
+enum ThresholdMode {
+    QUANTIZATION,
+    QUANTILES
+};
+
+/**
+ * @brief Encoding modes for input (and output) conversion
+ * 
+ * All data values are converted selected representation before being processed by CGP based on
+ * selected encoding mode. It is recommended to use BINARY or GRAY_CODE encoding for inputs and
+ * ONE_HOT encoding for outputs.
+ * 
+ * The number of bits used for encoding is determined automatically based on number of unique values.
+ * Minimum number of bits per input is 1 and maximum is defined by `maxBitsPerInput`/`maxBitsPerOutput` parameter. It is 
+ * advised to use maximum of 4 bits per input, as it greatly increases computational time.
+ * 
+ * Encoding modes: self-explanatory
+ */
+enum EncodingMode {
+    BINARY,
+    GRAY_CODE,
+    ONE_HOT
+};
+
 struct DataConverterConfig {
     uint32_t cgpBitwidth = DEFAULT_CGP_BITWIDTH;
     uint32_t trainingDataRatio = DEFAULT_TRAINING_DATA_RATIO;
-    uint32_t maxBitsPerInput = MAX_BITS_PER_INPUT;
+    uint32_t maxBitsPerInput = DEFAULT_MAX_BITS_PER_INPUT;
     uint32_t maxBitsPerOutput = MAX_BITS_PER_OUTPUT;
     EncodingMode inputEncodMode = GRAY_CODE;
     ThresholdMode inputThresMode = QUANTILES;

@@ -19,7 +19,8 @@ using namespace std;
 /**
  * @brief Parses command line arguments and sets corresponding flags and argument values
  *
- * Function parses arguments in any order, but it does not allow duplicate arguments.
+ * Function parses arguments in any order, but it does not allow duplicate arguments. Both
+ * short and long opts are supported.
  *
  * Arguments:
  * 
@@ -58,7 +59,7 @@ using namespace std;
  * @param argc Argument count
  * @param argv Argument values
  *
- * @return `true` if arguments are parsed successfully
+ * @return `true` if arguments are parsed successfully/help flag is set
  * @return `false` otherwise
  */
 bool ArgParser::parse(int argc, char** argv) {

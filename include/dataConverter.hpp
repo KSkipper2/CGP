@@ -14,51 +14,11 @@
 #include <vector>
 
 #include "dataset/datasetParser.hpp"
+#include "argParser.hpp"
+#include "defaults.hpp"
 
 using namespace std;
 
-
-#define DEFAULT_CGP_BITWIDTH 1
-
-#define DEFAULT_TRAINING_DATA_RATIO 80
-
-#define MAX_BITS_PER_INPUT 4
-#define MAX_BITS_PER_OUTPUT 8
-
-/**
- * @brief Thresholding modes for input conversion
- * 
- * Each dataset attribute is converted to binary representation based on selected thresholding mode.
- * 
- * Threshold modes:
- * 
- *  - `QUANTIZATION`: value range is divided into equal sized intervals    
- * 
- *  - `QUANTILES`: thresholds are selected so that each interval contains approximately same number of values
- */
-enum ThresholdMode {
-    QUANTIZATION,
-    QUANTILES
-};
-
-/**
- * @brief Encoding modes for input (and output) conversion
- * 
- * All data values are converted to binary representation before being processed by CGP based on
- * selected encoding mode. It is recommended to use BINARY or GRAY_CODE encoding for inputs and
- * ONE_HOT encoding for outputs.
- * 
- * The number of bits used for encoding is determined automatically based on number of unique values.
- * Minimum number of bits per input is 1 and maximum is defined by MAX_BITS_PER_INPUT constant. It is 
- * advised to use maximum of 4 bits per input, as it greatly increases computational time.
- * 
- * Encoding modes: self-explanatory
- */
-enum EncodingMode {
-    BINARY,
-    GRAY_CODE,
-    ONE_HOT
-};
 
 struct threshold {
     vector<double> values; // TODO just do alias
