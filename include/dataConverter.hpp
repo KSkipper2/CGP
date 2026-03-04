@@ -78,36 +78,48 @@ struct CGPData {
 
 class DataConverter {
     private:
-        CGPData convertedData;
+        // configuration
+        uint32_t cgpBitwidth;
+        uint32_t trainingDataRatio;
+        uint32_t maxBitsPerInput;
+        uint32_t maxBitsPerOutput;
+        EncodingMode inputEncodMode;
+        ThresholdMode inputThresMode;
+        EncodingMode outputEncodMode;
+        ThresholdMode outputThresMode;
 
-        uint32_t dataRatio;
+        // source data
+        Dataset dataset;                    // TODO memory optimization
         vector<DataRow> trainingDataset;
         vector<DataRow> testDataset;
-        vector<Attribute> attributes;
-
+        
         AttributeThresholds attributeThresholds;
+        
+        // converted data
+        CGPData convertedData;
 
         uint32_t maxValueCnt(EncodingMode mode, uint32_t maxBits);
         uint32_t integerValueCnt(uint32_t attributeIndex, EncodingMode mode);
+        void sortByAttribute(uint32_t attributeIndex);
         
         bool getValueCnt(uint32_t attributeIndex, EncodingMode mode, uint32_t& valueCnt, uint32_t& bitsNeeded);
         bool getAttributeThreshold(uint32_t attributeIndex, ThresholdMode thresholdMode, uint32_t thresholdCnt,  threshold& resultThreshold);
         
         uint32_t convertAttribute(uint32_t attributeIndex, EncodingMode encodingMode, ThresholdMode thresholdMode, threshold& resultThreshold);
-        bool convertInputs(EncodingMode inputEncodMode, ThresholdMode inputThresMode);
-        bool convertOutputs(EncodingMode outputEncodMode, ThresholdMode outputThresMode);
+        bool convertInputs();
+        bool convertOutputs();
         
-        bool splitData(const Dataset& dataset);
-        bool getThresholds(EncodingMode inputEncodMode, ThresholdMode inputThresMode, EncodingMode outputEncodMode, ThresholdMode outputThresMode);
-        void convertDataset(const vector<DataRow>& srcDataset, vector<BitSlice>& dstConvertedData, EncodingMode inputEncodMode, EncodingMode outputEncodMode);
+        bool splitData();
+        bool getThresholds();
+        void convertDataset(const vector<DataRow>& srcDataset, vector<BitSlice>& dstConvertedData);
         
-        bool initConversion(const Dataset& dataset, EncodingMode inputEncodMode, ThresholdMode inputThresMode, EncodingMode outputEncodMode, ThresholdMode outputThresMode);
-        void convert(EncodingMode inputEncodMode, EncodingMode outputEncodMode);
+        bool initConversion();
+        void convert();
     public:
-        DataConverter(uint32_t trainingDataRatio = DEFAULT_TRAINING_DATA_RATIO);
+        DataConverter(DataConverterConfig config);
         ~DataConverter() = default;
 
-        bool convertData(const Dataset& dataset, EncodingMode inputEncodMode = GRAY_CODE, ThresholdMode inputThresMode = QUANTILES, EncodingMode outputEncodMode = ONE_HOT, ThresholdMode outputThresMode = QUANTILES);
+        bool convertData(Dataset srcDataset);
         CGPData& getConvertedData();
         AttributeThresholds& getAttributeThresholds();
 };

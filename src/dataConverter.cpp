@@ -22,12 +22,33 @@
 using namespace std;
 
 
-DataConverter::DataConverter(uint32_t trainingDataRatio) : convertedData() {
-    if (trainingDataRatio > 99) {
-        cerr << "WARNING: Training data ratio should be between 0 and 99, setting to default value " << DEFAULT_TRAINING_DATA_RATIO << endl;
-        dataRatio = DEFAULT_TRAINING_DATA_RATIO;
+DataConverter::DataConverter(DataConverterConfig config) : inputEncodMode(config.inputEncodMode), inputThresMode(config.inputThresMode), outputEncodMode(config.outputEncodMode), outputThresMode(config.outputThresMode), convertedData() {
+    if (config.cgpBitwidth == 0 || config.cgpBitwidth > MAX_CGP_BITWIDTH) {
+        cerr << "WARNING: CGP bitwidth should be between 1 and " << MAX_CGP_BITWIDTH << ", setting to default value " << DEFAULT_CGP_BITWIDTH << endl;
+        cgpBitwidth = DEFAULT_CGP_BITWIDTH;
     } else {
-        dataRatio = trainingDataRatio;
+        cgpBitwidth = config.cgpBitwidth;
+    }
+
+    if (config.trainingDataRatio > 99) {
+        cerr << "WARNING: Training data ratio should be between 0 and 99, setting to default value " << DEFAULT_TRAINING_DATA_RATIO << endl;
+        trainingDataRatio = DEFAULT_TRAINING_DATA_RATIO;
+    } else {
+        trainingDataRatio = config.trainingDataRatio;
+    }
+
+    if (config.maxBitsPerInput == 0 || config.maxBitsPerInput > MAX_MAX_BITS_PER_INPUT) {
+        cerr << "WARNING: Max bits per input should be between 1 and " << MAX_MAX_BITS_PER_INPUT << ", setting to default value " << DEFAULT_MAX_BITS_PER_INPUT << endl;
+        maxBitsPerInput = DEFAULT_MAX_BITS_PER_INPUT;
+    } else {
+        maxBitsPerInput = config.maxBitsPerInput;
+    }
+
+    if (config.maxBitsPerOutput == 0 || config.maxBitsPerOutput > MAX_MAX_BITS_PER_OUTPUT) {
+        cerr << "WARNING: Max bits per output should be between 1 and " << MAX_MAX_BITS_PER_OUTPUT << ", setting to default value " << DEFAULT_MAX_BITS_PER_OUTPUT << endl;
+        maxBitsPerOutput = DEFAULT_MAX_BITS_PER_OUTPUT;
+    } else {
+        maxBitsPerOutput = config.maxBitsPerOutput;
     }
 }
 
@@ -66,11 +87,11 @@ uint32_t DataConverter::maxValueCnt(EncodingMode mode, uint32_t maxBits) {
  * @return Number of unique integer values for given attribute
  */
 uint32_t DataConverter::integerValueCnt(uint32_t attributeIndex, EncodingMode mode) {
-    uint32_t maxBits = attributeIndex != attributes.size() - 1 ? DEFAULT_MAX_BITS_PER_INPUT : MAX_BITS_PER_OUTPUT;
+    uint32_t maxBits = attributeIndex != dataset.attribs.size() - 1 ? maxBitsPerInput : maxBitsPerOutput;
     uint32_t maxValues = maxValueCnt(mode, maxBits);
     set<long long> uniqueValues;
 
-    for (const DataRow& dataRow : trainingDataset) {
+    for (const DataRow& dataRow : dataset.data) {
         const DataValue& val = dataRow[attributeIndex];
         uniqueValues.insert(val.integerValue);
 
@@ -80,6 +101,33 @@ uint32_t DataConverter::integerValueCnt(uint32_t attributeIndex, EncodingMode mo
     }
 
     return uniqueValues.size();
+}
+
+/**
+ * @brief Sorts dataset by values of given attribute index
+ * 
+ * If the attribute is of NOMINAL type, sorting is not needed (no thresholds are generated)
+ * 
+ * @param attributeIndex Index of attribute to sort by, Index is expected to be valid (0 - dataset.attribs.size()-1)
+ */
+void DataConverter::sortByAttribute(uint32_t attributeIndex) {
+    AttributeType attribType = dataset.attribs[attributeIndex].type;
+
+    if (attribType == NOMINAL) {
+        // no need to sort
+        return;
+    }
+
+    sort(dataset.data.begin(), dataset.data.end(), [attribType, attributeIndex](const DataRow& a, const DataRow& b) {
+        if (attribType == NUMERIC) {
+            return a[attributeIndex].numericValue < b[attributeIndex].numericValue;
+        } else if (attribType == REAL) {
+            return a[attributeIndex].realValue < b[attributeIndex].realValue;
+        } else {
+            // INTEGER
+            return a[attributeIndex].integerValue < b[attributeIndex].integerValue;
+        }
+    });
 }
 
 /**
@@ -97,10 +145,10 @@ bool DataConverter::getValueCnt(uint32_t attributeIndex, EncodingMode mode, uint
     uint32_t values;
     uint32_t bits;
 
-    bool isInput = attributeIndex < attributes.size() - 1;
-    uint32_t maxBits = isInput ? DEFAULT_MAX_BITS_PER_INPUT : MAX_BITS_PER_OUTPUT;
+    bool isInput = attributeIndex < dataset.attribs.size() - 1;
+    uint32_t maxBits = isInput ? maxBitsPerInput : maxBitsPerOutput;
 
-    Attribute attrib = attributes[attributeIndex];
+    Attribute attrib = dataset.attribs[attributeIndex];
 
     switch (attrib.type) {
         case NUMERIC:
@@ -139,7 +187,7 @@ bool DataConverter::getValueCnt(uint32_t attributeIndex, EncodingMode mode, uint
             }
 
             if (bits > maxBits) {
-                cerr << "ERROR: Number of nominal attribute values (" << values << ") exceeds maximum number of bits per " << (isInput ? "input" : "output") << " for selected encoding (" << (isInput ? DEFAULT_MAX_BITS_PER_INPUT : MAX_BITS_PER_OUTPUT) << ")" << endl;
+                cerr << "ERROR: Number of nominal attribute values (" << values << ") exceeds maximum number of bits per " << (isInput ? "input" : "output") << " for selected encoding (" << (isInput ? MAX_MAX_BITS_PER_INPUT : MAX_MAX_BITS_PER_OUTPUT) << ")" << endl;
                 return false;
             }
             break;
@@ -166,7 +214,7 @@ bool DataConverter::getValueCnt(uint32_t attributeIndex, EncodingMode mode, uint
  */
 bool DataConverter::getAttributeThreshold(uint32_t attributeIndex, ThresholdMode thresholdMode, uint32_t thresholdCnt,  threshold& resultThreshold) {
     resultThreshold.clear();
-    Attribute attrib = attributes[attributeIndex];
+    Attribute attrib = dataset.attribs[attributeIndex];
 
     if (attrib.type == NOMINAL || thresholdCnt == 0) {
         // no thresholds needed
@@ -183,7 +231,7 @@ bool DataConverter::getAttributeThreshold(uint32_t attributeIndex, ThresholdMode
             break;
         }
         case QUANTILES: {
-            long dataCnt = trainingDataset.size();
+            long dataCnt = dataset.data.size();
             if (dataCnt < thresholdCnt + 1) {
                 cerr << "ERROR: Not enough data instances to generate quantile thresholds (data count: " << dataCnt << ", requested thresholds: " << thresholdCnt << ")" << endl;
                 return false;
@@ -192,6 +240,9 @@ bool DataConverter::getAttributeThreshold(uint32_t attributeIndex, ThresholdMode
             int quantiles = thresholdCnt + 1;
             int valuesPerQuantile = dataCnt / quantiles;
             uint32_t remainder = dataCnt % quantiles;
+
+            // sort dataset by attribute values to get correct quantiles
+            sortByAttribute(attributeIndex);
             
             // First 'remainder' quantiles have (baseSize + 1) elements
             // Remaining quantiles have 'baseSize' elements
@@ -207,15 +258,15 @@ bool DataConverter::getAttributeThreshold(uint32_t attributeIndex, ThresholdMode
                 double val2;
 
                 if (attrib.type == NUMERIC) {
-                    val1 = trainingDataset[index - 1][attributeIndex].numericValue;
-                    val2 = trainingDataset[index][attributeIndex].numericValue;
+                    val1 = dataset.data[index - 1][attributeIndex].numericValue;
+                    val2 = dataset.data[index][attributeIndex].numericValue;
                 } else if (attrib.type == REAL) {
-                    val1 = trainingDataset[index - 1][attributeIndex].realValue;
-                    val2 = trainingDataset[index][attributeIndex].realValue;
+                    val1 = dataset.data[index - 1][attributeIndex].realValue;
+                    val2 = dataset.data[index][attributeIndex].realValue;
                 } else {
                     // INTEGER
-                    val1 = static_cast<double>(trainingDataset[index - 1][attributeIndex].integerValue);
-                    val2 = static_cast<double>(trainingDataset[index][attributeIndex].integerValue);
+                    val1 = static_cast<double>(dataset.data[index - 1][attributeIndex].integerValue);
+                    val2 = static_cast<double>(dataset.data[index][attributeIndex].integerValue);
                 }
                 
                 resultThreshold.push_back((val1 + val2) / 2.0);
@@ -223,7 +274,7 @@ bool DataConverter::getAttributeThreshold(uint32_t attributeIndex, ThresholdMode
 
             break;
         }
-        default: // TODO function could as well be void
+        default:
             cerr << "ERROR: Unsupported threshold mode for threshold generation (only QUANTIZATION and QUANTILES are supported)" << endl;
             return false;
     }
@@ -245,7 +296,7 @@ bool DataConverter::getAttributeThreshold(uint32_t attributeIndex, ThresholdMode
  * @return 0 if error occurs
  */
 uint32_t DataConverter::convertAttribute(uint32_t attributeIndex, EncodingMode encodingMode, ThresholdMode thresholdMode, threshold& resultThreshold) {
-    if (attributeIndex >= attributes.size()) {
+    if (attributeIndex >= dataset.attribs.size()) {
         cerr << "ERROR: Attribute index out of range" << endl;
         return 0;
     }
@@ -269,18 +320,15 @@ uint32_t DataConverter::convertAttribute(uint32_t attributeIndex, EncodingMode e
 }
 
 /**
- * @brief Loops through all input attributes (0 - n-2, expecting last attribute to be output) and converts them according to selected encoding and threshold modes
+ * @brief Loops through all input attributes (0 - n-2, expecting last attribute to be output) and converts them according to input encoding and threshold modes
  * 
- * Function fills `inputThresholds` vector with generated thresholds for each input attribute
- * 
- * @param inputEncodMode Selected encoding mode for inputs
- * @param inputThresMode Selected threshold mode for inputs
+ * Function fills `attributeThresholds` vector with generated thresholds for each input attribute
  * 
  * @return `true` if successful
  * @return `false` otherwise
  */
-bool DataConverter::convertInputs(EncodingMode inputEncodMode, ThresholdMode inputThresMode) {
-    for (size_t i = 0; i < attributes.size() - 1; i++) { // excluding output attribute (last one will be .size() - 2)
+bool DataConverter::convertInputs() {
+    for (size_t i = 0; i < dataset.attribs.size() - 1; i++) { // excluding output attribute (last one will be .size() - 2)
         threshold inputThreshold;
         
         uint32_t inputBits = convertAttribute(i, inputEncodMode, inputThresMode, inputThreshold);
@@ -298,20 +346,17 @@ bool DataConverter::convertInputs(EncodingMode inputEncodMode, ThresholdMode inp
 /**
  * @brief Converts output attribute (last attribute in dataset) to CGP output representation
  * 
- * Fuction fills `outputThreshold` member with generated thresholds for output attribute
+ * Fuction fills `attributeThresholds` member with generated thresholds for output attribute
  * 
- * Conversion is done according to selected encoding and threshold modes (Nominal attribute and ONE_HOT encoding is advised and expected)
- * 
- * @param outputEncodMode Selected encoding mode for output
- * @param outputThresMode Selected threshold mode for output
+ * Conversion is done according to output encoding and threshold modes (Nominal attribute and ONE_HOT encoding is advised and expected)
  * 
  * @return `true` if successful
  * @return `false` otherwise
  */
-bool DataConverter::convertOutputs(EncodingMode outputEncodMode, ThresholdMode outputThresMode) {
+bool DataConverter::convertOutputs() {
     threshold outputThreshold;
 
-    uint32_t outputBits = convertAttribute(attributes.size() - 1, outputEncodMode, outputThresMode, outputThreshold);
+    uint32_t outputBits = convertAttribute(dataset.attribs.size() - 1, outputEncodMode, outputThresMode, outputThreshold);
     if (outputBits == 0) {
         return false;
     }
@@ -322,19 +367,37 @@ bool DataConverter::convertOutputs(EncodingMode outputEncodMode, ThresholdMode o
 }
 
 /**
+ * @brief Fills `attributeThresholds` member with generated thresholds for each attribute 
+ * 
+ * Thresholds are generated according to threshold modes for inputs and output and are generated from all dataset data
+ * 
+ * @return `true` if successful
+ * @return `false` otherwise
+ */
+bool DataConverter::getThresholds() {
+    if (!convertInputs()) {
+        return false;
+    }
+
+    if (!convertOutputs()) {
+        return false;
+    }
+
+    return true;
+}
+
+/**
  * @brief Splits dataset into training and test data according to `dataRatio` member
  * 
  * Before splitting, dataset is shuffled to ensure random distribution of data instances in training and test datasets.
  * Function fills `trainingDataset` and `testDataset` members with corresponding data instances and sets
  * `convertedData.trainingDataCnt` and `convertedData.testDataCnt` members with corresponding data counts.
  * 
- * @param dataset Dataset to split
- * 
  * @return `true` if successful
  * @return `false` otherwise
  */
-bool DataConverter::splitData(const Dataset& dataset) {
-    uint32_t trainingDataCnt = (dataset.data.size() * dataRatio) / 100;
+bool DataConverter::splitData() {
+    uint32_t trainingDataCnt = (dataset.data.size() * trainingDataRatio) / 100;
     uint32_t testDataCnt = dataset.data.size() - trainingDataCnt;
 
     if (trainingDataCnt == 0 || testDataCnt == 0) {
@@ -345,45 +408,19 @@ bool DataConverter::splitData(const Dataset& dataset) {
     convertedData.trainingDataCnt = trainingDataCnt;
     convertedData.testDataCnt = testDataCnt;
 
-    vector<DataRow> shuffledData = dataset.data;
     mt19937 rng(random_device{}());
 
-    shuffle(shuffledData.begin(), shuffledData.end(), rng);
+    shuffle(dataset.data.begin(), dataset.data.end(), rng);
 
-    trainingDataset.insert(trainingDataset.end(), shuffledData.begin(), shuffledData.begin() + trainingDataCnt);
-    testDataset.insert(testDataset.end(), shuffledData.begin() + trainingDataCnt, shuffledData.end());
-
-    return true;
-}
-
-/**
- * @brief Fills `attributeThresholds` member with generated thresholds for each attribute 
- * 
- * Thresholds are generated according to selected threshold modes for inputs and output and are generated from training data
- * 
- * @param inputEncodMode Selected encoding mode for inputs
- * @param inputThresMode Selected threshold mode for inputs
- * @param outputEncodMode Selected encoding mode for output
- * @param outputThresMode Selected threshold mode for output
- * 
- * @return `true` if successful
- * @return `false` otherwise
- */
-bool DataConverter::getThresholds(EncodingMode inputEncodMode, ThresholdMode inputThresMode, EncodingMode outputEncodMode, ThresholdMode outputThresMode) {
-    if (!convertInputs(inputEncodMode, inputThresMode)) {
-        return false;
-    }
-
-    if (!convertOutputs(outputEncodMode, outputThresMode)) {
-        return false;
-    }
+    trainingDataset.insert(trainingDataset.end(), dataset.data.begin(), dataset.data.begin() + trainingDataCnt);
+    testDataset.insert(testDataset.end(), dataset.data.begin() + trainingDataCnt, dataset.data.end());
 
     return true;
 }
 
 /**
  * @brief Converts dataset structure (`vector<DataRow>`) to CGP data representation (`vector<BitSlice>`)
- * according to selected encoding modes for inputs and output
+ * according to encoding modes for inputs and output
  * 
  * Function expects that `convertedData.n_i` and `convertedData.n_o` members are already filled with correct
  * number of bits needed for encoding inputs and output (this is done in `getThresholds` function). Function
@@ -392,15 +429,13 @@ bool DataConverter::getThresholds(EncodingMode inputEncodMode, ThresholdMode inp
  * 
  * @param srcDataset Source dataset to convert (training or test dataset)
  * @param dstConvertedData Output parameter, converted data in CGP data representation
- * @param inputEncodMode Selected encoding mode for inputs
- * @param outputEncodMode Selected encoding mode for output
  */
-void DataConverter::convertDataset(const vector<DataRow>& srcDataset, vector<BitSlice>& dstConvertedData, EncodingMode inputEncodMode, EncodingMode outputEncodMode) {
+void DataConverter::convertDataset(const vector<DataRow>& srcDataset, vector<BitSlice>& dstConvertedData) {
     // prepare data structure
     uint64_t dataCnt = srcDataset.size();
     
-    uint64_t rowCnt = (convertedData.n_i + convertedData.n_o + DEFAULT_CGP_BITWIDTH - 1) / DEFAULT_CGP_BITWIDTH;
-    size_t columnCnt = ((dataCnt * DEFAULT_CGP_BITWIDTH) + 63) / 64;    // bitSliceSize
+    uint64_t rowCnt = (convertedData.n_i + convertedData.n_o + cgpBitwidth - 1) / cgpBitwidth;
+    size_t columnCnt = ((dataCnt * cgpBitwidth) + 63) / 64;    // bitSliceSize
 
     for (uint64_t i = 0; i < rowCnt; i++) {
         BitSlice dataRow;
@@ -416,15 +451,15 @@ void DataConverter::convertDataset(const vector<DataRow>& srcDataset, vector<Bit
         const DataRow& dataRow = srcDataset[r];
         uint32_t rowIndex = 0;
 
-        for (size_t attrIndex = 0; attrIndex < attributes.size(); attrIndex++) {
-            bool isInput = attrIndex < attributes.size() - 1;
+        for (size_t attrIndex = 0; attrIndex < dataset.attribs.size(); attrIndex++) {
+            bool isInput = attrIndex < dataset.attribs.size() - 1;
 
             // take one value from this data row
             // take corresponding threshold
             // and take corresponding attribute struct
             const DataValue& val = dataRow[attrIndex];
             const threshold& thres = attributeThresholds[attrIndex];
-            const Attribute& attrib = attributes[attrIndex];
+            const Attribute& attrib = dataset.attribs[attrIndex];
 
             // calculate bits needed for encoding this attribute
             EncodingMode mode = isInput ? inputEncodMode : outputEncodMode;
@@ -497,72 +532,65 @@ void DataConverter::convertDataset(const vector<DataRow>& srcDataset, vector<Bit
 
             // store encoded value
             for (uint32_t bit = 0; bit < bitsPerAttr; bit++) {
-                uint32_t row = rowIndex + (bit / DEFAULT_CGP_BITWIDTH);
-                uint32_t column = (r * DEFAULT_CGP_BITWIDTH) / 64;
-                uint32_t bitInColumn = (r * DEFAULT_CGP_BITWIDTH) % 64 + (bit % DEFAULT_CGP_BITWIDTH);
+                uint32_t row = rowIndex + (bit / cgpBitwidth);
+                uint32_t column = (r * cgpBitwidth) / 64;
+                uint32_t bitInColumn = (r * cgpBitwidth) % 64 + (bit % cgpBitwidth);
                 uint64_t bitValue = (encodedValue >> bit) & 1U;
 
                 dstConvertedData[row][column] |= (bitValue << bitInColumn);
             }
 
-            rowIndex += (bitsPerAttr + DEFAULT_CGP_BITWIDTH - 1) / DEFAULT_CGP_BITWIDTH; // move to next row for next attribute
+            rowIndex += (bitsPerAttr + cgpBitwidth - 1) / cgpBitwidth; // move to next row for next attribute
         }
     }
 }
 
 /**
- * @brief Initializes data conversion by splitting dataset, calculating thresholds and converting attributes
- * 
- * @param dataset Dataset to convert
- * @param inputEncodMode Selected encoding mode for inputs
- * @param inputThresMode Selected threshold mode for inputs
- * @param outputEncodMode Selected encoding mode for output
- * @param outputThresMode Selected threshold mode for output
+ * @brief Initializes data conversion by calculating thresholds, splitting dataset
  * 
  * @return `true` if initialization was successful
  * @return `false` otherwise
  */
-bool DataConverter::initConversion(const Dataset& dataset, EncodingMode inputEncodMode, ThresholdMode inputThresMode, EncodingMode outputEncodMode, ThresholdMode outputThresMode) {
+bool DataConverter::initConversion() {
     trainingDataset.clear();
     testDataset.clear();
     attributeThresholds = AttributeThresholds();
 
-    attributes = dataset.attribs;
-
-    if (!splitData(dataset)) {
+    if (!getThresholds()) {
         return false;
     }
 
-    if (!getThresholds(inputEncodMode, inputThresMode, outputEncodMode, outputThresMode)) {
+    if (!splitData()) {
         return false;
     }
 
     return true;
 }
 
-void DataConverter::convert(EncodingMode inputEncodMode, EncodingMode outputEncodMode) {
-    convertDataset(trainingDataset, convertedData.trainingData, inputEncodMode, outputEncodMode);
-    convertDataset(testDataset, convertedData.testData, inputEncodMode, outputEncodMode);
+/**
+ * @brief Converts training and test datasets to CGP data representation
+ */
+void DataConverter::convert() {
+    convertDataset(trainingDataset, convertedData.trainingData);
+    convertDataset(testDataset, convertedData.testData);
 }
 
 /**
- * @brief Converts dataset to CGP data representation according to selected encoding and threshold modes
+ * @brief Converts dataset to CGP data representation
  * 
  * @param dataset Dataset to convert
- * @param inputEncodMode Selected encoding mode for inputs
- * @param inputThresMode Selected threshold mode for inputs
- * @param outputEncodMode Selected encoding mode for output
- * @param outputThresMode Selected threshold mode for output
  * 
  * @return `true` if conversion was successful
  * @return `false` otherwise
  */
-bool DataConverter::convertData(const Dataset& dataset, EncodingMode inputEncodMode, ThresholdMode inputThresMode, EncodingMode outputEncodMode, ThresholdMode outputThresMode) {
-    if (!initConversion(dataset, inputEncodMode, inputThresMode, outputEncodMode, outputThresMode)) {
+bool DataConverter::convertData(Dataset srcDataset) {
+    dataset = srcDataset;
+
+    if (!initConversion()) {
         return false;
     }
 
-    convert(inputEncodMode, outputEncodMode);
+    convert();
     
     return true;
 }

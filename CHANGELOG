@@ -87,3 +87,10 @@ All notable changes to this project
 ## [0.7.0] - 2026-03-03
 ### Changed
  - Statistical variables (min and max values) for all attributes are computed in parse time, meaning both training and test data are used; this change reverts changes made in versions `0.3.0` and `0.4.0` (reason is that before running CGP algoritm dataset argument specification should be know, hence the computation from all data instances)
+
+
+## [0.7.1] - 2026-03-04
+### Fixed
+ - `DataConverter` class now correctly works with statistical variables which are computed from the whole dataset
+ - `DataConverter` now correctly generates thresholds for QUANTILES setting
+ - minor bug fixes regarding constants

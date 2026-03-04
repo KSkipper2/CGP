@@ -86,9 +86,8 @@ int main(int argc, char** argv) {
     // Convert dataset to CGP representation
     clock_t conversionStartTime = clock();
     DataConverterConfig dcConfig = argParser.getDataConverterConfig();
-    DataConverter dataConverter = DataConverter(dcConfig.trainingDataRatio);
-    // TODO QUANTIZATION doens't work - need data sorting
-    if (!dataConverter.convertData(dataset, dcConfig.inputEncodMode, dcConfig.inputThresMode, dcConfig.outputEncodMode, dcConfig.outputThresMode)) {
+    DataConverter dataConverter = DataConverter(dcConfig);
+    if (!dataConverter.convertData(dataset)) {
         return 1;
     }
 

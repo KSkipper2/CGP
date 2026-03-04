@@ -74,7 +74,7 @@ struct DataConverterConfig {
     uint32_t cgpBitwidth = DEFAULT_CGP_BITWIDTH;
     uint32_t trainingDataRatio = DEFAULT_TRAINING_DATA_RATIO;
     uint32_t maxBitsPerInput = DEFAULT_MAX_BITS_PER_INPUT;
-    uint32_t maxBitsPerOutput = MAX_BITS_PER_OUTPUT;
+    uint32_t maxBitsPerOutput = DEFAULT_MAX_BITS_PER_OUTPUT;
     EncodingMode inputEncodMode = GRAY_CODE;
     ThresholdMode inputThresMode = QUANTILES;
     EncodingMode outputEncodMode = ONE_HOT;
