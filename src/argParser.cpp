@@ -92,8 +92,8 @@ bool ArgParser::parse(int argc, char** argv) {
             }
 
             int bitwidth = stoi(argv[i]);
-            if (bitwidth < 1 || bitwidth > 64) {
-                cerr << "ERROR: Bitwidth argument must be between 1 and 64" << endl; // TODO figure out max (4, 8, 16?)
+            if (bitwidth < 1 || bitwidth > MAX_CGP_BITWIDTH) {
+                cerr << "ERROR: Bitwidth argument must be between 1 and " << MAX_CGP_BITWIDTH << endl;
                 return false;
             }
 
@@ -133,8 +133,8 @@ bool ArgParser::parse(int argc, char** argv) {
             }
 
             int inputBits = stoi(argv[i]);
-            if (inputBits < 1 || inputBits > 8) {
-                cerr << "ERROR: Max bits per input must be between 1 and 8" << endl;
+            if (inputBits < 1 || inputBits > MAX_BITS_PER_INPUT) {
+                cerr << "ERROR: Max bits per input must be between 1 and " << MAX_BITS_PER_INPUT << endl;
             }
 
             dataConverterConfig.maxBitsPerInput = static_cast<uint32_t>(inputBits);
@@ -152,8 +152,8 @@ bool ArgParser::parse(int argc, char** argv) {
             }
 
             int outputBits = stoi(argv[i]);
-            if (outputBits < 1 || outputBits > 8) {
-                cerr << "ERROR: Max bits per output must be between 1 and 16" << endl;
+            if (outputBits < 1 || outputBits > MAX_BITS_PER_OUTPUT) {
+                cerr << "ERROR: Max bits per output must be between 1 and " << MAX_BITS_PER_OUTPUT << endl;
             }
 
             dataConverterConfig.maxBitsPerOutput = static_cast<uint32_t>(outputBits);

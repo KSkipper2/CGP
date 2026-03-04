@@ -4,16 +4,16 @@
  * CGP
  *
  * author: Jakub Peňás (xpenasj00)
- * date: 24.02.2026
+ * date: 03.03.2026
  */
 
 // File with default values for various parameters and settings used in the application
 // Values moved here to avoid messy includes, duplicite declarations and circular dependencies
 
-#ifndef DEFAULTS_HPP
-#define DEFAULTS_HPP
+#ifndef CONSTANTS_HPP
+#define CONSTANTS_HPP
 
-
+//DEFAULT VALUES
 // Data Converter
 #define DEFAULT_CGP_BITWIDTH        1
 #define DEFAULT_TRAINING_DATA_RATIO 80
@@ -25,4 +25,10 @@
 #define DEFAULT_GENERATION_CNT 10000
 #define DEFAULT_MUTATION_RATE  0.03      // μ_r
 
-#endif // DEFAULTS_HPP
+
+// LIMITS
+#define MAX_CGP_BITWIDTH 64 // computational maximum is 64 (by using uint64_t), but BITWIDTH should not be higher than BITS_PER_INPUT/OUTPUT, due to the rest of the bits being irrelevant and thus slowing computation
+#define MAX_BITS_PER_INPUT 8
+#define MAX_BITS_PER_OUTPUT 16
+
+#endif // CONSTANTS_HPP

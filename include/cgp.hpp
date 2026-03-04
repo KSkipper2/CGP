@@ -17,24 +17,17 @@
 #include <set>
 #include <map>
 
-#include "dataConverter.hpp"
-// TODO implement better
 #include "dataset/datasetParser.hpp"
-struct DataConverterConfig;
-struct CGPConfig;
+#include "dataConverter.hpp"
+#include "constants.hpp"
 
 using namespace std;
 
 
-// TODO config.json
-
-#define LAMBDA 4
-#define MAX_GENERATIONS 10000
-
 // μ_r = mutation rate
 // μ_g = actual number of genes mutated per generation
 // μ_g = μ_r * L_g where L_g = length of genotype
-#define DEFAULT_MUTATION_RATE 0.03
+
 
 /**
  * Semantics: address of first function gene is n_i
@@ -62,7 +55,7 @@ class CGP {
         CGPData& data;
 
         
-        genotype_t genotype[1 + LAMBDA]; // genotype[0] = parent, genotype[1..LAMBDA] = offspring
+        genotype_t genotype[1 + DEFAULT_POPULATION_CNT]; // genotype[0] = parent, genotype[1..LAMBDA] = offspring // Temporary solution
         uint32_t topFitness;
 
         vector<func_t> lut;
