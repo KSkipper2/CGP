@@ -64,8 +64,8 @@ using BitSlice = vector<uint64_t>;
  * ...
  */
 struct CGPData {
-    uint32_t n_i;
-    uint32_t n_o;
+    uint32_t n_i; // number of input bits
+    uint32_t n_o; // number of output bits
 
     vector<BitSlice> trainingData;
     uint64_t trainingDataCnt;
