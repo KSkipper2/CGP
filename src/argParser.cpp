@@ -98,6 +98,7 @@ bool ArgParser::parse(int argc, char** argv) {
             }
 
             dataConverterConfig.cgpBitwidth = static_cast<uint32_t>(bitwidth);
+            cgpConfig.cgpBitwidth = static_cast<uint32_t>(bitwidth);
         } else if ((string)argv[i] == "-t" || (string)argv[i] == "--ratio") {
             if (trainingDataRatio_f) {
                 cerr << "ERROR: Duplicate argument -t/--ratio" << endl;

@@ -83,6 +83,7 @@ struct DataConverterConfig {
 
 // default values for colums, rows, levels back are set later based on dataset characteristics
 struct CGPConfig {
+    uint32_t cgpBitwidth = DEFAULT_CGP_BITWIDTH;
     uint32_t populationCnt = DEFAULT_POPULATION_CNT;
     uint64_t generationCnt = DEFAULT_GENERATION_CNT;
     uint32_t columns = 0;
