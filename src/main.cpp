@@ -29,7 +29,7 @@ void printHelp(string programName) {
     cout << "Options:" << endl;
     cout << "  -h/--help,                     Show this help message and exit" << endl;
     cout << "  -b/--bitwidth <value>,         Set CGP bitwidth (1-64), default is 1" << endl;
-    cout << "  -t/--ratio <value>             Set training data ratio (1-99), default is 80" << endl;
+    cout << "  -R/--ratio <value>             Set training data ratio (1-99), default is 80" << endl;
     cout << "  -ib/--bits-per-input <value>   Set max bits per input (1-8), default is 4" << endl;
     cout << "  -ob/--bits-per-output <value>  Set max bits per output (1-16), default is 8" << endl;
     cout << "  -ic/--input-coding <value>,    Set input encoding mode ('binary', 'gray', 'onehot'), default is gray" << endl;
