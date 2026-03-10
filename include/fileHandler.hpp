@@ -20,5 +20,7 @@ ifstream openFile(const string& filePath);
 
 void closeFile(ifstream& file);
 
+string getUniqueStr();
+
 
 #endif // FILE_HANDLER_HPP

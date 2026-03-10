@@ -10,6 +10,9 @@
 #include <fstream>
 #include <iostream>
 #include <exception>
+#include <chrono>
+#include <sstream>
+#include <iomanip>
 
 #include "fileHandler.hpp"
 
@@ -44,4 +47,22 @@ void closeFile(ifstream& file) {
     if (file.is_open()) {
         file.close();
     }
+}
+
+// initialized at application start
+static time_t appStart = chrono::system_clock::to_time_t(chrono::system_clock::now());
+
+/**
+ * @brief Generates a unique string in format ("_YYYYMMDDHHMMSS") based on current date and time
+ * 
+ * Function for generating unique file names - one unique value is returned per application run,
+ * but throughout the application run, generated string is the same.
+ * 
+ * @return Unique string
+ */
+string getUniqueStr() {
+    stringstream str;
+    str << "_" << put_time(localtime(&appStart), "%Y%m%d%H%M%S");
+
+    return str.str();
 }
