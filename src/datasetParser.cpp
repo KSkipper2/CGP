@@ -13,8 +13,8 @@
 #include <iostream>
 #include <exception>
 
-#include "dataset/datasetParser.hpp"
-#include "dataset/fileHandler.hpp"
+#include "datasetParser.hpp"
+#include "fileHandler.hpp"
 
 using namespace std;
 

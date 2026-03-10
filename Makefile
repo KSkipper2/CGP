@@ -7,7 +7,7 @@
 
 CC=g++
 CFLAGS=-g -std=c++20
-SRCS=$(wildcard src/*.cpp src/dataset/*.cpp)
+SRCS=$(wildcard src/*.cpp)
 OBJS=$(patsubst src/%.cpp,$(BUILD_DIR)/%.o,$(SRCS))
 BUILD_DIR=build
 TARGET=cgp

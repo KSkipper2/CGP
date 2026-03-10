@@ -13,8 +13,8 @@
 #include <time.h>
 
 #include "argParser.hpp"
-#include "dataset/fileHandler.hpp"
-#include "dataset/datasetParser.hpp"
+#include "fileHandler.hpp"
+#include "datasetParser.hpp"
 #include "dataConverter.hpp"
 #include "debugPrints.hpp"
 #include "cgp.hpp"

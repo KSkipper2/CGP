@@ -17,7 +17,7 @@
 #include <set>
 #include <map>
 
-#include "dataset/datasetParser.hpp"
+#include "datasetParser.hpp"
 #include "dataConverter.hpp"
 #include "argParser.hpp"
 #include "constants.hpp"

@@ -17,10 +17,10 @@
 #include <fstream>
 
 #include "cgp.hpp"
-#include "dataset/datasetParser.hpp"
+#include "datasetParser.hpp"
 #include "debugPrints.hpp"
 #include "resultPrinter.hpp"
-#include "dataset/datasetParser.hpp"
+#include "datasetParser.hpp"
 #include "argParser.hpp"
 
 using namespace std;

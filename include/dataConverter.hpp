@@ -13,7 +13,7 @@
 #include <cstdint>
 #include <vector>
 
-#include "dataset/datasetParser.hpp"
+#include "datasetParser.hpp"
 #include "argParser.hpp"
 #include "constants.hpp"
 
