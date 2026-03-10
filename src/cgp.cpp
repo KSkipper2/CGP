@@ -58,17 +58,17 @@ CGP::CGP(CGPConfig config, CGPData& cgpData) :  data(cgpData), topFitness(numeri
         // [](uint64_t a, uint64_t b) { return ~(a & b); },       // NAND
         // [](uint64_t a, uint64_t b) { return ~(a | b); },       // NOR
         // [](uint64_t a, uint64_t b) { return ~(a ^ b); },       // XNOR
-        [](uint64_t a, uint64_t b) { return a; },              // BUF A
-        // [](uint64_t a, uint64_t b) { return b; },              // BUF B
-        [](uint64_t a, uint64_t b) { return ~a; },             // NOT A
-        // [](uint64_t a, uint64_t b) { return ~b; }              // NOT B
+        [](uint64_t a, uint64_t) { return a; },                // BUF A
+        // [](uint64_t, uint64_t b) { return b; },                // BUF B
+        [](uint64_t a, uint64_t) { return ~a; },               // NOT A
+        // [](uint64_t, uint64_t b) { return ~b; }                // NOT B
     };
 
     if (bitwidth != 1) {
         lut.push_back([bitwidth](uint64_t a, uint64_t b) {     // ADD without carry out
             uint64_t mask = 0;
             uint64_t pattern = 1ULL << (bitwidth - 1);
-            for (int i = 0; i < 64 / bitwidth; ++i) {
+            for (uint32_t i = 0; i < 64 / bitwidth; ++i) {
                 mask = (mask << bitwidth) | pattern;
             }
 
@@ -569,7 +569,7 @@ uint32_t CGP::evaluateFitness(const genotype_t& g, const vector<BitSlice>& evalu
 }
 
 void CGP::generateInitialPopulation() {
-    for (int i = 0; i < 1 + populationCnt; i++) {
+    for (uint32_t i = 0; i < 1 + populationCnt; i++) {
         // initialize genotype[i]
         genotype_t g;
 
@@ -589,7 +589,7 @@ void CGP::generateInitialPopulation() {
 }
 
 void CGP::generateOffspring() {
-    for (int i = 1; i < populationCnt; i++) {
+    for (uint32_t i = 1; i < populationCnt; i++) {
         genotypes[i] = mutateOnlyActiveStatic();
     }
 }
@@ -598,7 +598,7 @@ bool CGP::selectFittest() {
     uint32_t bestFitness = 0;
     int bestIndex = 0;
 
-    for (int i = 0; i < 1 + populationCnt; i++) {
+    for (uint32_t i = 0; i < 1 + populationCnt; i++) {
         uint32_t fitness = evaluateFitness(genotypes[i], data.trainingData, data.trainingDataCnt, fitnessWrongVectors);
 
         if (i == 0 || fitness < bestFitness) {
@@ -633,7 +633,7 @@ void CGP::run() {
     DEBUG_PRINT("Initial top fitness: " << topFitness);
 
     // 1 + λ evolutionary algorithm
-    long generation = 0;
+    uint64_t generation = 0;
     bool solutionFound = false;
 
     while (!solutionFound && generation < generationCnt) {

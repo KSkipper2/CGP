@@ -231,7 +231,7 @@ bool DataConverter::getAttributeThreshold(uint32_t attributeIndex, ThresholdMode
             break;
         }
         case QUANTILES: {
-            long dataCnt = dataset.data.size();
+            uint32_t dataCnt = dataset.data.size();
             if (dataCnt < thresholdCnt + 1) {
                 cerr << "ERROR: Not enough data instances to generate quantile thresholds (data count: " << dataCnt << ", requested thresholds: " << thresholdCnt << ")" << endl;
                 return false;
