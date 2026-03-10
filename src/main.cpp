@@ -99,21 +99,14 @@ int main(int argc, char** argv) {
 
     // Initialize and run CGP
     CGPConfig cgpConfig = argParser.getCGPConfig();
-    uint32_t columns = cgpConfig.columns > 0 ? cgpConfig.columns : (convertedData.trainingDataCnt + convertedData.testDataCnt) / 25; // heuristic for setting columns based on dataset size
-    uint32_t rows = cgpConfig.rows > 0 ? cgpConfig.rows : convertedData.n_i + convertedData.n_o; // heuristic for setting rows based on number of inputs and outputs
-    uint32_t levelsBack = cgpConfig.levelsBack > 0 ? cgpConfig.levelsBack : columns / 3; // heuristic for setting levels back based on number of columns
 
-    CGP cgp(columns, rows, levelsBack, convertedData);
-
-    if (!cgp.init(cgpConfig.mutationRate)) {
-        return 1;
-    }
+    CGP cgp(cgpConfig, convertedData);
     
     clock_t runStartTime = clock();
     cgp.run();
     cgp.assessAccuracy();
     cout << "CGP run completed in " << TIME_ELAPSED(runStartTime) << " s" << endl;
-    cout << "Average time per generation: " << TIME_ELAPSED(runStartTime) / DEFAULT_GENERATION_CNT << " s" << endl;
+    cout << "Average time per generation: " << TIME_ELAPSED(runStartTime) / cgpConfig.generationCnt << " s" << endl;
 
     cgp.getResult("log.txt", dataset, dcConfig, dataConverter.getAttributeThresholds(), cgpConfig, TIME_ELAPSED(runStartTime));
 

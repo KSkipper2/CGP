@@ -26,7 +26,76 @@
 using namespace std;
 
 
-CGP::CGP(uint32_t columns, uint32_t rows, uint32_t levelsBack, CGPData& cgpData) : n_c(columns), n_r(rows), l(levelsBack), data(cgpData), topFitness(numeric_limits<uint32_t>::max()), rng(random_device{}()) {}
+CGP::CGP(CGPConfig config, CGPData& cgpData) :  data(cgpData), topFitness(numeric_limits<uint32_t>::max()), rng(random_device{}()) {
+    if (config.populationCnt == 0) {
+        cerr << "WARNING: Population count should be a positive integer, setting to default value " << DEFAULT_POPULATION_CNT << endl;
+        populationCnt = DEFAULT_POPULATION_CNT;
+    } else {
+        populationCnt = config.populationCnt;
+    }
+
+    if (config.generationCnt == 0) {
+        cerr << "WARNING: Generation count should be a positive integer, setting to default value " << DEFAULT_GENERATION_CNT << endl;
+        generationCnt = DEFAULT_GENERATION_CNT;
+    } else {
+        generationCnt = config.generationCnt;
+    }
+
+    columns = config.columns > 0 ? config.columns : (data.trainingDataCnt + data.testDataCnt) / 25; // heuristic for setting columns based on dataset size
+    rows = config.rows > 0 ? config.rows : data.n_i + data.n_o;                                     // heuristic for setting rows based on number of inputs and outputs
+    levelsBack = config.levelsBack > 0 ? config.levelsBack : columns / 3;                           // heuristic for setting levels back based on number of columns
+
+    uint32_t bitwidth = config.cgpBitwidth;
+    if (bitwidth == 0 || bitwidth > MAX_CGP_BITWIDTH) { // 64 % bitdwidth != 0
+        cerr << "WARNING: CGP bitwidth should be between 1 and " << MAX_CGP_BITWIDTH << ", setting to default value " << DEFAULT_CGP_BITWIDTH << endl;
+        bitwidth = DEFAULT_CGP_BITWIDTH;
+    }
+
+    lut = {
+        [](uint64_t a, uint64_t b) { return a & b; },          // AND
+        [](uint64_t a, uint64_t b) { return a | b; },          // OR
+        [](uint64_t a, uint64_t b) { return a ^ b; },          // XOR
+        // [](uint64_t a, uint64_t b) { return ~(a & b); },       // NAND
+        // [](uint64_t a, uint64_t b) { return ~(a | b); },       // NOR
+        // [](uint64_t a, uint64_t b) { return ~(a ^ b); },       // XNOR
+        [](uint64_t a, uint64_t b) { return a; },              // BUF A
+        // [](uint64_t a, uint64_t b) { return b; },              // BUF B
+        [](uint64_t a, uint64_t b) { return ~a; },             // NOT A
+        // [](uint64_t a, uint64_t b) { return ~b; }              // NOT B
+    };
+
+    if (bitwidth != 1) {
+        lut.push_back([bitwidth](uint64_t a, uint64_t b) {     // ADD without carry out
+            uint64_t mask = 0;
+            uint64_t pattern = 1ULL << (bitwidth - 1);
+            for (int i = 0; i < 64 / bitwidth; ++i) {
+                mask = (mask << bitwidth) | pattern;
+            }
+
+            uint64_t opm = (a & mask) ^ (b & mask); // overflow prevent mask
+            
+            uint64_t A = opm | (a & ~mask);
+            uint64_t B = opm | (b & ~mask);
+            
+            return A + B;
+        });
+    }
+
+    funcCnt = lut.size();
+
+    μ_g = static_cast<uint32_t>(config.mutationRate * (columns * rows * (1 + FIXED_ARITY) + data.n_o));
+    cout << "Mutation rate: " << config.mutationRate << ", genes to mutate per generation: " << μ_g << endl;
+    if (μ_g == 0) {
+        cerr << "WARNING: Mutation rate too low, no genes will be mutated per generation, setting μ_g to 1" << endl;
+        μ_g = 1;
+    }
+
+    genotypes.resize(1 + populationCnt); // genotype[0] = parent, genotype[1..populationCnt] = offspring
+    
+    dist_f = uniform_int_distribution<uint32_t>(0, funcCnt - 1);
+    dist_o = uniform_int_distribution<uint32_t>(0, data.n_i + columns * rows - 1);
+    dist_gene = uniform_int_distribution<uint32_t>(0, columns * rows * (1 + FIXED_ARITY) + data.n_o - 1);
+}
 
 
 /**
@@ -52,23 +121,23 @@ uint32_t CGP::getRndFunctionGene() {
  * Meaning node can have inputs connected either to immediate `l` previous columns or to primary inputs  
  */
 uint32_t CGP::getRndConnectionGene(uint32_t nodeColumn) {
-    if (nodeColumn >= l) {
-        uint32_t totalRange = n_i + l * n_r; // primary inputs + nodes in l previous columns
+    if (nodeColumn >= levelsBack) {
+        uint32_t totalRange = data.n_i + levelsBack * rows; // primary inputs + nodes in levelsBack previous columns
     
         uniform_int_distribution<uint32_t> dist_c(0, totalRange - 1);
         uint32_t rndVal = dist_c(rng);
         
         // Map back to actual gene value
-        if (rndVal < n_i) {
+        if (rndVal < data.n_i) {
             return rndVal;
         } else {
             // inputs + offset to levels back  + (generated random value - input offset)
             // n_i    + (nodeColumn - l) * n_r + rndVal - n_i
             // = (nodeColumn - l) * n_r + rndVal
-            return (nodeColumn - l) * n_r + rndVal;
+            return (nodeColumn - levelsBack) * rows + rndVal;
         }
     } else {
-        uniform_int_distribution<uint32_t> dist_c(0, n_i + nodeColumn * n_r - 1);
+        uniform_int_distribution<uint32_t> dist_c(0, data.n_i + nodeColumn * rows - 1);
         return dist_c(rng);
     }
 }
@@ -86,6 +155,54 @@ uint32_t CGP::getRndOutputGene() {
 }
 
 /**
+ * @brief Helper function that mutates selected gene on given genotype
+ * 
+ * @param g Genotype to mutate
+ * @param geneToMutate Index of gene to mutate
+ */
+void CGP::mutateGenotype(genotype_t& g, uint32_t geneToMutate) {
+    if (geneToMutate < columns * rows * (1 + FIXED_ARITY)) {
+        // function or connection gene
+        uint32_t nodeIndex = geneToMutate / (1 + FIXED_ARITY);
+        uint32_t geneType = geneToMutate % (1 + FIXED_ARITY);
+
+        if (geneType == 0) {
+            // function gene
+            g[geneToMutate] = getRndFunctionGene();
+        } else {
+            // connection gene
+            g[geneToMutate] = getRndConnectionGene(nodeIndex / rows);
+        }
+    } else {
+        // output gene
+        g[geneToMutate] = getRndOutputGene();
+    }
+}
+
+/**
+ * @brief Helper function for recursive search of active nodes in given genotype
+ * 
+ * @param g Genotype to analyze
+ * @param activeNodes Set to store active node indices in given genotype, primary inputs are not included in the resulting set
+ * @param nodeIndex Index of currently analyzed node, function is recursively called on input nodes of currently analyzed node
+ */
+void CGP::findActiveNodes(const genotype_t& g, set<uint32_t>& activeNodes, uint32_t nodeIndex) {
+    activeNodes.insert(nodeIndex);
+
+    uint32_t connGene1 = g[nodeIndex * (1 + FIXED_ARITY) + 1];
+    uint32_t connGene2 = g[nodeIndex * (1 + FIXED_ARITY) + 2];
+
+    if (connGene1 >= data.n_i) {
+        uint32_t inputNodeIndex = connGene1 - data.n_i;
+        findActiveNodes(g, activeNodes, inputNodeIndex);
+    }
+    if (connGene2 >= data.n_i) {
+        uint32_t inputNodeIndex = connGene2 - data.n_i;
+        findActiveNodes(g, activeNodes, inputNodeIndex);
+    }
+}
+
+/**
  * @brief Fitness function calculating number of wrong bits in output (0 = best fitness)
  * 
  * Fitness is calculated by comparing output values with expected values bit by bit and counting number of different bits.
@@ -100,7 +217,7 @@ uint32_t CGP::fitnessWrongBits(vector<BitSlice> outputValues, vector<BitSlice> e
     uint32_t fitness = 0;
     uint32_t evaluationCnt = (evaluationDataCnt + 63) / 64;
 
-    for (uint32_t o = 0; o < n_o; o++) {
+    for (uint32_t o = 0; o < data.n_o; o++) {
         for (uint32_t i = 0; i < evaluationCnt; i++) {
             uint64_t outputValue = outputValues[o][i];
             uint64_t expectedValue = expectedValues[o][i];
@@ -144,7 +261,7 @@ uint32_t CGP::fitnessWrongVectors(vector<BitSlice> outputValues, vector<BitSlice
     for (uint32_t i = 0; i < evaluationCnt; i++) {
         uint64_t incorrectOutputVectors = 0;
 
-        for (uint32_t o = 0; o < n_o; o++) {
+        for (uint32_t o = 0; o < data.n_o; o++) {
             uint64_t outputValue = outputValues[o][i];
             uint64_t expectedValue = expectedValues[o][i];
 
@@ -192,55 +309,198 @@ uint32_t CGP::fitnessPercentageOfWV(vector<BitSlice> outputValues, vector<BitSli
     return fitness;
 }
 
-genotype_t CGP::mutate(const genotype_t& parent) {
-    genotype_t offspring = parent;
+/**
+ * @brief Primitive mutation strategy that randomly mutates selected number of genes without any restrictions
+ * 
+ * Function can mutate same gene multiple times, function mutates both active and inactive genes
+ * 
+ * @return Mutated genotype
+ */
+genotype_t CGP::mutateAnything() {
+    genotype_t offspring = genotypes[0];
 
     for (uint32_t m = 0; m < μ_g; m++) {
-        uniform_int_distribution<uint32_t> dist_gene(0, parent.size() - 1);
         uint32_t geneIndex = dist_gene(rng);
-
-        // TODO current implementation may select same gene multiple times for mutation, wrong?
-        if (geneIndex < n_c * n_r * (1 + FIXED_ARITY)) {
-            // function or connection gene
-            uint32_t nodeIndex = geneIndex / (1 + FIXED_ARITY);
-            uint32_t geneType = geneIndex % (1 + FIXED_ARITY);
-
-            if (geneType == 0) {
-                // function gene
-                // cout << "Mutated function gene of node " << nodeIndex << " from " << offspring[geneIndex];
-                offspring[geneIndex] = getRndFunctionGene();
-                // cout << " to " << offspring[geneIndex] << endl;
-            } else {
-                // connection gene
-                // cout << "Mutated connection gene " << geneType << " of node " << nodeIndex << " from " << offspring[geneIndex];
-                offspring[geneIndex] = getRndConnectionGene(nodeIndex / n_r);
-                // cout << " to " << offspring[geneIndex] << endl;
-            }
-        } else {
-            // output gene
-            // cout << "Mutated output gene " << (geneIndex - n_c * n_r * (1 + FIXED_ARITY)) << " from " << offspring[geneIndex];
-            offspring[geneIndex] = getRndOutputGene();
-            // cout << " to " << offspring[geneIndex] << endl;
-        }
+        mutateGenotype(offspring, geneIndex);
     }
 
     return offspring;
 }
 
-void CGP::findActiveNodes(const genotype_t& g, set<uint32_t>& activeNodes, uint32_t nodeIndex) {
-    activeNodes.insert(nodeIndex);
+/**
+ * @brief Mutation strategy that randomly mutates selected number of genes
+ * 
+ * Function doesn't mutate same gene multiple times, function mutates both active and inactive genes
+ * 
+ * @return Mutated genotype
+ */
+genotype_t CGP::mutateAnyNoDuplicate() {
+    genotype_t offspring = genotypes[0];
+    set<uint32_t> mutatedGenes;
 
-    uint32_t connGene1 = g[nodeIndex * (1 + FIXED_ARITY) + 1];
-    uint32_t connGene2 = g[nodeIndex * (1 + FIXED_ARITY) + 2];
+    while (mutatedGenes.size() < μ_g) {
+        mutatedGenes.insert(dist_gene(rng));
+    }
 
-    if (connGene1 >= n_i) {
-        uint32_t inputNodeIndex = connGene1 - n_i;
-        findActiveNodes(g, activeNodes, inputNodeIndex);
+    for (uint32_t geneIndex : mutatedGenes) {
+        mutateGenotype(offspring, geneIndex);
     }
-    if (connGene2 >= n_i) {
-        uint32_t inputNodeIndex = connGene2 - n_i;
-        findActiveNodes(g, activeNodes, inputNodeIndex);
+
+    return offspring;
+}
+
+/**
+ * @brief Mutation strategy that randomly mutates selected number of genes until at least one active node is changed
+ * 
+ * Function doesn't mutate same gene multiple times, function mutates both active and inactive genes, but mutation process
+ * is repeated until at least one active node is changed
+ * 
+ * @return Mutated genotype with at least one active node changed
+ */
+genotype_t CGP::mutateUntilActiveChanged() {
+    genotype_t offspring = genotypes[0];
+    set<uint32_t> mutatedGenes;
+    set<uint32_t> activeNodes = getActiveNodes(offspring);
+    bool activeChanged = false;
+    
+    while(mutatedGenes.size() < μ_g || !activeChanged) {
+        uint32_t geneIndex = dist_gene(rng);
+        
+        mutatedGenes.insert(geneIndex);
+        uint32_t nodeIndex = geneIndex / (1 + FIXED_ARITY);
+        if (activeNodes.count(nodeIndex) > 0 || (geneIndex >= columns * rows * (1 + FIXED_ARITY))) { // in active nodes or output gene
+            activeChanged = true;
+        }
     }
+
+    for (uint32_t geneIndex : mutatedGenes) {
+        mutateGenotype(offspring, geneIndex);
+    }
+
+    return offspring;
+}
+
+/**
+ * @brief Mutation strategy that randomly mutates selected number of genes, only from active nodes
+ * 
+ * Function doesn't mutate same gene multiple times, function mutates only active genes, active genes
+ * are not recalculated after each mutation, they are determined once at the beginning of mutation process
+ * 
+ * @return Mutated genotype with only active genes mutated
+ */
+genotype_t CGP::mutateOnlyActiveStatic() {
+    genotype_t offspring = genotypes[0];
+    set<uint32_t> mutatedGenes;
+    set<uint32_t> activeNodes = getActiveNodes(offspring);
+    vector<uint32_t> activeNodesVec(activeNodes.begin(), activeNodes.end());
+    uniform_int_distribution<uint32_t> dist_activeGene(0, (activeNodes.size() * (1 + FIXED_ARITY)) + data.n_o - 1);
+
+    while (mutatedGenes.size() < μ_g) {
+        uint32_t activeGeneIndex = dist_activeGene(rng);
+        uint32_t geneIndex;
+
+        if (activeGeneIndex < activeNodes.size() * (1 + FIXED_ARITY)) {
+            uint32_t nodeIndex = activeNodesVec[activeGeneIndex / (1 + FIXED_ARITY)];
+            geneIndex = nodeIndex * (1 + FIXED_ARITY) + (activeGeneIndex % (1 + FIXED_ARITY));
+        } else {
+            // output gene
+            geneIndex = columns * rows * (1 + FIXED_ARITY) + (activeGeneIndex - (activeNodes.size() * (1 + FIXED_ARITY)));
+        }
+
+        mutatedGenes.insert(geneIndex);
+    }
+
+    for (uint32_t geneIndex : mutatedGenes) {
+        mutateGenotype(offspring, geneIndex);
+    }
+    
+    return offspring;
+}
+
+/**
+ * @brief Mutation strategy that randomly mutates selected number genes, only from active nodes
+ * 
+ * Function doesn't mutate same gene multiple times, function mutates only active genes, active genes
+ * are recalculated after each connection/output gene mutation
+ * 
+ * After testing, this method is so computationally expensive that it doesn't bring any significant improvement in fitness.
+ * Time/generation (kc1, -c 100, -r 25, -l 20 -m 0.03): more than hour
+ * 
+ * Another observation is that due to only mutating active genes, mutation rate has to be significantly lower, otherwise
+ * mutations are too disruptive and fitness doesn't improve at all (After initial random search, the cgp cannot find better
+ * solution with such high mutation rate)
+ * 
+ * @return Mutated genotype with only active genes mutated
+ */
+genotype_t CGP::mutateOnlyActiveUpdating() {
+    genotype_t offspring = genotypes[0];
+    set<uint32_t> mutatedGenes;
+    set<uint32_t> activeNodes;
+    vector<uint32_t> activeNodesVec;
+    bool recalculateActiveNodes = true;
+    uniform_int_distribution<uint32_t> dist_activeGene;
+
+    for (uint32_t m = 0; m < μ_g; m++) {
+        if (recalculateActiveNodes) {
+            activeNodes = getActiveNodes(offspring);
+            activeNodesVec = vector<uint32_t>(activeNodes.begin(), activeNodes.end());
+            dist_activeGene = uniform_int_distribution<uint32_t>(0, (activeNodes.size() * (1 + FIXED_ARITY)) + data.n_o - 1);
+            recalculateActiveNodes = false;
+        }
+
+        uint32_t geneIndex;
+
+        do {
+            uint32_t activeGeneIndex = dist_activeGene(rng);
+
+            if (activeGeneIndex < activeNodes.size() * (1 + FIXED_ARITY)) {
+                if (activeGeneIndex % (1 + FIXED_ARITY) == 0) {
+                    // function gene
+                    uint32_t nodeIndex = activeNodesVec[activeGeneIndex / (1 + FIXED_ARITY)];
+                    geneIndex = nodeIndex * (1 + FIXED_ARITY);
+                } else {
+                    // connection gene
+                    recalculateActiveNodes = true;
+                    uint32_t nodeIndex = activeNodesVec[activeGeneIndex / (1 + FIXED_ARITY)];
+                    geneIndex = nodeIndex * (1 + FIXED_ARITY) + (activeGeneIndex % (1 + FIXED_ARITY));
+                }
+            } else {
+                // output gene
+                recalculateActiveNodes = true;
+                geneIndex = columns * rows * (1 + FIXED_ARITY) + (activeGeneIndex - (activeNodes.size() * (1 + FIXED_ARITY)));
+            }
+        } while (mutatedGenes.count(geneIndex) > 0);
+
+        mutatedGenes.insert(geneIndex);
+        mutateGenotype(offspring, geneIndex);
+    }
+
+    return offspring;
+}
+
+/**
+ * @brief Returns set of active nodes in given genotype
+ * 
+ * Primary inputs are not included in the resulting set
+ * 
+ * @param g Genotype to analyze
+ * 
+ * @return Set of active node indices in given genotype
+ */
+set<uint32_t> CGP::getActiveNodes(const genotype_t& g) {
+    set<uint32_t> activeNodes;
+
+    for (uint32_t o = 0; o < data.n_o; o++) {
+        uint32_t outputGeneIndex = columns * rows * (1 + FIXED_ARITY) + o;
+        uint32_t outputConnection = g[outputGeneIndex];
+
+        if (outputConnection >= data.n_i) {
+            uint32_t nodeIndex = outputConnection - data.n_i;
+            findActiveNodes(g, activeNodes, nodeIndex);
+        }
+    }
+
+    return activeNodes;
 }
 
 /**
@@ -260,25 +520,15 @@ void CGP::findActiveNodes(const genotype_t& g, set<uint32_t>& activeNodes, uint3
  */
 uint32_t CGP::evaluateFitness(const genotype_t& g, const vector<BitSlice>& evaluationData, uint64_t evaluationDataCnt, fitnessCb_t fitnessFunc) {
     map<uint32_t, uint64_t> activeNodeValues; // node index -> value
-    set<uint32_t> activeNodes;
-
-    for (uint32_t o = 0; o < n_o; o++) {
-        uint32_t outputGeneIndex = n_c * n_r * (1 + FIXED_ARITY) + o;
-        uint32_t outputConnection = g[outputGeneIndex];
-
-        if (outputConnection >= n_i) {
-            uint32_t nodeIndex = outputConnection - n_i;
-            findActiveNodes(g, activeNodes, nodeIndex);
-        }
-    }
+    set<uint32_t> activeNodes = getActiveNodes(g);  
 
     uint32_t evaluationCnt = (evaluationDataCnt + 63) / 64;
-    vector<BitSlice> outputValues(n_o, BitSlice(evaluationCnt));
-    vector<BitSlice> expectedValues(n_o, BitSlice(evaluationCnt));
+    vector<BitSlice> outputValues(data.n_o, BitSlice(evaluationCnt));
+    vector<BitSlice> expectedValues(data.n_o, BitSlice(evaluationCnt));
 
     for (uint32_t i = 0; i < evaluationCnt; i++) {
         // fill input values
-        for (uint32_t input = 0; input < n_i; input++) {
+        for (uint32_t input = 0; input < data.n_i; input++) {
             activeNodeValues[input] = evaluationData[input][i];
         }
 
@@ -291,15 +541,15 @@ uint32_t CGP::evaluateFitness(const genotype_t& g, const vector<BitSlice>& evalu
 
             uint64_t val1 = activeNodeValues[connGene1];
             uint64_t val2 = activeNodeValues[connGene2];
-            activeNodeValues[nodeIndex + n_i] = lut[funcGene](val1, val2); 
+            activeNodeValues[nodeIndex + data.n_i] = lut[funcGene](val1, val2); 
         }
 
-        for (uint32_t o = 0; o < n_o; o++) {
-            uint32_t outputGeneIndex = n_c * n_r * (1 + FIXED_ARITY) + o;
+        for (uint32_t o = 0; o < data.n_o; o++) {
+            uint32_t outputGeneIndex = columns * rows * (1 + FIXED_ARITY) + o;
             uint32_t outputConnection = g[outputGeneIndex];
 
             uint64_t outputValue = activeNodeValues[outputConnection];
-            uint64_t expectedValue = evaluationData[n_i + o][i];
+            uint64_t expectedValue = evaluationData[data.n_i + o][i];
 
             // cut out irrelevant bits (last data vector case)
             if (i == evaluationCnt - 1) {
@@ -319,28 +569,28 @@ uint32_t CGP::evaluateFitness(const genotype_t& g, const vector<BitSlice>& evalu
 }
 
 void CGP::generateInitialPopulation() {
-    for (int i = 0; i < 1 + DEFAULT_POPULATION_CNT; i++) {
+    for (int i = 0; i < 1 + populationCnt; i++) {
         // initialize genotype[i]
         genotype_t g;
 
         // nodes
-        for (uint32_t j = 0; j < n_c * n_r; j++) {
+        for (uint32_t j = 0; j < columns * rows; j++) {
             g.push_back(getRndFunctionGene());
-            g.push_back(getRndConnectionGene(j / n_r)); // connection gene 1
-            g.push_back(getRndConnectionGene(j / n_r)); // connection gene 2
+            g.push_back(getRndConnectionGene(j / rows)); // connection gene 1
+            g.push_back(getRndConnectionGene(j / rows)); // connection gene 2
         }
         // outputs
-        for (uint32_t j = 0; j < n_o; j++) {
+        for (uint32_t j = 0; j < data.n_o; j++) {
             g.push_back(getRndOutputGene());
         }
 
-        genotype[i] = g;
+        genotypes[i] = g;
     }
 }
 
 void CGP::generateOffspring() {
-    for (int i = 1; i < DEFAULT_POPULATION_CNT; i++) {
-        genotype[i] = mutate(genotype[0]);
+    for (int i = 1; i < populationCnt; i++) {
+        genotypes[i] = mutateOnlyActiveStatic();
     }
 }
 
@@ -348,8 +598,8 @@ bool CGP::selectFittest() {
     uint32_t bestFitness = 0;
     int bestIndex = 0;
 
-    for (int i = 0; i < 1 + DEFAULT_POPULATION_CNT; i++) {
-        uint32_t fitness = evaluateFitness(genotype[i], data.trainingData, data.trainingDataCnt, fitnessWrongVectors);
+    for (int i = 0; i < 1 + populationCnt; i++) {
+        uint32_t fitness = evaluateFitness(genotypes[i], data.trainingData, data.trainingDataCnt, fitnessWrongVectors);
 
         if (i == 0 || fitness < bestFitness) {
             bestFitness = fitness;
@@ -357,7 +607,7 @@ bool CGP::selectFittest() {
         }
     }
 
-    genotype[0] = genotype[bestIndex];
+    genotypes[0] = genotypes[bestIndex];
 
     // cout << "Best fitness in generation: " << bestFitness << endl;
     topFitness = bestFitness;
@@ -365,47 +615,14 @@ bool CGP::selectFittest() {
 }
 
 void CGP::assessAccuracy() {
-    uint32_t incorrectTestVectors = evaluateFitness(genotype[0], data.testData, data.testDataCnt, fitnessWrongVectors);
+    uint32_t incorrectTestVectors = evaluateFitness(genotypes[0], data.testData, data.testDataCnt, fitnessWrongVectors);
     accuracy = 1.0 - static_cast<double>(incorrectTestVectors) / data.testDataCnt;
 
-    // Fitness evaluated one more time to get number of incorrect vectors, in case other fitness function was used during evolution
-    incorrectTrainingVectors = evaluateFitness(genotype[0], data.trainingData, data.trainingDataCnt, fitnessWrongVectors);
-    
+    uint32_t incorrectTrainingVectors = evaluateFitness(genotypes[0], data.trainingData, data.trainingDataCnt, fitnessWrongVectors);
+    incorrectVectors = incorrectTrainingVectors + incorrectTestVectors;
+
     cout << "Test accuracy: " << accuracy * 100.0 << "% (" << incorrectTestVectors << " incorrect vectors out of " << data.testDataCnt << ")" << endl;
-    cout << "Number of all incorrect vectors (training + test data): " << incorrectTrainingVectors + incorrectTestVectors << "/" << data.trainingDataCnt + data.testDataCnt << endl;
-}
-
-bool CGP::init(double mutationRate) {
-    n_i = data.n_i;
-    n_o = data.n_o;
-
-    // fill LUT
-    lut = {
-        [](uint64_t a, uint64_t b) { return a & b; },          // AND
-        [](uint64_t a, uint64_t b) { return a | b; },          // OR
-        [](uint64_t a, uint64_t b) { return a ^ b; },          // XOR
-        // [](uint64_t a, uint64_t b) { return ~(a & b); },       // NAND
-        // [](uint64_t a, uint64_t b) { return ~(a | b); },       // NOR
-        // [](uint64_t a, uint64_t b) { return ~(a ^ b); },       // XNOR
-        [](uint64_t a, uint64_t b) { return a; },              // BUF A
-        // [](uint64_t a, uint64_t b) { return b; },              // BUF B
-        [](uint64_t a, uint64_t b) { return ~a; },             // NOT A
-        // [](uint64_t a, uint64_t b) { return ~b; }              // NOT B
-    };
-
-    n_f = lut.size();
-
-    dist_f = uniform_int_distribution<uint32_t>(0, n_f - 1);
-    dist_o = uniform_int_distribution<uint32_t>(0, n_i + n_c * n_r - 1);
-
-    μ_g = static_cast<uint32_t>(mutationRate * (n_c * n_r * (1 + FIXED_ARITY) + n_o));
-    cout << "Mutation rate: " << mutationRate << ", genes to mutate per generation: " << μ_g << endl;
-    if (μ_g == 0) {
-        cerr << "ERROR: Mutation rate too low, no genes will be mutated per generation" << endl;
-        return false;
-    }
-
-    return true;
+    cout << "Number of all incorrect vectors (training + test data): " << incorrectVectors << "/" << data.trainingDataCnt + data.testDataCnt << endl;
 }
 
 void CGP::run() {
@@ -419,7 +636,7 @@ void CGP::run() {
     long generation = 0;
     bool solutionFound = false;
 
-    while (!solutionFound && generation < DEFAULT_GENERATION_CNT) {
+    while (!solutionFound && generation < generationCnt) {
         // debug
         #ifdef DEBUG
         if (generation % 1000 == 0) {
@@ -446,7 +663,7 @@ void CGP::run() {
     if (solutionFound) {
         cout << "Solution found in generation " << generation << endl;
     } else {
-        cout << "Maximum number of generations reached (" << DEFAULT_GENERATION_CNT << "), solution not found" << endl;
+        cout << "Maximum number of generations reached (" << generationCnt << "), solution not found" << endl;
         cout << "Top fitness: " << topFitness << endl;
     }
 }
@@ -532,20 +749,20 @@ void CGP::getResult(string saveToFilePath, const Dataset& dataset, const DataCon
     }
     *outStream << "\n";
     *outStream << "  CGP parameters:" << "\n";
-    *outStream << "    Columns: " << n_c << "\n";
-    *outStream << "    Rows: " << n_r << "\n";
-    *outStream << "    Levels back: " << l << "\n";
+    *outStream << "    Columns: " << columns << "\n";
+    *outStream << "    Rows: " << rows << "\n";
+    *outStream << "    Levels back: " << levelsBack << "\n";
     *outStream << "    Mutation rate: " << cgpConfig.mutationRate << " (genes to mutate per generation: " << μ_g << ")" << "\n";
-    *outStream << "    Input bits: " << n_i << "\n";
-    *outStream << "    Output bits: " << n_o << "\n";
+    *outStream << "    Input bits: " << data.n_i << "\n";
+    *outStream << "    Output bits: " << data.n_o << "\n";
     *outStream << "  Evolution:" << "\n";
-    *outStream << "    Generations: " << DEFAULT_GENERATION_CNT << "\n";
-    *outStream << "    Population size: " << (1 + DEFAULT_POPULATION_CNT) << "\n";
+    *outStream << "    Generations: " << generationCnt << "\n";
+    *outStream << "    Population size: " << populationCnt << "\n";
     *outStream << "    Time: " << evolutionTime << "\n";
     *outStream << "  Results:" << "\n";
     *outStream << "    Top fitness: " << topFitness << "\n";
     *outStream << "    Accuracy: " << accuracy << " %" << "\n";
-    *outStream << "    Incorrectly classified vectors: " << incorrectTrainingVectors << "/" << data.trainingDataCnt + data.testDataCnt << "\n";
+    *outStream << "    Incorrectly classified vectors: " << incorrectVectors << "/" << data.trainingDataCnt + data.testDataCnt << "\n";
     *outStream << "\n";
     *outStream << "Genotype:" << "\n" << "\n";
 
@@ -580,28 +797,28 @@ static string getFuncName(uint32_t funcGene) {
  * @param outStream Output stream to print to (if empty, defaults to cout)
  */
 void CGP::printGenotype(ostream* outStream) {
-    uint32_t rows = n_r > n_o ? n_r + 1 : n_o + 1;
-    uint32_t columns = n_c + 2;
-    ResultPrinter printer(rows, columns);
-    genotype_t& g = genotype[0];
+    uint32_t graphRows = rows > data.n_o ? rows + 1 : data.n_o + 1;
+    uint32_t graphColumns = columns + 2;
+    ResultPrinter printer(graphRows, graphColumns);
+    genotype_t& g = genotypes[0];
     
     set<uint32_t> activeNodes;
     
-    for (uint32_t o = 0; o < n_o; o++) {
-        uint32_t outputGeneIndex = n_c * n_r * (1 + FIXED_ARITY) + o;
+    for (uint32_t o = 0; o < data.n_o; o++) {
+        uint32_t outputGeneIndex = columns * rows * (1 + FIXED_ARITY) + o;
         uint32_t outputConnection = g[outputGeneIndex];
         
-        if (outputConnection >= n_i) {
-            uint32_t nodeIndex = outputConnection - n_i;
+        if (outputConnection >= data.n_i) {
+            uint32_t nodeIndex = outputConnection - data.n_i;
             findActiveNodes(g, activeNodes, nodeIndex);
         }
     }
 
     printer[0][0] = make_unique<BlankTile>("_________");
-    for (uint32_t c = 0; c < n_c; c++) {
+    for (uint32_t c = 0; c < columns; c++) {
         printer[0][c + 1] = make_unique<ColumnTile>(c);
     }
-    for (uint32_t r = 0; r < n_r; r++) {
+    for (uint32_t r = 0; r < rows; r++) {
         printer[r + 1][0] = make_unique<RowTile>(r);
     }
 
@@ -611,11 +828,11 @@ void CGP::printGenotype(ostream* outStream) {
         uint32_t connGene1 = g[funcGeneIndex + 1];
         uint32_t connGene2 = g[funcGeneIndex + 2];
 
-        printer[nodeIndex % n_r + 1][nodeIndex / n_r + 1] = make_unique<NodeTile>(connGene1, connGene2, getFuncName(funcGene), n_i + nodeIndex);
+        printer[nodeIndex % rows + 1][nodeIndex / rows + 1] = make_unique<NodeTile>(connGene1, connGene2, getFuncName(funcGene), data.n_i + nodeIndex);
     }
 
-    for (uint32_t o = 0; o < n_o; o++) {
-        uint32_t outputGeneIndex = n_c * n_r * (1 + FIXED_ARITY) + o;
+    for (uint32_t o = 0; o < data.n_o; o++) {
+        uint32_t outputGeneIndex = columns * rows * (1 + FIXED_ARITY) + o;
         uint32_t outputConnection = g[outputGeneIndex];
 
         printer[o + 1][columns - 1] = make_unique<OutputTile>(o, outputConnection);

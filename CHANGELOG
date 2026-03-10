@@ -94,3 +94,16 @@ All notable changes to this project
  - `DataConverter` class now correctly works with statistical variables which are computed from the whole dataset
  - `DataConverter` now correctly generates thresholds for QUANTILES setting
  - minor bug fixes regarding constants
+
+
+## [0.8.0] - 2026-03-10
+### Added
+ - more mutation functions (some work very differently meaning different mutation rate values must be used according to used mutation function)
+ - helper functions for mutate functions
+ - function `getActiveNodes()` - encapsulation of logic used for function `findActiveNodes()` (iteration through output connections)
+
+### Changed
+ - `CGP` class initialized with cgpConfig struct
+
+### Removed
+ - `init()` function, initialization moved to constructor

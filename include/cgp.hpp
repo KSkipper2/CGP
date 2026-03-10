@@ -19,6 +19,7 @@
 
 #include "dataset/datasetParser.hpp"
 #include "dataConverter.hpp"
+#include "argParser.hpp"
 #include "constants.hpp"
 
 using namespace std;
@@ -29,71 +30,83 @@ using namespace std;
 // μ_g = μ_r * L_g where L_g = length of genotype
 
 
+#define FIXED_ARITY 2
+using func_t = function<uint64_t(uint64_t, uint64_t)>;
+
 /**
  * Semantics: address of first function gene is n_i
  *            every node has n_a inputs, for current implementation n_a = 2, every gate has two inputs
  *            meaning at 0 - (n_c * n_r - 1) are function genes and connection genes
  *            at (n_c * n_r) - (n_c * n_r + n_o - 1) are output genes
+ *            Function gene and corresponding connection genes are ordered as follows:
+ *            ..., func, conn1, conn2, ...
  */
-#define FIXED_ARITY 2
 using genotype_t = vector<uint32_t>;
-using func_t = function<uint64_t(uint64_t, uint64_t)>;
+
 
 class CGP {
     public:
         using fitnessCb_t = uint32_t (CGP::*)(vector<BitSlice>, vector<BitSlice>, uint64_t);
-
+    
     private:
-        uint32_t n_i; // number of inputs
-
-        uint32_t n_c; // number of columns
-        uint32_t n_r; // number of rows
-        uint32_t l;   // levels back
-
-        uint32_t n_o; // number of outputs
-
-        CGPData& data;
-
-        
-        genotype_t genotype[1 + DEFAULT_POPULATION_CNT]; // genotype[0] = parent, genotype[1..LAMBDA] = offspring // Temporary solution
-        uint32_t topFitness;
+        // configuration
+        uint32_t populationCnt;
+        uint64_t generationCnt;
+        uint32_t columns;
+        uint32_t rows;
+        uint32_t levelsBack;
 
         vector<func_t> lut;
-        uint32_t n_f; // number of functions
+        uint32_t funcCnt;
         uint32_t μ_g; // number of genes to mutate per generation
 
+        // source data
+        CGPData& data;
+
+        // genotypes        
+        vector<genotype_t> genotypes; // genotype[0] = parent, genotype[1..populationCnt] = offspring
+        
+        // statistics
+        uint32_t topFitness;
+        uint32_t activeNodes = 0;
+        double accuracy = 0.0;
+        uint32_t incorrectVectors = 0;
+
         mt19937 rng;
-        uniform_int_distribution<uint32_t> dist_f; // distribution for function genes
-        uniform_int_distribution<uint32_t> dist_o; // distribution for output genes
+        uniform_int_distribution<uint32_t> dist_f;    // distribution for function genes
+        uniform_int_distribution<uint32_t> dist_o;    // distribution for output genes
+        uniform_int_distribution<uint32_t> dist_gene; // distribution for gene selection
 
         uint32_t getRndFunctionGene();
         uint32_t getRndConnectionGene(uint32_t nodeColumn);
         uint32_t getRndOutputGene();
 
+        void mutateGenotype(genotype_t& g, uint32_t geneToMutate);
+        void findActiveNodes(const genotype_t& g, set<uint32_t>& activeNodes, uint32_t nodeIndex);
         uint32_t fitnessWrongBits(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
         uint32_t fitnessWrongVectors(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
         uint32_t fitnessPercentageOfWV(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
-
-        genotype_t mutate(const genotype_t& parent);
-        void findActiveNodes(const genotype_t& g, set<uint32_t>& activeNodes, uint32_t nodeIndex);
+        
+        genotype_t mutateAnything();
+        genotype_t mutateAnyNoDuplicate();
+        genotype_t mutateUntilActiveChanged();
+        genotype_t mutateOnlyActiveStatic();
+        genotype_t mutateOnlyActiveUpdating();
+        set<uint32_t> getActiveNodes(const genotype_t& g);
         uint32_t evaluateFitness(const genotype_t& g, const vector<BitSlice>& evaluationData, uint64_t evaluationDataCnt, fitnessCb_t fitnessFunc);
 
         void generateInitialPopulation();
         void generateOffspring();
         bool selectFittest();
 
-        double accuracy = 0.0;
-        uint32_t incorrectTrainingVectors = 0;
-
     public:
-        CGP(uint32_t columns, uint32_t rows, uint32_t levelsBack, CGPData& cgpData);
+        CGP(CGPConfig config, CGPData& cgpData);
         ~CGP() = default;
-
-        bool init(double mutationRate = DEFAULT_MUTATION_RATE);
 
         void run();
         void assessAccuracy();
         
+        void generateChFile();
         void getResult(string saveToFilePath, const Dataset& dataset, const DataConverterConfig& dcConfig, AttributeThresholds& attributeThresholds, const CGPConfig& cgpConfig, double evolutionTime);
         void printGenotype(ostream* outStream);
 };
