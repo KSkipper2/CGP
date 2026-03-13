@@ -96,6 +96,7 @@ class ArgParser {
     private:
         // flags
         bool help_f = false;
+        bool thread_f = false;
         bool cgpBitwidth_f = false;
         bool trainingDataRatio_f = false;
         bool maxBitsPerInput_f = false;
@@ -113,6 +114,7 @@ class ArgParser {
         bool datasetFilePath_f = false;
 
         // arguments
+        uint32_t threadCnt = DEFAULT_THREAD_CNT;
         string datasetFilePath;
         DataConverterConfig dataConverterConfig;
         CGPConfig cgpConfig;
@@ -124,9 +126,10 @@ class ArgParser {
         ~ArgParser() = default;
 
         Action parseArgs(int argc, char** argv);
-        string getDatasetFilePath();
-        DataConverterConfig getDataConverterConfig();
-        CGPConfig getCGPConfig();
+        uint32_t getThreadCnt() const;
+        string getDatasetFilePath() const;
+        DataConverterConfig getDataConverterConfig() const;
+        CGPConfig getCGPConfig() const;
 };
 
 #endif // ARG_PARSER_HPP

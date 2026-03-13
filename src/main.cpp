@@ -28,6 +28,7 @@ void printHelp(string programName) {
     cout << "For more info, check README.md" << endl;
     cout << "Options:" << endl;
     cout << "  -h/--help,                     Show this help message and exit" << endl;
+    cout << "  -t/--thread <value>,           Set thread count (1-64), default is 1, it is advised to set thread count to number of available CPU cores for optimal performance" << endl;
     cout << "  -b/--bitwidth <value>,         Set CGP bitwidth (1-64), default is 1" << endl;
     cout << "  -R/--ratio <value>             Set training data ratio (1-99), default is 80" << endl;
     cout << "  -ib/--bits-per-input <value>   Set max bits per input (1-8), default is 4" << endl;
@@ -68,6 +69,9 @@ int main(int argc, char** argv) {
         return 0;
     }
     // else RUN_A - continue with execution
+
+    uint32_t threadCnt = argParser.getThreadCnt();
+    
 
     // Parse dataset
     clock_t parseStartTime = clock();

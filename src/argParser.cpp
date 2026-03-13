@@ -24,7 +24,9 @@ using namespace std;
  *
  * Arguments:
  * 
- * - `--help` or `-h`: shows help message
+ * - `--help`                    or `-h`: shows help message
+ * 
+ * - `--thread`                  or `-t`: sets thread count, value should be positive integer, default is 1, it is advised to set thread count to number of available CPU cores for optimal performance
  * 
  * - `--bitwidth <value>`        or `-b <value>`:  sets CGP bitwidth, value should be between 1 and 64, default is 1
  * 
@@ -68,7 +70,7 @@ bool ArgParser::parse(int argc, char** argv) {
         return false;
     }
 
-    if (argc > 31) {
+    if (argc > 33) { // program_name + dataset_name + 15 * (flag + arg) + optional help flag = 33
         cerr << "ERROR: Too many arguments" << endl;
         return false;
     }
@@ -77,6 +79,27 @@ bool ArgParser::parse(int argc, char** argv) {
         if ((string)argv[i] == "-h" || (string)argv[i] == "--help") {
             help_f = true;
             return true;
+        } else if ((string)argv[i] == "-t" || (string)argv[i] == "--thread") {
+            if (thread_f) {
+                cerr << "ERROR: Duplicate argument -t/--thread" << endl;
+                return false;
+            }
+
+            thread_f = true;
+            i++;
+
+            if (i >= argc) {
+                cerr << "ERROR: Missing value for argument -t/--thread" << endl;
+                return false;
+            }
+
+            int threads = stoi(argv[i]);
+            if (threads < 1 || threads > MAX_THREAD_CNT) {
+                cerr << "ERROR: Thread count must be between 1 and " << MAX_THREAD_CNT << endl;
+                return false;
+            }
+
+            threadCnt = static_cast<uint32_t>(threads);
         } else if ((string)argv[i] == "-b" || (string)argv[i] == "--bitwidth") {
             if (cgpBitwidth_f) {
                 cerr << "ERROR: Duplicate argument -b/--bitwidth" << endl;
@@ -136,6 +159,7 @@ bool ArgParser::parse(int argc, char** argv) {
             int inputBits = stoi(argv[i]);
             if (inputBits < 1 || inputBits > MAX_MAX_BITS_PER_INPUT) {
                 cerr << "ERROR: Max bits per input must be between 1 and " << MAX_MAX_BITS_PER_INPUT << endl;
+                return false;
             }
 
             dataConverterConfig.maxBitsPerInput = static_cast<uint32_t>(inputBits);
@@ -155,6 +179,7 @@ bool ArgParser::parse(int argc, char** argv) {
             int outputBits = stoi(argv[i]);
             if (outputBits < 1 || outputBits > MAX_MAX_BITS_PER_OUTPUT) {
                 cerr << "ERROR: Max bits per output must be between 1 and " << MAX_MAX_BITS_PER_OUTPUT << endl;
+                return false;
             }
 
             dataConverterConfig.maxBitsPerOutput = static_cast<uint32_t>(outputBits);
@@ -419,14 +444,18 @@ Action ArgParser::parseArgs(int argc, char** argv) {
     return RUN_A;
 }
 
-string ArgParser::getDatasetFilePath() {
+uint32_t ArgParser::getThreadCnt() const {
+    return threadCnt;
+}
+
+string ArgParser::getDatasetFilePath() const {
     return datasetFilePath;
 }
 
-DataConverterConfig ArgParser::getDataConverterConfig() {
+DataConverterConfig ArgParser::getDataConverterConfig() const {
     return dataConverterConfig;
 }
 
-CGPConfig ArgParser::getCGPConfig() {
+CGPConfig ArgParser::getCGPConfig() const {
     return cgpConfig;
 }

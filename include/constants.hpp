@@ -14,6 +14,8 @@
 #define CONSTANTS_HPP
 
 //DEFAULT VALUES
+#define DEFAULT_THREAD_CNT 1
+
 // Data Converter
 #define DEFAULT_CGP_BITWIDTH        1
 #define DEFAULT_TRAINING_DATA_RATIO 80
@@ -27,6 +29,7 @@
 
 
 // LIMITS
+#define MAX_THREAD_CNT          64
 #define MAX_CGP_BITWIDTH        64 // computational maximum is 64 (by using uint64_t), but BITWIDTH should not be higher than BITS_PER_INPUT/OUTPUT, due to the rest of the bits being irrelevant and thus slowing computation
 #define MAX_MAX_BITS_PER_INPUT  8  // TODO change horrible name
 #define MAX_MAX_BITS_PER_OUTPUT 16 // TODO same
