@@ -99,7 +99,7 @@ bool ArgParser::parse(int argc, char** argv) {
                 return false;
             }
 
-            threadCnt = static_cast<uint32_t>(threads);
+            settings.setThreadCnt(static_cast<uint32_t>(threads));
         } else if ((string)argv[i] == "-b" || (string)argv[i] == "--bitwidth") {
             if (cgpBitwidth_f) {
                 cerr << "ERROR: Duplicate argument -b/--bitwidth" << endl;
@@ -120,8 +120,7 @@ bool ArgParser::parse(int argc, char** argv) {
                 return false;
             }
 
-            dataConverterConfig.cgpBitwidth = static_cast<uint32_t>(bitwidth);
-            cgpConfig.cgpBitwidth = static_cast<uint32_t>(bitwidth);
+            settings.setCGPBitwidth(static_cast<uint32_t>(bitwidth));
         } else if ((string)argv[i] == "-R" || (string)argv[i] == "--ratio") {
             if (trainingDataRatio_f) {
                 cerr << "ERROR: Duplicate argument -t/--ratio" << endl;
@@ -142,7 +141,7 @@ bool ArgParser::parse(int argc, char** argv) {
                 return false;
             }
 
-            dataConverterConfig.trainingDataRatio = static_cast<uint32_t>(ratio);
+            settings.setTrainingDataRatio(static_cast<uint32_t>(ratio));
         } else if ((string)argv[i] == "-ib" || (string)argv[i] == "--bits-per-input") {
             if (maxBitsPerInput_f) {
                 cerr << "ERROR: Duplicate argument -ib/--bits-per-input" << endl;
@@ -162,7 +161,7 @@ bool ArgParser::parse(int argc, char** argv) {
                 return false;
             }
 
-            dataConverterConfig.maxBitsPerInput = static_cast<uint32_t>(inputBits);
+            settings.setMaxBitsPerInput(static_cast<uint32_t>(inputBits));
         } else if ((string)argv[i] == "-ob" || (string)argv[i] == "--bits-per-output") {
             if (maxBitsPerOutput_f) {
                 cerr << "ERROR: Duplicate argument -ob/--bits-per-output" << endl;
@@ -182,7 +181,7 @@ bool ArgParser::parse(int argc, char** argv) {
                 return false;
             }
 
-            dataConverterConfig.maxBitsPerOutput = static_cast<uint32_t>(outputBits);
+            settings.setMaxBitsPerOutput(static_cast<uint32_t>(outputBits));
         } else if ((string)argv[i] == "-ic" || (string)argv[i] == "--input-coding") {
             if (inputEncodMode_f) {
                 cerr << "ERROR: Duplicate argument -ic/--input-coding" << endl;
@@ -199,11 +198,11 @@ bool ArgParser::parse(int argc, char** argv) {
 
             string ieMode = argv[i];
             if (ieMode == "binary") {
-                dataConverterConfig.inputEncodMode = BINARY;
+                settings.setInputEncodMode(BINARY);
             } else if (ieMode == "gray") {
-                dataConverterConfig.inputEncodMode = GRAY_CODE;
+                settings.setInputEncodMode(GRAY_CODE);
             } else if (ieMode == "onehot") {
-                dataConverterConfig.inputEncodMode = ONE_HOT;
+                settings.setInputEncodMode(ONE_HOT);
             } else {
                 cerr << "ERROR: Invalid value for argument -ic/--input-coding, expected 'binary', 'gray' or 'onehot'" << endl;
                 return false;
@@ -224,9 +223,9 @@ bool ArgParser::parse(int argc, char** argv) {
 
             string itMode = argv[i];
             if (itMode == "quantization") {
-                dataConverterConfig.inputThresMode = QUANTIZATION;
+                settings.setInputThresMode(QUANTIZATION);
             } else if (itMode == "quantiles") {
-                dataConverterConfig.inputThresMode = QUANTILES;
+                settings.setInputThresMode(QUANTILES);
             } else {
                 cerr << "ERROR: Invalid value for argument -it/--input-thres, expected 'quantization' or 'quantiles'" << endl;
                 return false;
@@ -247,11 +246,11 @@ bool ArgParser::parse(int argc, char** argv) {
 
             string oeMode = argv[i];
             if (oeMode == "binary") {
-                dataConverterConfig.outputEncodMode = BINARY;
+                settings.setOutputEncodMode(BINARY);
             } else if (oeMode == "gray") {
-                dataConverterConfig.outputEncodMode = GRAY_CODE;
+                settings.setOutputEncodMode(GRAY_CODE);
             } else if (oeMode == "onehot") {
-                dataConverterConfig.outputEncodMode = ONE_HOT;
+                settings.setOutputEncodMode(ONE_HOT);
             } else {
                 cerr << "ERROR: Invalid value for argument -oc/--output-coding, expected 'binary', 'gray' or 'onehot'" << endl;
                 return false;
@@ -272,9 +271,9 @@ bool ArgParser::parse(int argc, char** argv) {
 
             string otMode = argv[i];
             if (otMode == "quantization") {
-                dataConverterConfig.outputThresMode = QUANTIZATION;
+                settings.setOutputThresMode(QUANTIZATION);
             } else if (otMode == "quantiles") {
-                dataConverterConfig.outputThresMode = QUANTILES;
+                settings.setOutputThresMode(QUANTILES);
             } else {
                 cerr << "ERROR: Invalid value for argument -ot/--output-thres, expected 'quantization' or 'quantiles'" << endl;
                 return false;
@@ -299,7 +298,7 @@ bool ArgParser::parse(int argc, char** argv) {
                 return false;
             }
 
-            cgpConfig.populationCnt = static_cast<uint32_t>(population);
+            settings.setPopulationCnt(static_cast<uint32_t>(population));
         } else if ((string)argv[i] == "-g" || (string)argv[i] == "--generations") {
             if (generationCnt_f) {
                 cerr << "ERROR: Duplicate argument -g/--generations" << endl;
@@ -320,7 +319,7 @@ bool ArgParser::parse(int argc, char** argv) {
                 return false;
             }
 
-            cgpConfig.generationCnt = static_cast<uint64_t>(generations);
+            settings.setGenerationCnt(static_cast<uint64_t>(generations));
         } else if ((string)argv[i] == "-c" || (string)argv[i] == "--columns") {
             if (columns_f) {
                 cerr << "ERROR: Duplicate argument -c/--columns" << endl;
@@ -341,7 +340,7 @@ bool ArgParser::parse(int argc, char** argv) {
                 return false;
             }
 
-            cgpConfig.columns = static_cast<uint32_t>(columns);
+            settings.setColumns(static_cast<uint32_t>(columns));
         } else if ((string)argv[i] == "-r" || (string)argv[i] == "--rows") {
             if (rows_f) {
                 cerr << "ERROR: Duplicate argument -r/--rows" << endl;
@@ -362,7 +361,7 @@ bool ArgParser::parse(int argc, char** argv) {
                 return false;
             }
 
-            cgpConfig.rows = static_cast<uint32_t>(rows);
+            settings.setRows(static_cast<uint32_t>(rows));
         } else if ((string)argv[i] == "-l" || (string)argv[i] == "--levels-back") {
             if (levelsBack_f) {
                 cerr << "ERROR: Duplicate argument -l/--levels-back" << endl;
@@ -383,7 +382,7 @@ bool ArgParser::parse(int argc, char** argv) {
                 return false;
             }
 
-            cgpConfig.levelsBack = static_cast<uint32_t>(levelsBack);
+            settings.setLevelsBack(static_cast<uint32_t>(levelsBack));
         } else if ((string)argv[i] == "-m" || (string)argv[i] == "--mutation-rate") {
             if (mutationRate_f) {
                 cerr << "ERROR: Duplicate argument -m/--mutation-rate" << endl;
@@ -403,7 +402,7 @@ bool ArgParser::parse(int argc, char** argv) {
                 return false;
             }
 
-            cgpConfig.mutationRate = mutationRate;
+            settings.setMutationRate(mutationRate);
         } else {
             if (datasetFilePath_f) {
                 cerr << "ERROR: Duplicate dataset file path argument" << endl;
@@ -411,7 +410,7 @@ bool ArgParser::parse(int argc, char** argv) {
             }
 
             datasetFilePath_f = true;
-            datasetFilePath = argv[i];
+            settings.setDatasetFilePath(argv[i]);
         }
     }
 
@@ -445,17 +444,17 @@ Action ArgParser::parseArgs(int argc, char** argv) {
 }
 
 uint32_t ArgParser::getThreadCnt() const {
-    return threadCnt;
+    return settings.getThreadCnt();
 }
 
 string ArgParser::getDatasetFilePath() const {
-    return datasetFilePath;
+    return settings.getDatasetFilePath();
 }
 
 DataConverterConfig ArgParser::getDataConverterConfig() const {
-    return dataConverterConfig;
+    return settings.getDataConverterConfig();
 }
 
 CGPConfig ArgParser::getCGPConfig() const {
-    return cgpConfig;
+    return settings.getCGPConfig();
 }

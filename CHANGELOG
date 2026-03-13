@@ -107,3 +107,11 @@ All notable changes to this project
 
 ### Removed
  - `init()` function, initialization moved to constructor
+
+
+## [0.8.1] - 2026-03-13
+### Added
+ - `RunSettings` class - all run settings are now aggregated in this class and stored only once, needed structs are created according to as per requests (method calls)
+
+### Changed
+ - `ArgParser` now uses `RunSettings` class to store program arguments
