@@ -52,33 +52,19 @@ CGP::CGP(CGPConfig config, CGPData& cgpData) :  data(cgpData), topFitness(numeri
     }
 
     lut = {
-        [](uint64_t a, uint64_t b) { return a & b; },          // AND
-        [](uint64_t a, uint64_t b) { return a | b; },          // OR
-        [](uint64_t a, uint64_t b) { return a ^ b; },          // XOR
-        // [](uint64_t a, uint64_t b) { return ~(a & b); },       // NAND
-        // [](uint64_t a, uint64_t b) { return ~(a | b); },       // NOR
-        // [](uint64_t a, uint64_t b) { return ~(a ^ b); },       // XNOR
-        [](uint64_t a, uint64_t) { return a; },                // BUF A
-        // [](uint64_t, uint64_t b) { return b; },                // BUF B
-        [](uint64_t a, uint64_t) { return ~a; },               // NOT A
-        // [](uint64_t, uint64_t b) { return ~b; }                // NOT B
+        new AndGate(bitwidth),          // AND
+        new OrGate(bitwidth),           // OR
+        new XorGate(bitwidth),          // XOR
+        // new NandGate(bitwidth),         // NAND
+        // new NorGate(bitwidth),          // NOR
+        // new XnorGate(bitwidth),         // XNOR
+        new BufGate(bitwidth),         // BUF A
+        new NotGate(bitwidth),         // NOT A
+        // new AddGate(bitwidth)          // ADD
     };
 
     if (bitwidth != 1) {
-        lut.push_back([bitwidth](uint64_t a, uint64_t b) {     // ADD without carry out
-            uint64_t mask = 0;
-            uint64_t pattern = 1ULL << (bitwidth - 1);
-            for (uint32_t i = 0; i < 64 / bitwidth; ++i) {
-                mask = (mask << bitwidth) | pattern;
-            }
-
-            uint64_t opm = (a & mask) ^ (b & mask); // overflow prevent mask
-            
-            uint64_t A = opm | (a & ~mask);
-            uint64_t B = opm | (b & ~mask);
-            
-            return A + B;
-        });
+        lut.push_back(new AddGate(bitwidth));     // ADD
     }
 
     funcCnt = lut.size();
@@ -95,6 +81,12 @@ CGP::CGP(CGPConfig config, CGPData& cgpData) :  data(cgpData), topFitness(numeri
     dist_f = uniform_int_distribution<uint32_t>(0, funcCnt - 1);
     dist_o = uniform_int_distribution<uint32_t>(0, data.n_i + columns * rows - 1);
     dist_gene = uniform_int_distribution<uint32_t>(0, columns * rows * (1 + FIXED_ARITY) + data.n_o - 1);
+}
+
+CGP::~CGP() {
+    for (LogicGate* gate : lut) {
+        delete gate;
+    }
 }
 
 
@@ -541,7 +533,7 @@ uint32_t CGP::evaluateFitness(const genotype_t& g, const vector<BitSlice>& evalu
 
             uint64_t val1 = activeNodeValues[connGene1];
             uint64_t val2 = activeNodeValues[connGene2];
-            activeNodeValues[nodeIndex + data.n_i] = lut[funcGene](val1, val2); 
+            activeNodeValues[nodeIndex + data.n_i] = lut[funcGene]->compute(val1, val2); 
         }
 
         for (uint32_t o = 0; o < data.n_o; o++) {
@@ -775,22 +767,6 @@ void CGP::getResult(string saveToFilePath, const Dataset& dataset, const DataCon
     }
 }
 
-static string getFuncName(uint32_t funcGene) {
-    switch (funcGene) {
-        case 0: return "AND";
-        case 1: return "OR";
-        case 2: return "XOR";
-        // case 3: return "NAND";
-        // case 4: return "NOR";
-        // case 5: return "XNOR";
-        case 3: return "BUF A";
-        // case 7: return "BUF B";
-        case 4: return "NOT A";
-        // case 9: return "NOT B";
-        default: return "UNKNOWN";
-    }
-}
-
 /**
  * @brief Function prints final evolved genotype in original form (inactive node are omited, but node indices are not changed)
  * 
@@ -828,7 +804,7 @@ void CGP::printGenotype(ostream* outStream) {
         uint32_t connGene1 = g[funcGeneIndex + 1];
         uint32_t connGene2 = g[funcGeneIndex + 2];
 
-        printer[nodeIndex % rows + 1][nodeIndex / rows + 1] = make_unique<NodeTile>(connGene1, connGene2, getFuncName(funcGene), data.n_i + nodeIndex);
+        printer[nodeIndex % rows + 1][nodeIndex / rows + 1] = make_unique<NodeTile>(connGene1, connGene2, lut[funcGene]->getName(), data.n_i + nodeIndex);
     }
 
     for (uint32_t o = 0; o < data.n_o; o++) {

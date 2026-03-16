@@ -17,6 +17,7 @@
 #include <set>
 #include <map>
 
+#include "logicGate.hpp"
 #include "datasetParser.hpp"
 #include "dataConverter.hpp"
 #include "argParser.hpp"
@@ -31,7 +32,6 @@ using namespace std;
 
 
 #define FIXED_ARITY 2
-using func_t = function<uint64_t(uint64_t, uint64_t)>;
 
 /**
  * Semantics: address of first function gene is n_i
@@ -56,7 +56,7 @@ class CGP {
         uint32_t rows;
         uint32_t levelsBack;
 
-        vector<func_t> lut;
+        vector<LogicGate *> lut;
         uint32_t funcCnt;
         uint32_t μ_g; // number of genes to mutate per generation
 
@@ -101,7 +101,7 @@ class CGP {
 
     public:
         CGP(CGPConfig config, CGPData& cgpData);
-        ~CGP() = default;
+        ~CGP();
 
         void run();
         void assessAccuracy();
