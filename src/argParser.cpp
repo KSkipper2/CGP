@@ -458,3 +458,7 @@ DataConverterConfig ArgParser::getDataConverterConfig() const {
 CGPConfig ArgParser::getCGPConfig() const {
     return settings.getCGPConfig();
 }
+
+RunSettings_s ArgParser::getRunSettings() const {
+    return settings.getRunSettings();
+}

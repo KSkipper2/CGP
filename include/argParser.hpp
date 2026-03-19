@@ -71,6 +71,7 @@ class ArgParser {
         string getDatasetFilePath() const;
         DataConverterConfig getDataConverterConfig() const;
         CGPConfig getCGPConfig() const;
+        RunSettings_s getRunSettings() const;
 };
 
 #endif // ARG_PARSER_HPP
