@@ -15,6 +15,7 @@
 #include <bitset>
 #include <limits>
 #include <fstream>
+#include <iomanip>
 
 #include "cgp.hpp"
 #include "datasetParser.hpp"
@@ -22,6 +23,7 @@
 #include "resultPrinter.hpp"
 #include "datasetParser.hpp"
 #include "argParser.hpp"
+#include "fileHandler.hpp"
 
 using namespace std;
 
@@ -178,7 +180,7 @@ void CGP::mutateGenotype(genotype_t& g, uint32_t geneToMutate) {
  * @param activeNodes Set to store active node indices in given genotype, primary inputs are not included in the resulting set
  * @param nodeIndex Index of currently analyzed node, function is recursively called on input nodes of currently analyzed node
  */
-void CGP::findActiveNodes(const genotype_t& g, set<uint32_t>& activeNodes, uint32_t nodeIndex) {
+void CGP::findActiveNodes(const genotype_t& g, set<uint32_t>& activeNodes, uint32_t nodeIndex) const {
     activeNodes.insert(nodeIndex);
 
     uint32_t connGene1 = g[nodeIndex * (1 + FIXED_ARITY) + 1];
@@ -479,7 +481,7 @@ genotype_t CGP::mutateOnlyActiveUpdating() {
  * 
  * @return Set of active node indices in given genotype
  */
-set<uint32_t> CGP::getActiveNodes(const genotype_t& g) {
+set<uint32_t> CGP::getActiveNodes(const genotype_t& g) const {
     set<uint32_t> activeNodes;
 
     for (uint32_t o = 0; o < data.n_o; o++) {
@@ -815,4 +817,108 @@ void CGP::printGenotype(ostream* outStream) {
     }
 
     printer.print(outStream);
+}
+
+/**
+ * @brief Calculates number of transistors in circuit represented by given genotype
+ * 
+ * Transistor count for each gate are defined in `logicGate.hpp` and in class constructors
+ * 
+ * @param g Genotype to analyze
+ * 
+ * @return Total number of transistors in circuit represented by given genotype
+ */
+uint32_t CGP::getTransistorCnt(const genotype_t& g) const {
+    uint32_t transistorCnt = 0;
+    set<uint32_t> activeNodes = getActiveNodes(g);
+
+    for (uint32_t nodeIndex : activeNodes) {
+        uint32_t funcGeneIndex = nodeIndex * (1 + FIXED_ARITY);
+        uint32_t funcGene = g[funcGeneIndex];
+
+        transistorCnt += lut[funcGene]->getTransistorCnt();
+    }
+
+    return transistorCnt;
+}
+
+/**
+ * @brief Calculates count of each type of gate in circuit represented by given genotype
+ * 
+ * @param g Genotype to analyze
+ * 
+ * @return Map from gate name to count of that gate in circuit represented by given genotype
+ */
+map<string, uint32_t> CGP::getGateCnt(const genotype_t& g) const {
+    map<string, uint32_t> gateCnt;
+    set<uint32_t> activeNodes = getActiveNodes(g);
+
+    for (uint32_t nodeIndex : activeNodes) {
+        uint32_t funcGeneIndex = nodeIndex * (1 + FIXED_ARITY);
+        uint32_t funcGene = g[funcGeneIndex];
+        string funcName = lut[funcGene]->getName();
+
+        gateCnt[funcName]++;
+    }
+
+    return gateCnt;
+}
+
+void CGP::generateChFile(const RunSettings_s& runSettings, double runTime) const {
+    ofstream chFile("cgp" + getUniqueStr() + ".ch");
+
+    chFile << "# Dataset: " << runSettings.datasetFilePath << "\n";
+    chFile << "# General settings: " << "\n";
+    // chFile << "#   threadCnt=" << runSettings.threadCnt << "\n";
+    chFile << "#   cgpBitwidth=" << runSettings.cgpBitwidth << "\n";
+    chFile << "# DataConverter config: " << "\n";
+    chFile << "#   trainingDataRatio=" << runSettings.trainingDataRatio << "\n";
+    chFile << "#   maxBitsPerInput=" << runSettings.maxBitsPerInput << "\n";
+    chFile << "#   maxBitsPerOutput=" << runSettings.maxBitsPerOutput << "\n";
+    chFile << "#   inputEncodMode=" << runSettings.inputEncodMode << "\n";
+    chFile << "#   inputThresMode=" << runSettings.inputThresMode << "\n";
+    chFile << "#   outputEncodMode=" << runSettings.outputEncodMode << "\n";
+    chFile << "#   outputThresMode=" << runSettings.outputThresMode << "\n";
+    chFile << "# CGP config: " << "\n";
+    chFile << "#   populationCnt=" << populationCnt << "\n";
+    chFile << "#   generationCnt=" << generationCnt << "\n";
+    chFile << "#   columns=" << columns << "\n";
+    chFile << "#   rows=" << rows << "\n";
+    chFile << "#   levelsBack=" << levelsBack << "\n";
+    chFile << "#   mutationRate=" << runSettings.mutationRate << "\n";
+
+    long long totalSeconds = static_cast<long long>(runTime);
+    long long hours = totalSeconds / 3600;
+    long long minutes = (totalSeconds % 3600) / 60;
+    long long seconds = totalSeconds % 60;
+
+    chFile << "# Run time: "
+           << std::setfill('0') << std::setw(2) << hours << ":"
+           << std::setfill('0') << std::setw(2) << minutes << ":"
+           << std::setfill('0') << std::setw(2) << seconds << "\n";
+
+
+    // TODO attrib names and bits
+
+    set<uint32_t> activeNodes = getActiveNodes(genotypes[0]);
+    // "{%d,%d, %d,%d, %d,%d,%d}"
+    chFile << "{" << data.n_i << "," << data.n_o << "," << columns << "," << rows << "," << FIXED_ARITY << "," << levelsBack << "," << activeNodes.size() << "}";
+
+    // nodes
+    for (uint32_t i = 0; i < columns * rows; i++) {
+        uint32_t nodeIndex = i * (1 + FIXED_ARITY);
+        uint32_t funcGene = genotypes[0][nodeIndex];    // TODO gate mapping
+        uint32_t connGene1 = genotypes[0][nodeIndex + 1];
+        uint32_t connGene2 = genotypes[0][nodeIndex + 2];
+
+        chFile << "([" << (data.n_i + i) << "]" << connGene1 << "," << connGene2 << "," << funcGene << ")";
+    }
+
+    // outputs
+    for (uint32_t o = 0; o < data.n_o; o++) {
+        uint32_t outputGeneIndex = columns * rows * (1 + FIXED_ARITY) + o;
+        uint32_t outputConnection = genotypes[0][outputGeneIndex];
+
+        chFile << "(" << outputConnection << ")";
+    }
 }

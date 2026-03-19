@@ -70,7 +70,7 @@ int main(int argc, char** argv) {
     }
     // else RUN_A - continue with execution
 
-    uint32_t threadCnt = argParser.getThreadCnt();
+    // uint32_t threadCnt = argParser.getThreadCnt();
     
 
     // Parse dataset
@@ -112,7 +112,8 @@ int main(int argc, char** argv) {
     cout << "CGP run completed in " << TIME_ELAPSED(runStartTime) << " s" << endl;
     cout << "Average time per generation: " << TIME_ELAPSED(runStartTime) / cgpConfig.generationCnt << " s" << endl;
 
-    cgp.getResult("log.txt", dataset, dcConfig, dataConverter.getAttributeThresholds(), cgpConfig, TIME_ELAPSED(runStartTime));
+    // cgp.getResult("log.txt", dataset, dcConfig, dataConverter.getAttributeThresholds(), cgpConfig, TIME_ELAPSED(runStartTime));
+    cgp.generateChFile(argParser.getRunSettings(), TIME_ELAPSED(runStartTime));
 
     cout << "Application finished in " << TIME_ELAPSED(startTime) << " s" << endl;
     return 0;

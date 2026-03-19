@@ -20,7 +20,7 @@
 #include "logicGate.hpp"
 #include "datasetParser.hpp"
 #include "dataConverter.hpp"
-#include "argParser.hpp"
+#include "runSettings.hpp"
 #include "constants.hpp"
 
 using namespace std;
@@ -82,7 +82,7 @@ class CGP {
         uint32_t getRndOutputGene();
 
         void mutateGenotype(genotype_t& g, uint32_t geneToMutate);
-        void findActiveNodes(const genotype_t& g, set<uint32_t>& activeNodes, uint32_t nodeIndex);
+        void findActiveNodes(const genotype_t& g, set<uint32_t>& activeNodes, uint32_t nodeIndex) const;
         uint32_t fitnessWrongBits(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
         uint32_t fitnessWrongVectors(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
         uint32_t fitnessPercentageOfWV(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
@@ -92,7 +92,7 @@ class CGP {
         genotype_t mutateUntilActiveChanged();
         genotype_t mutateOnlyActiveStatic();
         genotype_t mutateOnlyActiveUpdating();
-        set<uint32_t> getActiveNodes(const genotype_t& g);
+        set<uint32_t> getActiveNodes(const genotype_t& g) const;
         uint32_t evaluateFitness(const genotype_t& g, const vector<BitSlice>& evaluationData, uint64_t evaluationDataCnt, fitnessCb_t fitnessFunc);
 
         void generateInitialPopulation();
@@ -106,7 +106,12 @@ class CGP {
         void run();
         void assessAccuracy();
         
-        void generateChFile();
+        uint32_t getTopFitness() const { return topFitness; }
+        // uint32_t getActiveNodesCnt();
+        uint32_t getTransistorCnt(const genotype_t& g) const;
+        map<string, uint32_t> getGateCnt(const genotype_t& g) const;
+
+        void generateChFile(const RunSettings_s& runSettings, double runTime) const;
         void getResult(string saveToFilePath, const Dataset& dataset, const DataConverterConfig& dcConfig, AttributeThresholds& attributeThresholds, const CGPConfig& cgpConfig, double evolutionTime);
         void printGenotype(ostream* outStream);
 };
