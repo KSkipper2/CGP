@@ -41,6 +41,7 @@ class ArgParser {
         // flags
         bool help_f = false;
         bool thread_f = false;
+        bool experimentResultFileName_f = false;
         bool cgpBitwidth_f = false;
         bool trainingDataRatio_f = false;
         bool maxBitsPerInput_f = false;
@@ -68,6 +69,7 @@ class ArgParser {
 
         Action parseArgs(int argc, char** argv);
         uint32_t getThreadCnt() const;
+        string getExperimentName() const;
         string getDatasetFilePath() const;
         DataConverterConfig getDataConverterConfig() const;
         CGPConfig getCGPConfig() const;

@@ -27,6 +27,16 @@ bool RunSettings::setThreadCnt(uint32_t cnt) {
     return true;
 }
 
+bool RunSettings::setExperimentFileName(const string& name) {
+    if (name.empty()) {
+        cerr << "ERROR: Experiment result file name cannot be empty" << endl;
+        return false;
+    }
+
+    experimentResultFileName = name;
+    return true;
+}
+
 bool RunSettings::setCGPBitwidth(uint32_t bitwidth) {
     if (bitwidth < 1 || bitwidth > MAX_CGP_BITWIDTH) {
         cerr << "ERROR: CGP bitwidth must be between 1 and " << MAX_CGP_BITWIDTH << endl;
@@ -155,6 +165,10 @@ bool RunSettings::setDatasetFilePath(const string& path) {
 
 uint32_t RunSettings::getThreadCnt() const {
     return threadCnt;
+}
+
+string RunSettings::getExperimentName() const {
+    return experimentResultFileName;
 }
 
 string RunSettings::getDatasetFilePath() const {

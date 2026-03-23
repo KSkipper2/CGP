@@ -101,6 +101,7 @@ struct RunSettings_s {
 class RunSettings {
     private:
         uint32_t threadCnt = DEFAULT_THREAD_CNT;
+        string experimentResultFileName = DEFAULT_EXPERIMENT_RESULTS_FILE_NAME;
         uint32_t cgpBitwidth = DEFAULT_CGP_BITWIDTH;
         uint32_t trainingDataRatio = DEFAULT_TRAINING_DATA_RATIO;
         uint32_t maxBitsPerInput = DEFAULT_MAX_BITS_PER_INPUT;
@@ -122,6 +123,7 @@ class RunSettings {
         ~RunSettings() = default;
 
         bool setThreadCnt(uint32_t cnt);
+        bool setExperimentFileName(const string& name);
         bool setCGPBitwidth(uint32_t bitwidth);
         bool setTrainingDataRatio(uint32_t ratio);
         bool setMaxBitsPerInput(uint32_t bits);
@@ -139,6 +141,7 @@ class RunSettings {
         bool setDatasetFilePath(const string& path);
 
         uint32_t getThreadCnt() const;
+        string getExperimentName() const;
         string getDatasetFilePath() const;
         DataConverterConfig getDataConverterConfig() const;
         CGPConfig getCGPConfig() const;

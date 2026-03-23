@@ -28,6 +28,8 @@ using namespace std;
  * 
  * - `--thread`                  or `-t`: sets thread count, value should be positive integer, default is 1, it is advised to set thread count to number of available CPU cores for optimal performance
  * 
+ * - `--experiment <file_name>`  or `-e`: sets the name of experiment result file, program results are written in this file if this flag is specified, or automatically if thread cnt is greater than 1; file format is .csv, default file name is "cgp_experiment_results"; if flag is specified, argument must be provided
+ * 
  * - `--bitwidth <value>`        or `-b <value>`:  sets CGP bitwidth, value should be between 1 and 64, default is 1
  * 
  * - `--ratio <value>`           or `-t <value>`:  sets training data ratio, value should be between 1 and 99, default is 80
@@ -70,7 +72,7 @@ bool ArgParser::parse(int argc, char** argv) {
         return false;
     }
 
-    if (argc > 33) { // program_name + dataset_name + 15 * (flag + arg) + optional help flag = 33
+    if (argc > 35) { // program_name + dataset_name + 16 * (flag + arg) + optional help flag = 33
         cerr << "ERROR: Too many arguments" << endl;
         return false;
     }
@@ -100,6 +102,27 @@ bool ArgParser::parse(int argc, char** argv) {
             }
 
             settings.setThreadCnt(static_cast<uint32_t>(threads));
+        } else if ((string)argv[i] == "-e" || (string)argv[i] == "--experiment") {
+            if (experimentResultFileName_f) {
+                cerr << "ERROR: Duplicate argument -e/--experiment" << endl;
+                return false;
+            }
+
+            experimentResultFileName_f = true;
+            i++;
+
+            if (i >= argc) {
+                cerr << "ERROR: Missing value for argument -e/--experiment" << endl;
+                return false;
+            }
+
+            string experimentFileName = argv[i];
+            if (experimentFileName.empty()) {
+                cerr << "ERROR: Experiment result file name cannot be empty" << endl;
+                return false;
+            }
+
+            settings.setExperimentFileName(experimentFileName);
         } else if ((string)argv[i] == "-b" || (string)argv[i] == "--bitwidth") {
             if (cgpBitwidth_f) {
                 cerr << "ERROR: Duplicate argument -b/--bitwidth" << endl;
@@ -445,6 +468,10 @@ Action ArgParser::parseArgs(int argc, char** argv) {
 
 uint32_t ArgParser::getThreadCnt() const {
     return settings.getThreadCnt();
+}
+
+string ArgParser::getExperimentName() const {
+    return settings.getExperimentName();
 }
 
 string ArgParser::getDatasetFilePath() const {

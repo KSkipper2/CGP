@@ -29,6 +29,7 @@ void printHelp(string programName) {
     cout << "Options:" << endl;
     cout << "  -h/--help,                     Show this help message and exit" << endl;
     cout << "  -t/--thread <value>,           Set thread count (1-64), default is 1, it is advised to set thread count to number of available CPU cores for optimal performance" << endl;
+    cout << "  -e/--experiment <file_name>,   Set name of experiment result file (CSV format), default is '" << DEFAULT_EXPERIMENT_RESULTS_FILE_NAME << "'; if flag is specified, argument must be provided" << endl;
     cout << "  -b/--bitwidth <value>,         Set CGP bitwidth (1-64), default is 1" << endl;
     cout << "  -R/--ratio <value>             Set training data ratio (1-99), default is 80" << endl;
     cout << "  -ib/--bits-per-input <value>   Set max bits per input (1-8), default is 4" << endl;

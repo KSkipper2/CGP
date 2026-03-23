@@ -15,6 +15,7 @@
 
 //DEFAULT VALUES
 #define DEFAULT_THREAD_CNT 1
+#define DEFAULT_EXPERIMENT_RESULTS_FILE_NAME "cgp_experiment_results"
 
 // Data Converter
 #define DEFAULT_CGP_BITWIDTH        1
