@@ -20,6 +20,7 @@ using namespace std;
 struct RunResult_s {
     uint32_t runID;
     int retVal;
+    uint32_t seed;
     double accuracy;
     double runTime;
     // TODO topFitness, used fitness func, active nodes, transistor count, gate count, avg active mutated par generation, used mutation func 

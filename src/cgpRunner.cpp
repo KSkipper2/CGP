@@ -29,6 +29,7 @@ RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
     RunResult_s result{
         .runID = runID,
         .retVal = 0,
+        .seed = random_device{}() + runID, // ensures different seeds for parallel runs that possibly start at the same time
         .accuracy = 0.0,
         .runTime = 0.0
     };
