@@ -29,7 +29,7 @@ class CGPRunner {
     private:
         RunSettings settings;
 
-        RunResult_s runCGP(int runID, bool disableOutput);
+        RunResult_s runCGP(uint32_t runID, bool disableOutput);
 
     public:
         CGPRunner(RunSettings settings);

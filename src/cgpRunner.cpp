@@ -25,7 +25,7 @@ using namespace std;
 
 CGPRunner::CGPRunner(RunSettings settings) : settings(settings) {}
 
-RunResult_s CGPRunner::runCGP(int runID, bool disableOutput) {
+RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
     RunResult_s result{
         .runID = runID,
         .retVal = 0,
