@@ -451,6 +451,7 @@ bool ArgParser::parse(int argc, char** argv) {
  * Function calls `parse` function to parse arguments and returns corresponding action based on parsed flags.
  * 
  * @return `HELP_A` if help flag is set
+ * @return `RUN_EXPERIMENT_A` if arguments are parsed successfully, help flag not set, and either thread count is greater than 1 or experiment result file name flag is set
  * @return `RUN_A` if arguments are parsed successfully and help flag is not set
  * @return `ERROR_A` if error occurs during argument parsing
  */
@@ -463,7 +464,11 @@ Action ArgParser::parseArgs(int argc, char** argv) {
         return HELP_A;
     }
 
-    return RUN_A;
+    if (settings.getThreadCnt() > 1 || experimentResultFileName_f) {
+        return BATCH_RUN_A;
+    }
+    
+    return SINGLE_RUN_A;
 }
 
 uint32_t ArgParser::getThreadCnt() const {
@@ -486,6 +491,10 @@ CGPConfig ArgParser::getCGPConfig() const {
     return settings.getCGPConfig();
 }
 
-RunSettings_s ArgParser::getRunSettings() const {
+RunSettings_s ArgParser::getRunSettingsStruct() const {
     return settings.getRunSettings();
+}
+
+RunSettings ArgParser::getRunSettingsObj() const {
+    return settings;
 }

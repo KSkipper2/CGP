@@ -10,14 +10,11 @@
 #include <iostream>
 #include <fstream>
 #include <cstdint>
-#include <time.h>
+#include <chrono>
 
 #include "argParser.hpp"
-#include "fileHandler.hpp"
-#include "datasetParser.hpp"
-#include "dataConverter.hpp"
+#include "cgpRunner.hpp"
 #include "debugPrints.hpp"
-#include "cgp.hpp"
 
 using namespace std;
 
@@ -56,66 +53,30 @@ void printHelp(string programName) {
  * attributes are input variables
  */
 int main(int argc, char** argv) {
-    clock_t startTime = clock();
+    auto startTime = chrono::steady_clock::now();
     cout << "Application started." << endl;
 
     // Parse command line arguments
-    ArgParser argParser;
+    ArgParser argParser{};
     Action action = argParser.parseArgs(argc, argv);
-    if (action == ERROR_A) {
-        printHelp(argv[0]);
-        return 1;
-    } else if (action == HELP_A) {
-        printHelp(argv[0]);
-        return 0;
+
+    switch(action) {
+        case ERROR_A:
+            printHelp(argv[0]);
+            return 1;
+        case HELP_A:
+            printHelp(argv[0]);
+            return 0;
+        case BATCH_RUN_A: {
+            CGPRunner runner = CGPRunner(argParser.getRunSettingsObj());
+            return runner.batchRun();
+        }
+        default: {
+            // SINGLE_RUN_A
+            CGPRunner runner = CGPRunner(argParser.getRunSettingsObj());
+            return runner.singleRun();
+        }
     }
-    // else RUN_A - continue with execution
-
-    // uint32_t threadCnt = argParser.getThreadCnt();
-    
-
-    // Parse dataset
-    clock_t parseStartTime = clock();
-    DatasetParser datasetParser;
-    if (!datasetParser.parseDataset(argParser.getDatasetFilePath())) {
-        return 1;
-    }
-
-    Dataset& dataset = datasetParser.getDataset();
-
-    cout << "Dataset parsed in " << TIME_ELAPSED(parseStartTime) << " s" << endl;
-    cout << "Dataset '" << dataset.name << "' successfully parsed." << endl;
-    cout << "Number of attributes: " << dataset.attribs.size() << endl;
-    cout << "Number of data instances: " << dataset.data.size() << endl;
-
-    // Convert dataset to CGP representation
-    clock_t conversionStartTime = clock();
-    DataConverterConfig dcConfig = argParser.getDataConverterConfig();
-    DataConverter dataConverter = DataConverter(dcConfig);
-    if (!dataConverter.convertData(dataset)) {
-        return 1;
-    }
-
-    CGPData& convertedData = dataConverter.getConvertedData();
-
-    cout << "Data conversion completed in " << TIME_ELAPSED(conversionStartTime) << " s" << endl;
-    cout << "Training data vectors: " << convertedData.trainingDataCnt << endl;
-    cout << "Test data vectors: " << convertedData.testDataCnt << endl;
-
-    // Initialize and run CGP
-    CGPConfig cgpConfig = argParser.getCGPConfig();
-
-    CGP cgp(cgpConfig, convertedData);
-    
-    clock_t runStartTime = clock();
-    cgp.run();
-    cgp.assessAccuracy();
-    cout << "CGP run completed in " << TIME_ELAPSED(runStartTime) << " s" << endl;
-    cout << "Average time per generation: " << TIME_ELAPSED(runStartTime) / cgpConfig.generationCnt << " s" << endl;
-
-    // cgp.getResult("log.txt", dataset, dcConfig, dataConverter.getAttributeThresholds(), cgpConfig, TIME_ELAPSED(runStartTime));
-    cgp.generateChFile(argParser.getRunSettings(), TIME_ELAPSED(runStartTime));
 
     cout << "Application finished in " << TIME_ELAPSED(startTime) << " s" << endl;
-    return 0;
 }

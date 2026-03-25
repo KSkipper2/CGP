@@ -24,14 +24,17 @@ using namespace std;
  * 
  * Actions:
  * 
- *  - `RUN_A`: arguments parsed successfully and help flag is not set
+ *  - `SINGLE_RUN_A`: arguments parsed successfully and help flag is not set
+ * 
+ *  - `BATCH_RUN_A`: arguments parsed successfully, help flag not set, thread cnt > 1 or experiment flag set
  * 
  *  - `HELP_A`: help flag is set
  * 
  *  - `ERROR_A`: error occured during argument parsing
  */
 enum Action {
-    RUN_A,
+    SINGLE_RUN_A,
+    BATCH_RUN_A,
     HELP_A,
     ERROR_A
 };
@@ -73,7 +76,8 @@ class ArgParser {
         string getDatasetFilePath() const;
         DataConverterConfig getDataConverterConfig() const;
         CGPConfig getCGPConfig() const;
-        RunSettings_s getRunSettings() const;
+        RunSettings_s getRunSettingsStruct() const;
+        RunSettings getRunSettingsObj() const;
 };
 
 #endif // ARG_PARSER_HPP
