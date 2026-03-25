@@ -640,7 +640,9 @@ void CGP::run() {
         generateOffspring();
 
         // debug
-        uint32_t prevBestFitness = topFitness;
+        #ifdef DEBUG
+            uint32_t prevBestFitness = topFitness;
+        #endif
 
         solutionFound = selectFittest();
 
