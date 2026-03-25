@@ -39,6 +39,12 @@ enum Action {
     ERROR_A
 };
 
+/**
+ * @brief Class for parsing command line arguments
+ * 
+ * Both short and long opts are supported, arguments can be specified in any order, but duplicate arguments are not allowed.
+ * Detailed info about supported arguments can be found in `ArgParser::parse` description.
+ */
 class ArgParser {
     private:
         // flags
@@ -64,7 +70,7 @@ class ArgParser {
         // arguments
         RunSettings settings;
 
-        bool parse(int argc, char** argv);
+        void parse(int argc, char** argv);
 
     public:
         ArgParser() = default;

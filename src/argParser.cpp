@@ -10,6 +10,7 @@
 #include <iostream>
 #include <cstdint>
 #include <string>
+#include <exception>
 
 #include "argParser.hpp"
 
@@ -63,160 +64,162 @@ using namespace std;
  * @param argc Argument count
  * @param argv Argument values
  *
- * @return `true` if arguments are parsed successfully/help flag is set
- * @return `false` otherwise
+ * @throw `invalid_argument` if error occurs during argument parsing (e.g. missing argument value, invalid argument value, duplicate argument)
  */
-bool ArgParser::parse(int argc, char** argv) {
+void ArgParser::parse(int argc, char** argv) {
     if (argc < 2) {
-        cerr << "ERROR: No arguments specified" << endl;
-        return false;
+        throw invalid_argument("No arguments specified");
     }
 
     if (argc > 35) { // program_name + dataset_name + 16 * (flag + arg) + optional help flag = 33
-        cerr << "ERROR: Too many arguments" << endl;
-        return false;
+        throw invalid_argument("Too many arguments");
     }
 
     for (int i = 1; i < argc; i++) {
         if ((string)argv[i] == "-h" || (string)argv[i] == "--help") {
             help_f = true;
-            return true;
+            return;
         } else if ((string)argv[i] == "-t" || (string)argv[i] == "--thread") {
             if (thread_f) {
-                cerr << "ERROR: Duplicate argument -t/--thread" << endl;
-                return false;
+                throw invalid_argument("Duplicate argument -t/--thread");
             }
 
             thread_f = true;
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -t/--thread" << endl;
-                return false;
+                throw invalid_argument("Missing value for argument -t/--thread");
             }
 
-            int threads = stoi(argv[i]);
+            int threads;
+            try {
+                threads = stoi(argv[i]);
+            } catch (const exception&) {
+                throw invalid_argument("Invalid value for argument -t/--thread, expected a positive integer");
+            }
             if (threads < 1 || threads > MAX_THREAD_CNT) {
-                cerr << "ERROR: Thread count must be between 1 and " << MAX_THREAD_CNT << endl;
-                return false;
+                throw invalid_argument("Thread count must be between 1 and " + to_string(MAX_THREAD_CNT));
             }
 
             settings.setThreadCnt(static_cast<uint32_t>(threads));
         } else if ((string)argv[i] == "-e" || (string)argv[i] == "--experiment") {
             if (experimentResultFileName_f) {
-                cerr << "ERROR: Duplicate argument -e/--experiment" << endl;
-                return false;
+                throw invalid_argument("Duplicate argument -e/--experiment");
             }
 
             experimentResultFileName_f = true;
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -e/--experiment" << endl;
-                return false;
+                throw invalid_argument("Missing value for argument -e/--experiment");
             }
 
             string experimentFileName = argv[i];
             if (experimentFileName.empty()) {
-                cerr << "ERROR: Experiment result file name cannot be empty" << endl;
-                return false;
+                throw invalid_argument("Experiment result file name cannot be empty");
             }
 
             settings.setExperimentFileName(experimentFileName);
         } else if ((string)argv[i] == "-b" || (string)argv[i] == "--bitwidth") {
             if (cgpBitwidth_f) {
-                cerr << "ERROR: Duplicate argument -b/--bitwidth" << endl;
-                return false;
+                throw invalid_argument("Duplicate argument -b/--bitwidth");
             }
 
             cgpBitwidth_f = true;
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -b/--bitwidth" << endl;
-                return false;
+                throw invalid_argument("Missing value for argument -b/--bitwidth");
             }
 
-            int bitwidth = stoi(argv[i]);
+            int bitwidth;
+            try {
+                bitwidth = stoi(argv[i]);
+            } catch (const exception&) {
+                throw invalid_argument("Invalid value for argument -b/--bitwidth, expected a positive integer between 1 and " + to_string(MAX_CGP_BITWIDTH));
+            }
             if (bitwidth < 1 || bitwidth > MAX_CGP_BITWIDTH) {
-                cerr << "ERROR: Bitwidth argument must be between 1 and " << MAX_CGP_BITWIDTH << endl;
-                return false;
+                throw invalid_argument("CGP bitwidth must be between 1 and " + to_string(MAX_CGP_BITWIDTH));
             }
 
             settings.setCGPBitwidth(static_cast<uint32_t>(bitwidth));
         } else if ((string)argv[i] == "-R" || (string)argv[i] == "--ratio") {
             if (trainingDataRatio_f) {
-                cerr << "ERROR: Duplicate argument -t/--ratio" << endl;
-                return false;
+                throw invalid_argument("Duplicate argument -R/--ratio");
             }
 
             trainingDataRatio_f = true;
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -t/--ratio" << endl;
-                return false;
+                throw invalid_argument("Missing value for argument -R/--ratio");
             }
 
-            int ratio = stoi(argv[i]);
+            int ratio;
+            try {
+                ratio = stoi(argv[i]);
+            } catch (const exception&) {
+                throw invalid_argument("Invalid value for argument -R/--ratio, expected a positive integer between 1 and 99");
+            }
             if (ratio < 1 || ratio > 99) {
-                cerr << "ERROR: Training data ratio must be between 1 and 99" << endl;
-                return false;
+                throw invalid_argument("Training data ratio must be between 1 and 99");
             }
 
             settings.setTrainingDataRatio(static_cast<uint32_t>(ratio));
         } else if ((string)argv[i] == "-ib" || (string)argv[i] == "--bits-per-input") {
             if (maxBitsPerInput_f) {
-                cerr << "ERROR: Duplicate argument -ib/--bits-per-input" << endl;
-                return false;
+                throw invalid_argument("Duplicate argument -ib/--bits-per-input");
             }
 
             maxBitsPerInput_f = true;
             i++;
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -ib/--bits-per-input" << endl;
-                return false;
+                throw invalid_argument("Missing value for argument -ib/--bits-per-input");
             }
 
-            int inputBits = stoi(argv[i]);
+            int inputBits;
+            try {
+                inputBits = stoi(argv[i]);
+            } catch (const exception&) {
+                throw invalid_argument("Invalid value for argument -ib/--bits-per-input, expected a positive integer between 1 and " + to_string(MAX_MAX_BITS_PER_INPUT));
+            }
             if (inputBits < 1 || inputBits > MAX_MAX_BITS_PER_INPUT) {
-                cerr << "ERROR: Max bits per input must be between 1 and " << MAX_MAX_BITS_PER_INPUT << endl;
-                return false;
+                throw invalid_argument("Max bits per input must be between 1 and " + to_string(MAX_MAX_BITS_PER_INPUT));
             }
 
             settings.setMaxBitsPerInput(static_cast<uint32_t>(inputBits));
         } else if ((string)argv[i] == "-ob" || (string)argv[i] == "--bits-per-output") {
             if (maxBitsPerOutput_f) {
-                cerr << "ERROR: Duplicate argument -ob/--bits-per-output" << endl;
-                return false;
+                throw invalid_argument("Duplicate argument -ob/--bits-per-output");
             }
 
             maxBitsPerOutput_f = true;
             i++;
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -ob/--bits-per-output" << endl;
-                return false;
+                throw invalid_argument("Missing value for argument -ob/--bits-per-output");
             }
 
-            int outputBits = stoi(argv[i]);
+            int outputBits;
+            try {
+                outputBits = stoi(argv[i]);
+            } catch (const exception&) {
+                throw invalid_argument("Invalid value for argument -ob/--bits-per-output, expected a positive integer between 1 and " + to_string(MAX_MAX_BITS_PER_OUTPUT));
+            }
             if (outputBits < 1 || outputBits > MAX_MAX_BITS_PER_OUTPUT) {
-                cerr << "ERROR: Max bits per output must be between 1 and " << MAX_MAX_BITS_PER_OUTPUT << endl;
-                return false;
+                throw invalid_argument("Max bits per output must be between 1 and " + to_string(MAX_MAX_BITS_PER_OUTPUT));
             }
 
             settings.setMaxBitsPerOutput(static_cast<uint32_t>(outputBits));
         } else if ((string)argv[i] == "-ic" || (string)argv[i] == "--input-coding") {
             if (inputEncodMode_f) {
-                cerr << "ERROR: Duplicate argument -ic/--input-coding" << endl;
-                return false;
+                throw invalid_argument("Duplicate argument -ic/--input-coding");
             }
 
             inputEncodMode_f = true;
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -ic/--input-coding" << endl;
-                return false;
+                throw invalid_argument("Missing value for argument -ic/--input-coding");
             }
 
             string ieMode = argv[i];
@@ -227,21 +230,18 @@ bool ArgParser::parse(int argc, char** argv) {
             } else if (ieMode == "onehot") {
                 settings.setInputEncodMode(ONE_HOT);
             } else {
-                cerr << "ERROR: Invalid value for argument -ic/--input-coding, expected 'binary', 'gray' or 'onehot'" << endl;
-                return false;
+                throw invalid_argument("Invalid value for argument -ic/--input-coding, expected 'binary', 'gray' or 'onehot'");
             }
         } else if ((string)argv[i] == "-it" || (string)argv[i] == "--input-thres") {
             if (inputThresMode_f) {
-                cerr << "ERROR: Duplicate argument -it/--input-thres" << endl;
-                return false;
+                throw invalid_argument("Duplicate argument -it/--input-thres");
             }
 
             inputThresMode_f = true;
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -it/--input-thres" << endl;
-                return false;
+                throw invalid_argument("Missing value for argument -it/--input-thres");
             }
 
             string itMode = argv[i];
@@ -250,21 +250,18 @@ bool ArgParser::parse(int argc, char** argv) {
             } else if (itMode == "quantiles") {
                 settings.setInputThresMode(QUANTILES);
             } else {
-                cerr << "ERROR: Invalid value for argument -it/--input-thres, expected 'quantization' or 'quantiles'" << endl;
-                return false;
+                throw invalid_argument("Invalid value for argument -it/--input-thres, expected 'quantization' or 'quantiles'");
             }
         } else if ((string)argv[i] == "-oc" || (string)argv[i] == "--output-coding") {
             if (outputEncodMode_f) {
-                cerr << "ERROR: Duplicate argument -oc/--output-coding" << endl;
-                return false;
+                throw invalid_argument("Duplicate argument -oc/--output-coding");
             }
 
             outputEncodMode_f = true;
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -oc/--output-coding" << endl;
-                return false;
+                throw invalid_argument("Missing value for argument -oc/--output-coding");
             }
 
             string oeMode = argv[i];
@@ -275,21 +272,18 @@ bool ArgParser::parse(int argc, char** argv) {
             } else if (oeMode == "onehot") {
                 settings.setOutputEncodMode(ONE_HOT);
             } else {
-                cerr << "ERROR: Invalid value for argument -oc/--output-coding, expected 'binary', 'gray' or 'onehot'" << endl;
-                return false;
+                throw invalid_argument("Invalid value for argument -oc/--output-coding, expected 'binary', 'gray' or 'onehot'");
             }
         } else if ((string)argv[i] == "-ot" || (string)argv[i] == "--output-thres") {
             if (outputThresMode_f) {
-                cerr << "ERROR: Duplicate argument -ot/--output-thres" << endl;
-                return false;
+                throw invalid_argument("Duplicate argument -ot/--output-thres");
             }
 
             outputThresMode_f = true;
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -ot/--output-thres" << endl;
-                return false;
+                throw invalid_argument("Missing value for argument -ot/--output-thres");
             }
 
             string otMode = argv[i];
@@ -298,138 +292,146 @@ bool ArgParser::parse(int argc, char** argv) {
             } else if (otMode == "quantiles") {
                 settings.setOutputThresMode(QUANTILES);
             } else {
-                cerr << "ERROR: Invalid value for argument -ot/--output-thres, expected 'quantization' or 'quantiles'" << endl;
-                return false;
+                throw invalid_argument("Invalid value for argument -ot/--output-thres, expected 'quantization' or 'quantiles'");
             }
         } else if ((string)argv[i] == "-p" || (string)argv[i] == "--population") {
             if (populationCnt_f) {
-                cerr << "ERROR: Duplicate argument -p/--population" << endl;
-                return false;
+                throw invalid_argument("Duplicate argument -p/--population");
             }
 
             populationCnt_f = true;
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -p/--population" << endl;
-                return false;
+                throw invalid_argument("Missing value for argument -p/--population");
             }
 
-            int population = stoi(argv[i]);
+            int population;
+            try {
+                population = stoi(argv[i]);
+            } catch (const exception&) {
+                throw invalid_argument("Invalid value for argument -p/--population, expected a positive integer");
+            }
             if (population < 1) {
-                cerr << "ERROR: Population count must be positive" << endl;
-                return false;
+                throw invalid_argument("Population count must be positive");
             }
 
             settings.setPopulationCnt(static_cast<uint32_t>(population));
         } else if ((string)argv[i] == "-g" || (string)argv[i] == "--generations") {
             if (generationCnt_f) {
-                cerr << "ERROR: Duplicate argument -g/--generations" << endl;
-                return false;
+                throw invalid_argument("Duplicate argument -g/--generations");
             }
 
             generationCnt_f = true;
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -g/--generations" << endl;
-                return false;
+                throw invalid_argument("Missing value for argument -g/--generations");
             }
 
-            int generations = stoi(argv[i]);
-            if (generations < 1) {
-                cerr << "ERROR: Generation count must be positive" << endl;
-                return false;
+            uint64_t generations;
+            try {
+                generations = stoull(argv[i]);
+            } catch (const exception&) {
+                throw invalid_argument("Invalid value for argument -g/--generations, expected a positive integer");
             }
 
-            settings.setGenerationCnt(static_cast<uint64_t>(generations));
+            settings.setGenerationCnt(generations);
         } else if ((string)argv[i] == "-c" || (string)argv[i] == "--columns") {
             if (columns_f) {
-                cerr << "ERROR: Duplicate argument -c/--columns" << endl;
-                return false;
+                throw invalid_argument("Duplicate argument -c/--columns");
             }
 
             columns_f = true;
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -c/--columns" << endl;
-                return false;
+                throw invalid_argument("Missing value for argument -c/--columns");
             }
 
-            int columns = stoi(argv[i]);
+            int columns;
+            try {
+                columns = stoi(argv[i]);
+            } catch (const exception&) {
+                throw invalid_argument("Invalid value for argument -c/--columns, expected a positive integer");
+            }
             if (columns < 1) {
-                cerr << "ERROR: Number of columns must be positive" << endl;
-                return false;
+                throw invalid_argument("Number of columns must be positive");
             }
 
             settings.setColumns(static_cast<uint32_t>(columns));
         } else if ((string)argv[i] == "-r" || (string)argv[i] == "--rows") {
             if (rows_f) {
-                cerr << "ERROR: Duplicate argument -r/--rows" << endl;
-                return false;
+                throw invalid_argument("Duplicate argument -r/--rows");
             }
 
             rows_f = true;
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -r/--rows" << endl;
-                return false;
+                throw invalid_argument("Missing value for argument -r/--rows");
             }
 
-            int rows = stoi(argv[i]);
+            int rows;
+            try {
+                rows = stoi(argv[i]);
+            } catch (const exception&) {
+                throw invalid_argument("Invalid value for argument -r/--rows, expected a positive integer");
+            }
             if (rows < 1) {
-                cerr << "ERROR: Number of rows must be positive" << endl;
-                return false;
+                throw invalid_argument("Number of rows must be positive");
             }
 
             settings.setRows(static_cast<uint32_t>(rows));
         } else if ((string)argv[i] == "-l" || (string)argv[i] == "--levels-back") {
             if (levelsBack_f) {
-                cerr << "ERROR: Duplicate argument -l/--levels-back" << endl;
-                return false;
+                throw invalid_argument("Duplicate argument -l/--levels-back");
             }
 
             levelsBack_f = true;
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -l/--levels-back" << endl;
-                return false;
+                throw invalid_argument("Missing value for argument -l/--levels-back");
             }
 
-            int levelsBack = stoi(argv[i]);
+            int levelsBack;
+            try {
+                levelsBack = stoi(argv[i]);
+            } catch (const exception&) {
+                throw invalid_argument("Invalid value for argument -l/--levels-back, expected a positive integer");
+            }
             if (levelsBack < 1) {
-                cerr << "ERROR: Levels back must be positive" << endl;
-                return false;
+                throw invalid_argument("Levels back must be positive");
             }
 
             settings.setLevelsBack(static_cast<uint32_t>(levelsBack));
         } else if ((string)argv[i] == "-m" || (string)argv[i] == "--mutation-rate") {
             if (mutationRate_f) {
-                cerr << "ERROR: Duplicate argument -m/--mutation-rate" << endl;
-                return false;
+                throw invalid_argument("Duplicate argument -m/--mutation-rate");
             }
 
             mutationRate_f = true;
             i++;
 
             if (i >= argc) {
-                cerr << "ERROR: Missing value for argument -m/--mutation-rate" << endl;
-                return false;
+                throw invalid_argument("Missing value for argument -m/--mutation-rate");
             }
-            double mutationRate = stod(argv[i]);
+
+            double mutationRate;
+            try {
+                mutationRate = stod(argv[i]);
+            } catch (const exception&) {
+                throw invalid_argument("Invalid value for argument -m/--mutation-rate, expected a number between 0.0 and 1.0");
+            }
             if (mutationRate < 0.0 || mutationRate > 1.0) {
-                cerr << "ERROR: Mutation rate must be between 0.0 and 1.0" << endl;
-                return false;
+                throw invalid_argument("Mutation rate must be between 0.0 and 1.0");
             }
 
             settings.setMutationRate(mutationRate);
         } else {
             if (datasetFilePath_f) {
-                cerr << "ERROR: Duplicate dataset file path argument" << endl;
-                return false;
+                throw invalid_argument("Duplicate dataset file path argument");
             }
 
             datasetFilePath_f = true;
@@ -438,11 +440,8 @@ bool ArgParser::parse(int argc, char** argv) {
     }
 
     if (!datasetFilePath_f) {
-        cerr << "ERROR: Missing dataset file path argument" << endl;
-        return false;
+        throw invalid_argument("Missing dataset file path argument");
     }
-
-    return true;
 }
 
 /**
@@ -456,19 +455,22 @@ bool ArgParser::parse(int argc, char** argv) {
  * @return `ERROR_A` if error occurs during argument parsing
  */
 Action ArgParser::parseArgs(int argc, char** argv) {
-    if (!parse(argc, argv)) {
+    try {
+        parse(argc, argv);
+        
+        if (help_f) {
+            return HELP_A;
+        }
+    
+        if (settings.getThreadCnt() > 1 || experimentResultFileName_f) {
+            return BATCH_RUN_A;
+        }
+        
+        return SINGLE_RUN_A;
+    } catch (const exception& e) {
+        cerr << "ERROR: " << e.what() << endl;
         return ERROR_A;
     }
-
-    if (help_f) {
-        return HELP_A;
-    }
-
-    if (settings.getThreadCnt() > 1 || experimentResultFileName_f) {
-        return BATCH_RUN_A;
-    }
-    
-    return SINGLE_RUN_A;
 }
 
 uint32_t ArgParser::getThreadCnt() const {
