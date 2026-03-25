@@ -80,10 +80,9 @@ void DatasetParser::skipLineComment() {
  * 
  * @param str Reference to string where the parsed value will be stored
  * 
- * @return `true` If parsing was successful
- * @return `false` If parsing failed
+ * @throws `runtime_error` If expected string token cannot be parsed
  */
-bool DatasetParser::parseString(string& str) {
+void DatasetParser::parseString(string& str) {
     skipWhitespace();
 
     char c = file.peek();
@@ -97,18 +96,15 @@ bool DatasetParser::parseString(string& str) {
                 str.push_back(c);
                 nextChar = file.peek();
             } else {
-                return false;
+                throw runtime_error("Failed to read expected string token from file");
             }
         }
 
         nextChar = file.get();
-        return true;
+    } else if (file >> str) {
+        return;
     } else {
-        if (file >> str) {
-            return true;
-        } else {
-            return false;
-        }
+        throw runtime_error("Failed to read expected string token from file");
     }
 }
 
@@ -120,16 +116,15 @@ bool DatasetParser::parseString(string& str) {
  * 
  * @param values Reference to vector where the parsed values will be stored, vector is cleared before parsing
  * 
- * @return `true` If parsing was successful
- * @return `false` If parsing failed
+ * @throws `runtime_error` If expected nominal values cannot be parsed (missing '{' or '}', empty values, etc.)
  */
-bool DatasetParser::parseNominal(vector<string>& values) {
+void DatasetParser::parseNominal(vector<string>& values) {
     values.clear();
     skipWhitespace();
 
     char c = file.peek();
     if (c != '{') {
-        return false;
+        throw runtime_error("Expected '{' at the start of nominal values list");
     }
 
     file.get(c); // '{'
@@ -149,7 +144,7 @@ bool DatasetParser::parseNominal(vector<string>& values) {
         }
 
         if (value.empty()) { // {,}
-            return false;
+            throw runtime_error("Empty nominal value is not allowed");
         }
 
         values.push_back(value);
@@ -157,15 +152,13 @@ bool DatasetParser::parseNominal(vector<string>& values) {
         c = file.peek();
     }
     if (c != '}') {
-        return false;
+        throw runtime_error("Expected '}' at the end of nominal values list");
     }
     file.get(c); // '}'
     
     if (values.empty()) { // {}
-        return false;
+        throw runtime_error("Empty nominal values list is not allowed");
     }
-
-    return true;
 }
 
 /**
@@ -182,27 +175,23 @@ void DatasetParser::toUpper(string& str) {
  * 
  * Parses the dataset name and updates the parse state to ATTRIBUTE
  * 
- * @return `true` If parsing was successful
- * @return `false` If parsing failed
+ * @throws `runtime_error` If expected @RELATION line cannot be parsed (missing @RELATION keyword, missing dataset name, etc.)
  */
-bool DatasetParser::parseRelation() {
+void DatasetParser::parseRelation() {
     string word;
 
     if (!(file >> word)) {
-        return false;
+        throw runtime_error("Failed to read expected @RELATION keyword from file");
     }
 
     toUpper(word);
     if (word != "RELATION") {
-        return false;
+        throw runtime_error("Expected @RELATION keyword at the beginning of the file");
     }
 
-    if (!parseString(dataset.name)) {
-        return false;
-    }
+    parseString(dataset.name);
     state = ATTRIBUTE;
     skipToNewline();
-    return true;
 }
 
 /**
@@ -211,35 +200,29 @@ bool DatasetParser::parseRelation() {
  * If @ATTRIBUTE is parsed, the attribute is added to the dataset struct.
  * If @DATA is parsed, the parse state is updated to DATA
  * 
- * @return `true` If parsing was successful
- * @return `false` If parsing failed
+ * @throws `runtime_error` If expected @ATTRIBUTE or @DATA line cannot be parsed (missing @ATTRIBUTE or @DATA keyword, missing attribute name or type, etc.)
  */
-bool DatasetParser::parseAttribute() {
+void DatasetParser::parseAttribute() {
     string word;
 
     if (!(file >> word)) {
-        return false;
+        throw runtime_error("Failed to read expected @ATTRIBUTE or @DATA keyword from file");
     }
 
     toUpper(word);
     if (word == "ATTRIBUTE") {
         Attribute attr;
 
-        if (!parseString(attr.name)) {
-            return false;
-        }
+        parseString(attr.name);
 
         skipWhitespace();
         char c = file.peek();
         if (c == '{') {
             attr.type = NOMINAL;
-
-            if (!parseNominal(attr.nominalValues)) {
-                return false;
-            }
+            parseNominal(attr.nominalValues);
         } else {
             if (!(file >> word)) {
-                return false;
+                throw runtime_error("Failed to read expected attribute type from file");
             }
     
             toUpper(word);
@@ -249,27 +232,25 @@ bool DatasetParser::parseAttribute() {
                 attr.type = REAL;
             } else if (word == "INTEGER") {
                 attr.type = INTEGER;
+            } else if (word == "STRING") {
+                // NOTE: String is not supported, because for this application this argument type cannot be represented
+                throw runtime_error("STRING attribute type is not supported");
             } else {
-                // NOTE: String is not supported, for this application this argument type cannot be represented
-                cerr << "ERROR: Unknown attribute type" << endl;
-                return false;
+                throw runtime_error("Unknown attribute type: " + word);
             }
         }
 
         dataset.attribs.push_back(attr);
     } else if (word == "DATA") {
         if (dataset.attribs.size() == 0) {
-            cerr << "ERROR: No attributes defined before @DATA" << endl;
-            return false;
+            throw runtime_error("No attributes defined before @DATA");
         }
         state = DATA;
     } else {
-        cerr << "ERROR: Incorrect keyword" << endl;
-        return false;
+        throw runtime_error("Expected @ATTRIBUTE or @DATA keyword");
     }
 
     skipToNewline();
-    return true;
 }
 
 /**
@@ -277,10 +258,9 @@ bool DatasetParser::parseAttribute() {
  * 
  * Expected format: "value1,value2,valueN", no whitespace characters between values are allowed
  * 
- * @return `true` If parsing was successful
- * @return `false` If parsing failed 
+ * @throws `runtime_error` If expected data row cannot be parsed (missing values, incorrect value format, unknown nominal value, etc.)
  */
-bool DatasetParser::parseData() {
+void DatasetParser::parseData() {
     DataRow dataRow;
 
     for (size_t i = 0; i < dataset.attribs.size(); i++) {
@@ -291,7 +271,7 @@ bool DatasetParser::parseData() {
         switch (dataset.attribs[i].type) {
             case NUMERIC:
                 if (!(file >> value.numericValue)) {
-                    return false;
+                    throw runtime_error("Failed to read expected numeric value from file");
                 }
 
                 if (value.numericValue < dataset.attribs[i].minValue) {
@@ -303,7 +283,7 @@ bool DatasetParser::parseData() {
                 break;
             case REAL:
                 if (!(file >> value.realValue)) {
-                    return false;
+                    throw runtime_error("Failed to read expected real value from file");
                 }
 
                 if (value.realValue < dataset.attribs[i].minValue) {
@@ -315,7 +295,7 @@ bool DatasetParser::parseData() {
                 break;
             case INTEGER:
                 if (!(file >> value.integerValue)) {
-                    return false;
+                    throw runtime_error("Failed to read expected integer value from file");
                 }
 
                 if (value.integerValue < dataset.attribs[i].minValue) {
@@ -343,20 +323,20 @@ bool DatasetParser::parseData() {
                     }
                 }
                 if (!found) {
-                    return false;
+                    throw runtime_error("Unknown nominal value: " + NomValue + " for attribute: " + dataset.attribs[i].name);
                 }
                 
                 value.nominalValue = NomValue;
                 break;
             }
             default:
-                return false;
+                throw runtime_error("Unknown attribute type");
         }
 
         if (i < dataset.attribs.size() - 1) {
             c = file.peek();
             if (c != ',') {
-                return false;
+                throw runtime_error("Expected ',' between values in data row");
             }
             file.get(c); // ','
         }
@@ -366,27 +346,6 @@ bool DatasetParser::parseData() {
 
     dataset.data.push_back(dataRow);
     skipToNewline();
-    return true;
-}
-
-/**
- * @brief Initializes parsing by opening the dataset file
- * 
- * @param filePath Path to the dataset file
- * 
- * @return `true` If file was opened successfully
- * @return `false` If file could not be opened
- */
-bool DatasetParser::initParse(string filePath) {
-    dataset = Dataset{};
-    state = RELATION;
-    
-    try {
-        file = openFile(filePath);
-        return true;
-    } catch (const exception& e) {
-        return false;
-    }
 }
 
 /**
@@ -394,10 +353,9 @@ bool DatasetParser::initParse(string filePath) {
  * 
  * Main logic for dataset parsing
  * 
- * @return `true` If parsing was successful
- * @return `false` If parsing failed
+ * @throws `runtime_error` If expected syntax is not met at any point during parsing (missing keywords, missing values, incorrect value format, etc.)
  */
-bool DatasetParser::parseFile() {
+void DatasetParser::parseFile() {
     long lineNum = 1;
 
     char c;
@@ -412,34 +370,26 @@ bool DatasetParser::parseFile() {
             case RELATION:
                 if (c == '@') {
                     file.get(c); // '@'
-                    if (!parseRelation()) {
-                        cerr << "ERROR: Could not parse dataset, failed to parse @RELATION at line " << lineNum << endl;
-                        return false;
-                    }
+                    parseRelation();
                 } else if (c == '%') {
                     skipLineComment();
                 } else if (c == '\n' || c == '\r') {
                     skipToNewline();
                 } else {
-                    cerr << "ERROR: Could not parse dataset, incorrect syntax, parsed '" << c << "' expected '@RELATION' at line " << lineNum << endl;
-                    return false;
+                    throw runtime_error("Incorrect syntax, expected '@RELATION' at line " + to_string(lineNum));
                 }
 
                 break;
             case ATTRIBUTE:
                 if (c == '@') {
                     file.get(c); // '@'
-                    if (!parseAttribute()) {
-                        cerr << "ERROR: Could not parse dataset, failed to parse @ATTRIBUTE or @DATA at line " << lineNum << endl;
-                        return false;
-                    }
+                    parseAttribute();
                 } else if (c == '%') {
                     skipLineComment();
                 } else if (c == '\n' || c == '\r') {
                     skipToNewline();
                 } else {
-                    cerr << "ERROR: Could not parse dataset, incorrect syntax, parsed '" << c << "' expected '@ATTRIBUTE' or '@DATA' at line " << lineNum << endl;
-                    return false;
+                    throw runtime_error("Incorrect syntax, expected '@ATTRIBUTE' or '@DATA' at line " + to_string(lineNum));
                 }
                 
                 break;
@@ -450,10 +400,7 @@ bool DatasetParser::parseFile() {
                 } else if (c == '\n' || c == '\r') {
                     skipToNewline();
                 } else {
-                    if (!parseData()) {
-                        cerr << "ERROR: Could not parse dataset, failed to parse data row at line " << lineNum << endl;
-                        return false;
-                    }
+                    parseData();
                 }
 
                 break;
@@ -463,8 +410,6 @@ bool DatasetParser::parseFile() {
         skipWhitespace();
         c = file.peek();
     }
-
-    return true;
 }
 
 /**
@@ -472,20 +417,16 @@ bool DatasetParser::parseFile() {
  * 
  * @param filePath Path to the dataset file
  * 
- * @return `true` If parsing was successful
- * @return `false` If parsing failed
+ * @throws `runtime_error` If file cannot be opened or if expected syntax is not met at any point during parsing (missing keywords, missing values, incorrect value format, etc.)
  */
-bool DatasetParser::parseDataset(string filePath) {
-    if (!initParse(filePath)) {
-        return false;
-    }
+void DatasetParser::parseDataset(string filePath) {
+    dataset = Dataset{};
+    state = RELATION;
+    file = openFile(filePath);
 
-    if (!parseFile()) {
-        return false;
-    }
+    parseFile();
 
     closeFile(file);
-    return true;
 }
 
 /**

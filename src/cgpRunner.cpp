@@ -34,52 +34,60 @@ RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
         .runTime = 0.0
     };
 
-    // Parse dataset
-    auto parseStartTime = chrono::steady_clock::now();
-    DatasetParser datasetParser{};
-    if (!datasetParser.parseDataset(settings.getDatasetFilePath())) {
+    try {
+        // Parse dataset
+        DatasetParser datasetParser{};
+        auto parseStartTime = chrono::steady_clock::now();
+        datasetParser.parseDataset(settings.getDatasetFilePath());
+        double parseTime = TIME_ELAPSED(parseStartTime);
+
+        Dataset& dataset = datasetParser.getDataset();
+        
+        LOG("Dataset parsed in " << parseTime << " s");
+        LOG("Dataset '" << dataset.name << "' successfully parsed.");
+        LOG("Number of attributes: " << dataset.attribs.size());
+        LOG("Number of data instances: " << dataset.data.size());
+        
+        // Convert dataset to CGP representation
+        auto conversionStartTime = chrono::steady_clock::now();
+        DataConverterConfig dcConfig = settings.getDataConverterConfig();
+        DataConverter dataConverter{dcConfig};
+        if (!dataConverter.convertData(dataset)) {
+            result.retVal = 1;
+            return result;
+        }
+        
+        CGPData& convertedData = dataConverter.getConvertedData();
+        
+        LOG("Data conversion completed in " << TIME_ELAPSED(conversionStartTime) << " s");
+        LOG("Training data vectors: " << convertedData.trainingDataCnt);
+        LOG("Test data vectors: " << convertedData.testDataCnt);
+        
+        // Initialize and run CGP
+        CGPConfig cgpConfig = settings.getCGPConfig();
+        CGP cgp{cgpConfig, convertedData};
+        
+        auto runStartTime = chrono::steady_clock::now();
+        cgp.run();
+        // cgp.assessAccuracy();
+        double CGPRunTime = TIME_ELAPSED(runStartTime);
+        result.runTime = CGPRunTime;
+        LOG("CGP run completed in " << CGPRunTime << " s");
+        LOG("Average time per generation: " << CGPRunTime / cgpConfig.generationCnt << " s");
+        
+        // cgp.getResult("log.txt", dataset, dcConfig, dataConverter.getAttributeThresholds(), cgpConfig, TIME_ELAPSED(runStartTime));
+        cgp.generateChFile(settings.getRunSettings(), CGPRunTime);
+        
+        return result;
+    } catch (const exception& e) {
+        cerr << "ERROR: " << e.what() << endl;
+        result.retVal = 1;
+        return result;
+    } catch (...) {
+        cerr << "ERROR: Run " << runID << " failed with unknown exception" << endl;
         result.retVal = 1;
         return result;
     }
-
-    Dataset& dataset = datasetParser.getDataset();
-
-    LOG("Dataset parsed in " << TIME_ELAPSED(parseStartTime) << " s");
-    LOG("Dataset '" << dataset.name << "' successfully parsed.");
-    LOG("Number of attributes: " << dataset.attribs.size());
-    LOG("Number of data instances: " << dataset.data.size());
-
-    // Convert dataset to CGP representation
-    auto conversionStartTime = chrono::steady_clock::now();
-    DataConverterConfig dcConfig = settings.getDataConverterConfig();
-    DataConverter dataConverter{dcConfig};
-    if (!dataConverter.convertData(dataset)) {
-        result.retVal = 1;
-        return result;
-    }
-
-    CGPData& convertedData = dataConverter.getConvertedData();
-
-    LOG("Data conversion completed in " << TIME_ELAPSED(conversionStartTime) << " s");
-    LOG("Training data vectors: " << convertedData.trainingDataCnt);
-    LOG("Test data vectors: " << convertedData.testDataCnt);
-
-    // Initialize and run CGP
-    CGPConfig cgpConfig = settings.getCGPConfig();
-    CGP cgp{cgpConfig, convertedData};
-    
-    auto runStartTime = chrono::steady_clock::now();
-    cgp.run();
-    // cgp.assessAccuracy();
-    double CGPRunTime = TIME_ELAPSED(runStartTime);
-    result.runTime = CGPRunTime;
-    LOG("CGP run completed in " << CGPRunTime << " s");
-    LOG("Average time per generation: " << CGPRunTime / cgpConfig.generationCnt << " s");
-
-    // cgp.getResult("log.txt", dataset, dcConfig, dataConverter.getAttributeThresholds(), cgpConfig, TIME_ELAPSED(runStartTime));
-    cgp.generateChFile(settings.getRunSettings(), CGPRunTime);
-
-    return result;
 }
 
 int CGPRunner::singleRun() {

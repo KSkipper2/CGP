@@ -66,6 +66,11 @@ enum ParseState {
 };
 
 
+/**
+ * @brief Class for parsing dataset files in ARFF format into Dataset structure
+ * 
+ * Parser supports only NUMERIC, REAL, INTEGER and NOMINAL attributes are supported. STRING attributes are not allowed, because they can't be represented in this application.
+ */
 class DatasetParser {
     private:
         Dataset dataset;
@@ -76,22 +81,21 @@ class DatasetParser {
         void skipWhitespace();
         void skipToNewline();
         void skipLineComment();
-        bool parseString(string& str);
-        bool parseNominal(vector<string>& values);
+        void parseString(string& str);
+        void parseNominal(vector<string>& values);
         void toUpper(string& str);
 
-        bool parseRelation();
-        bool parseAttribute();
-        bool parseData();
+        void parseRelation();
+        void parseAttribute();
+        void parseData();
 
-        bool initParse(string filePath);
-        bool parseFile();
+        void parseFile();
     
     public:
         DatasetParser();
         ~DatasetParser() = default;
 
-        bool parseDataset(string filePath);
+        void parseDataset(string filePath);
         Dataset& getDataset();
 };
 

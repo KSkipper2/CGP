@@ -20,7 +20,7 @@ using namespace std;
 
 
 /**
- * @brief Opens a file
+ * @brief Opens a file for reading
  * 
  * @param filePath Path to the file
  * 
@@ -31,8 +31,7 @@ using namespace std;
 ifstream openFile(const string& filePath) {
     ifstream file(filePath);
     if (!file) {
-        cerr << "ERROR: Unable to open file: " << filePath << endl;
-        throw runtime_error("Unable to open file");
+        throw runtime_error("Unable to open file: " + filePath);
     }
 
     return file;
