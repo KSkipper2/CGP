@@ -31,7 +31,8 @@ using namespace std;
  */
 enum ThresholdMode {
     QUANTIZATION,
-    QUANTILES
+    QUANTILES,
+    K_MEANS
 };
 
 /**

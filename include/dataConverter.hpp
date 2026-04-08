@@ -20,17 +20,24 @@
 using namespace std;
 
 
-using threshold = vector<double>;
-using AttributeThresholds = vector<threshold>;
+struct threshold_s {
+    string attributName;
+    uint32_t bitsNeeded; // for cases, where threshold values cnt is reduced due to repetitive values
+    vector<double> values;
+};
 
-// vector of all n-th bits of all data instances for given argument (input/output)
-using BitSlice = vector<uint64_t>;
+using AttributeThresholds = vector<threshold_s>;
+
+struct bitSlice_s {
+    string sliceName;           // e.g. "arg_x_bit_0", "arg_y_bits_2_3", ...
+    vector<uint64_t> values;    // BitSlice = vector of all n-th bits of all data instances for given argument (input/output)
+};    
 
 /**
  * @brief Data structure for storing converted dataset data
  * 
  * Data are distributed into training and test data, each of them
- * is stored as vector of `BitSlice`, where each `BitSlice` represents
+ * is stored as vector of uint64_t (`BitSlice`), where each `BitSlice` represents
  * `CGP_BITWIDTH` bit of all data instances for given input/output.
  * For this reason there need to be Cnt variables for cutting out
  * irrelevant bits in the last data vector (when number of data instances
@@ -67,10 +74,10 @@ struct CGPData {
     uint32_t n_i; // number of input bits
     uint32_t n_o; // number of output bits
 
-    vector<BitSlice> trainingData;
+    vector<bitSlice_s> trainingData;
     uint64_t trainingDataCnt;
     
-    vector<BitSlice> testData;
+    vector<bitSlice_s> testData;
     uint64_t testDataCnt;
 };
 
@@ -98,28 +105,36 @@ class DataConverter {
         // converted data
         CGPData convertedData;
 
-        uint32_t maxValueCnt(EncodingMode mode, uint32_t maxBits);
-        uint32_t integerValueCnt(uint32_t attributeIndex, EncodingMode mode);
+        
+        uint32_t getMaxValueCnt(uint32_t attributeIndex, EncodingMode mode);
+        // TODO rework as one(/two) function/s
+        uint32_t numericCnt(uint32_t attributeIndex, uint32_t maxValueCnt);
+        uint32_t realCnt(uint32_t attributeIndex, uint32_t maxValueCnt);
+        uint32_t integerCnt(uint32_t attributeIndex, uint32_t maxValueCnt);
+        uint32_t nominalCnt(uint32_t attributeIndex, uint32_t maxValueCnt);
+        
+        uint32_t getMaxAttributeValueCnt(uint32_t attributeIndex, EncodingMode mode);
         void sortByAttribute(uint32_t attributeIndex);
         
-        bool getValueCnt(uint32_t attributeIndex, EncodingMode mode, uint32_t& valueCnt, uint32_t& bitsNeeded);
-        bool getAttributeThreshold(uint32_t attributeIndex, ThresholdMode thresholdMode, uint32_t thresholdCnt,  threshold& resultThreshold);
+        uint32_t getMaxThreshCnt(uint32_t attributeIndex, EncodingMode mode);
+        threshold_s getThreshByQuantization(uint32_t attributeIndex, uint32_t maxThesholds);
+        threshold_s getThreshByQuantiles(uint32_t attributeIndex, uint32_t maxThesholds);
+        threshold_s getThreshByKMeans(uint32_t attributeIndex, uint32_t maxThesholds);
+        void alignToCGPBitwidth(uint32_t attributeIndex, EncodingMode mode, threshold_s& threshold);
         
-        uint32_t convertAttribute(uint32_t attributeIndex, EncodingMode encodingMode, ThresholdMode thresholdMode, threshold& resultThreshold);
-        bool convertInputs();
-        bool convertOutputs();
+        threshold_s getAttributeThreshold(uint32_t attributeIndex, EncodingMode encodingMode, ThresholdMode thresholdMode);
         
-        bool splitData();
-        bool getThresholds();
-        void convertDataset(const vector<DataRow>& srcDataset, vector<BitSlice>& dstConvertedData);
+        void getThresholds();
+        void splitData(uint32_t seed);
+        void prepareConvertedData(const vector<DataRow>& srcDataset, vector<bitSlice_s>& dstConvertedData);
         
-        bool initConversion();
-        void convert();
+        void initConversion(uint32_t seed);
+        void convertDataset(const vector<DataRow>& srcDataset, vector<bitSlice_s>& dstConvertedData);
     public:
         DataConverter(DataConverterConfig config);
         ~DataConverter() = default;
 
-        bool convertData(Dataset srcDataset);
+        void convertData(Dataset srcDataset, uint32_t seed);
         CGPData& getConvertedData();
         AttributeThresholds& getAttributeThresholds();
 };

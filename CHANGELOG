@@ -115,3 +115,19 @@ All notable changes to this project
 
 ### Changed
  - `ArgParser` now uses `RunSettings` class to store program arguments
+
+
+## [0.9.0] - 2026-03-08
+### Added
+ - thresholding mode 1D k-means
+
+### Changed
+ - completely reworked `DataConverter`:
+    - changed `threshold` and `bitSlice` to `threshold_s` and `bitSlice_s` structs respectively
+    - `DataConverter` methods rewritten with exceptions
+    - seed for data splitting can be now set as a parameter
+
+### Fixed
+ - duplicite thresholds are now correctly discarded
+ - converted data values are now padded with zeros so as to correspond to cgpBitwidth (bits needed for encoding now must be multiples of cgpBitwidth)
+   
