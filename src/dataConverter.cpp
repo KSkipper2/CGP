@@ -659,7 +659,8 @@ void DataConverter::prepareConvertedData(const vector<DataRow>& srcDataset, vect
             }
             
             bitSlice_s dataRow{
-                .sliceName = sliceName
+                .sliceName = sliceName,
+                .values = {}
             };
             for (size_t j = 0; j < columnCnt; j++) {
                 dataRow.values.push_back(0);
