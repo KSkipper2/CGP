@@ -28,6 +28,8 @@ using namespace std;
  *  - `QUANTIZATION`: value range is divided into equal sized intervals    
  * 
  *  - `QUANTILES`: thresholds are selected so that each interval contains approximately same number of values
+ * 
+ *  - `K_MEANS`: thresholds are selected based on 1D K-means clustering (using dynamic programing and elbow method to select optimal k)
  */
 enum ThresholdMode {
     QUANTIZATION,

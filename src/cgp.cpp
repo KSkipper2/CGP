@@ -697,9 +697,9 @@ void CGP::getResult(string saveToFilePath, const Dataset& dataset, const DataCon
     *outStream << "    Test data instances: " << data.testDataCnt << "\n";
     *outStream << "  Data conversion:" << "\n";
     string ic = (dcConfig.inputEncodMode == BINARY) ? "BINARY" : (dcConfig.inputEncodMode == GRAY_CODE) ? "GRAY_CODE" : "ONE_HOT";
-    string it = (dcConfig.inputThresMode == QUANTIZATION) ? "QUANTIZATION" : "QUANTILES";
+    string it = (dcConfig.inputThresMode == QUANTIZATION) ? "QUANTIZATION" : (dcConfig.inputThresMode == QUANTILES) ? "QUANTILES" : "K-MEANS";
     string oc = (dcConfig.outputEncodMode == BINARY) ? "BINARY" : (dcConfig.outputEncodMode == GRAY_CODE) ? "GRAY_CODE" : "ONE_HOT";
-    string ot = (dcConfig.outputThresMode == QUANTIZATION) ? "QUANTIZATION" : "QUANTILES";
+    string ot = (dcConfig.outputThresMode == QUANTIZATION) ? "QUANTIZATION" : (dcConfig.outputThresMode == QUANTILES) ? "QUANTILES" : "K-MEANS";
     *outStream << "    Input encoding mode: " << ic << "\n";
     *outStream << "    Input threshold mode: " << it << "\n";
     *outStream << "    Output encoding mode: " << oc << "\n";

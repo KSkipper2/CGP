@@ -41,11 +41,11 @@ using namespace std;
  * 
  * - `--input-coding <value>`    or `-ic <value>`: sets input encoding mode, value should be 'binary', 'gray' or 'onehot', default is 'gray'
  * 
- * - `--input-thres <value>`     or `-it <value>`: sets input threshold mode, value should be 'quantization' or 'quantiles', default is 'quantiles'
+ * - `--input-thres <value>`     or `-it <value>`: sets input threshold mode, value should be 'quantization', 'quantiles' or 'kmeans', default is 'quantiles'
  * 
  * - `--output-coding <value>`   or `-oc <value>`: sets output encoding mode, value should be 'binary', 'gray' or 'onehot', default is 'onehot'
  * 
- * - `--output-thres <value>`    or `-ot <value>`: sets output threshold mode, value should be 'quantization' or 'quantiles', default is 'quantiles'
+ * - `--output-thres <value>`    or `-ot <value>`: sets output threshold mode, value should be 'quantization', 'quantiles' or 'kmeans', default is 'quantiles'
  * 
  * - `--population <value>`      or `-p <value>`:  sets CGP population count, value should be positive integer, default is 5
  * 
@@ -249,8 +249,10 @@ void ArgParser::parse(int argc, char** argv) {
                 settings.setInputThresMode(QUANTIZATION);
             } else if (itMode == "quantiles") {
                 settings.setInputThresMode(QUANTILES);
+            } else if (itMode == "kmeans") {
+                settings.setInputThresMode(K_MEANS);
             } else {
-                throw invalid_argument("Invalid value for argument -it/--input-thres, expected 'quantization' or 'quantiles'");
+                throw invalid_argument("Invalid value for argument -it/--input-thres, expected 'quantization', 'quantiles' or 'kmeans'");
             }
         } else if ((string)argv[i] == "-oc" || (string)argv[i] == "--output-coding") {
             if (outputEncodMode_f) {
@@ -291,8 +293,10 @@ void ArgParser::parse(int argc, char** argv) {
                 settings.setOutputThresMode(QUANTIZATION);
             } else if (otMode == "quantiles") {
                 settings.setOutputThresMode(QUANTILES);
+            } else if (otMode == "kmeans") {
+                settings.setOutputThresMode(K_MEANS);
             } else {
-                throw invalid_argument("Invalid value for argument -ot/--output-thres, expected 'quantization' or 'quantiles'");
+                throw invalid_argument("Invalid value for argument -ot/--output-thres, expected 'quantization', 'quantiles', or 'kmeans'");
             }
         } else if ((string)argv[i] == "-p" || (string)argv[i] == "--population") {
             if (populationCnt_f) {
