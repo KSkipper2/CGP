@@ -221,7 +221,9 @@ uint32_t DataConverter::getMaxThreshCnt(uint32_t attributeIndex, EncodingMode mo
 threshold_s DataConverter::getThreshByQuantization(uint32_t attributeIndex, uint32_t maxThesholds) {
     Attribute attrib = dataset.attribs[attributeIndex];
     threshold_s resultThreshold{
-        .attributName = attrib.name
+        .attributName = attrib.name,
+        .bitsNeeded = 0,
+        .values = {}
     };
 
     double step = (attrib.maxValue - attrib.minValue) / (maxThesholds + 1);
@@ -247,7 +249,9 @@ threshold_s DataConverter::getThreshByQuantization(uint32_t attributeIndex, uint
 threshold_s DataConverter::getThreshByQuantiles(uint32_t attributeIndex, uint32_t maxThesholds) {
     Attribute attrib = dataset.attribs[attributeIndex];
     threshold_s resultThreshold{
-        .attributName = attrib.name
+        .attributName = attrib.name,
+        .bitsNeeded = 0,
+        .values = {}
     };
 
     // sort dataset by attribute values to get correct quantiles
@@ -343,7 +347,9 @@ double getClusteringCost(const vector<double>& prefixSums, const vector<double>&
 threshold_s DataConverter::getThreshByKMeans(uint32_t attributeIndex, uint32_t maxThesholds) {
     Attribute attrib = dataset.attribs[attributeIndex];
     threshold_s resultThreshold{
-        .attributName = attrib.name
+        .attributName = attrib.name,
+        .bitsNeeded = 0,
+        .values = {}
     };
     
     // sort data
@@ -561,10 +567,13 @@ threshold_s DataConverter::getAttributeThreshold(uint32_t attributeIndex, Encodi
     switch (thresholdMode) {
         case QUANTIZATION:
             resultThreshold = getThreshByQuantization(attributeIndex, maxThresholds);
+            break;
         case QUANTILES:
             resultThreshold = getThreshByQuantiles(attributeIndex, maxThresholds);
+            break;
         case K_MEANS:
             resultThreshold = getThreshByKMeans(attributeIndex, maxThresholds);
+            break;
         default:
             throw invalid_argument("Unsupported threshold mode for threshold generation (only QUANTIZATION, QUANTILES and K_MEANS are supported)");
     }
