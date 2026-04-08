@@ -46,7 +46,7 @@ using genotype_t = vector<uint32_t>;
 
 class CGP {
     public:
-        using fitnessCb_t = uint32_t (CGP::*)(vector<BitSlice>, vector<BitSlice>, uint64_t);
+        using fitnessCb_t = uint32_t (CGP::*)(vector<bitSlice_s>, vector<bitSlice_s>, uint64_t);
     
     private:
         // configuration
@@ -83,9 +83,9 @@ class CGP {
 
         void mutateGenotype(genotype_t& g, uint32_t geneToMutate);
         void findActiveNodes(const genotype_t& g, set<uint32_t>& activeNodes, uint32_t nodeIndex) const;
-        uint32_t fitnessWrongBits(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
-        uint32_t fitnessWrongVectors(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
-        uint32_t fitnessPercentageOfWV(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt);
+        uint32_t fitnessWrongBits(vector<bitSlice_s> outputValues, vector<bitSlice_s> expectedValues, uint64_t evaluationDataCnt);
+        uint32_t fitnessWrongVectors(vector<bitSlice_s> outputValues, vector<bitSlice_s> expectedValues, uint64_t evaluationDataCnt);
+        uint32_t fitnessPercentageOfWV(vector<bitSlice_s> outputValues, vector<bitSlice_s> expectedValues, uint64_t evaluationDataCnt);
         
         genotype_t mutateAnything();
         genotype_t mutateAnyNoDuplicate();
@@ -93,7 +93,7 @@ class CGP {
         genotype_t mutateOnlyActiveStatic();
         genotype_t mutateOnlyActiveUpdating();
         set<uint32_t> getActiveNodes(const genotype_t& g) const;
-        uint32_t evaluateFitness(const genotype_t& g, const vector<BitSlice>& evaluationData, uint64_t evaluationDataCnt, fitnessCb_t fitnessFunc);
+        uint32_t evaluateFitness(const genotype_t& g, const vector<bitSlice_s>& evaluationData, uint64_t evaluationDataCnt, fitnessCb_t fitnessFunc);
 
         void generateInitialPopulation();
         void generateOffspring();

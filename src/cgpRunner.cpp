@@ -37,6 +37,7 @@ RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
     try {
         // Parse dataset
         DatasetParser datasetParser{};
+        
         auto parseStartTime = chrono::steady_clock::now();
         datasetParser.parseDataset(settings.getDatasetFilePath());
         double parseTime = TIME_ELAPSED(parseStartTime);
@@ -51,11 +52,9 @@ RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
         // Convert dataset to CGP representation
         DataConverterConfig dcConfig = settings.getDataConverterConfig();
         DataConverter dataConverter{dcConfig};
+
         auto conversionStartTime = chrono::steady_clock::now();
-        if (!dataConverter.convertData(dataset)) {
-            result.retVal = 1;
-            return result;
-        }
+        dataConverter.convertData(dataset, result.seed);
         double conversionTime = TIME_ELAPSED(conversionStartTime);
         
         CGPData& convertedData = dataConverter.getConvertedData();

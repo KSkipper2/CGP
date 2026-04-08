@@ -207,14 +207,14 @@ void CGP::findActiveNodes(const genotype_t& g, set<uint32_t>& activeNodes, uint3
  * 
  * @return Fitness value, number of wrong bits (0 = best fitness)
  */
-uint32_t CGP::fitnessWrongBits(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt) {
+uint32_t CGP::fitnessWrongBits(vector<bitSlice_s> outputValues, vector<bitSlice_s> expectedValues, uint64_t evaluationDataCnt) {
     uint32_t fitness = 0;
     uint32_t evaluationCnt = (evaluationDataCnt + 63) / 64;
 
     for (uint32_t o = 0; o < data.n_o; o++) {
         for (uint32_t i = 0; i < evaluationCnt; i++) {
-            uint64_t outputValue = outputValues[o][i];
-            uint64_t expectedValue = expectedValues[o][i];
+            uint64_t outputValue = outputValues[o].values[i];
+            uint64_t expectedValue = expectedValues[o].values[i];
 
             // cut out irrelevant bits (last data vector case)
             if (i == evaluationCnt - 1) {
@@ -248,7 +248,7 @@ uint32_t CGP::fitnessWrongBits(vector<BitSlice> outputValues, vector<BitSlice> e
  * 
  * @return Fitness value, number of incorrectly classified data instances (0 = best fitness)
  */
-uint32_t CGP::fitnessWrongVectors(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt) {
+uint32_t CGP::fitnessWrongVectors(vector<bitSlice_s> outputValues, vector<bitSlice_s> expectedValues, uint64_t evaluationDataCnt) {
     uint32_t fitness = 0;
     uint32_t evaluationCnt = (evaluationDataCnt + 63) / 64;
 
@@ -256,8 +256,8 @@ uint32_t CGP::fitnessWrongVectors(vector<BitSlice> outputValues, vector<BitSlice
         uint64_t incorrectOutputVectors = 0;
 
         for (uint32_t o = 0; o < data.n_o; o++) {
-            uint64_t outputValue = outputValues[o][i];
-            uint64_t expectedValue = expectedValues[o][i];
+            uint64_t outputValue = outputValues[o].values[i];
+            uint64_t expectedValue = expectedValues[o].values[i];
 
             // cut out irrelevant bits (last data vector case)
             if (i == evaluationCnt - 1) {
@@ -295,7 +295,7 @@ uint32_t CGP::fitnessWrongVectors(vector<BitSlice> outputValues, vector<BitSlice
  * 
  * @return Fitness value, percentage of incorrectly classified data instances (0 = best fitness)
  */
-uint32_t CGP::fitnessPercentageOfWV(vector<BitSlice> outputValues, vector<BitSlice> expectedValues, uint64_t evaluationDataCnt) {
+uint32_t CGP::fitnessPercentageOfWV(vector<bitSlice_s> outputValues, vector<bitSlice_s> expectedValues, uint64_t evaluationDataCnt) {
     uint32_t fitness = 0;
     uint32_t incorrectVectors = fitnessWrongVectors(outputValues, expectedValues, evaluationDataCnt);
 
@@ -512,18 +512,18 @@ set<uint32_t> CGP::getActiveNodes(const genotype_t& g) const {
  * 
  * @return Fitness value calculated by provided fitness function
  */
-uint32_t CGP::evaluateFitness(const genotype_t& g, const vector<BitSlice>& evaluationData, uint64_t evaluationDataCnt, fitnessCb_t fitnessFunc) {
+uint32_t CGP::evaluateFitness(const genotype_t& g, const vector<bitSlice_s>& evaluationData, uint64_t evaluationDataCnt, fitnessCb_t fitnessFunc) {
     map<uint32_t, uint64_t> activeNodeValues; // node index -> value
     set<uint32_t> activeNodes = getActiveNodes(g);  
 
     uint32_t evaluationCnt = (evaluationDataCnt + 63) / 64;
-    vector<BitSlice> outputValues(data.n_o, BitSlice(evaluationCnt));
-    vector<BitSlice> expectedValues(data.n_o, BitSlice(evaluationCnt));
+    vector<bitSlice_s> outputValues(data.n_o, bitSlice_s{.sliceName = "outputValues", .values = vector<uint64_t>(evaluationCnt, 0)});
+    vector<bitSlice_s> expectedValues(data.n_o, bitSlice_s{.sliceName = "expectedValues", .values = vector<uint64_t>(evaluationCnt, 0)});
 
     for (uint32_t i = 0; i < evaluationCnt; i++) {
         // fill input values
         for (uint32_t input = 0; input < data.n_i; input++) {
-            activeNodeValues[input] = evaluationData[input][i];
+            activeNodeValues[input] = evaluationData[input].values[i];
         }
 
         // evaluate active nodes in order
@@ -543,7 +543,7 @@ uint32_t CGP::evaluateFitness(const genotype_t& g, const vector<BitSlice>& evalu
             uint32_t outputConnection = g[outputGeneIndex];
 
             uint64_t outputValue = activeNodeValues[outputConnection];
-            uint64_t expectedValue = evaluationData[data.n_i + o][i];
+            uint64_t expectedValue = evaluationData[data.n_i + o].values[i];
 
             // cut out irrelevant bits (last data vector case)
             if (i == evaluationCnt - 1) {
@@ -554,8 +554,8 @@ uint32_t CGP::evaluateFitness(const genotype_t& g, const vector<BitSlice>& evalu
                 expectedValue = (expectedValue << shift) >> shift;
             }
 
-            outputValues[o][i] = outputValue;
-            expectedValues[o][i] = expectedValue;
+            outputValues[o].values[i] = outputValue;
+            expectedValues[o].values[i] = expectedValue;
         }
     }
 
@@ -706,12 +706,12 @@ void CGP::getResult(string saveToFilePath, const Dataset& dataset, const DataCon
     *outStream << "    Output threshold mode: " << ot << "\n";
     *outStream << "    Thresholds:" << "\n";
     for (size_t i = 0; i < attributeThresholds.size() - 1; i++) {
-        threshold& thres = attributeThresholds[i];
+        threshold_s& thres = attributeThresholds[i];
         *outStream << "      Input attribute " << (i + 1) << ": ";
-        if (!thres.empty()) {
-            for (size_t t = 0; t < thres.size(); t++) {
-                *outStream << thres[t];
-                if (t < thres.size() - 1) {
+        if (!thres.values.empty()) {
+            for (size_t t = 0; t < thres.values.size(); t++) {
+                *outStream << thres.values[t];
+                if (t < thres.values.size() - 1) {
                     *outStream << ", ";
                 }
             }
@@ -727,11 +727,11 @@ void CGP::getResult(string saveToFilePath, const Dataset& dataset, const DataCon
         }
     }
     *outStream << "      Output attribute: ";
-    threshold& thres = attributeThresholds.back();
-    if (!thres.empty()) {
-        for (size_t t = 0; t < thres.size(); t++) {
-            *outStream << thres[t];
-            if (t < thres.size() - 1) {
+    threshold_s& thres = attributeThresholds.back();
+    if (!thres.values.empty()) {
+        for (size_t t = 0; t < thres.values.size(); t++) {
+            *outStream << thres.values[t];
+            if (t < thres.values.size() - 1) {
                 *outStream << ", ";
             }
         }
