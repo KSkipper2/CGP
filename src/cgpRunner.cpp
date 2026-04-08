@@ -49,17 +49,18 @@ RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
         LOG("Number of data instances: " << dataset.data.size());
         
         // Convert dataset to CGP representation
-        auto conversionStartTime = chrono::steady_clock::now();
         DataConverterConfig dcConfig = settings.getDataConverterConfig();
         DataConverter dataConverter{dcConfig};
+        auto conversionStartTime = chrono::steady_clock::now();
         if (!dataConverter.convertData(dataset)) {
             result.retVal = 1;
             return result;
         }
+        double conversionTime = TIME_ELAPSED(conversionStartTime);
         
         CGPData& convertedData = dataConverter.getConvertedData();
         
-        LOG("Data conversion completed in " << TIME_ELAPSED(conversionStartTime) << " s");
+        LOG("Data conversion completed in " << conversionTime << " s");
         LOG("Training data vectors: " << convertedData.trainingDataCnt);
         LOG("Test data vectors: " << convertedData.testDataCnt);
         
