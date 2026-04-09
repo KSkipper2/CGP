@@ -344,7 +344,7 @@ double getClusteringCost(const vector<double>& prefixSums, const vector<double>&
  * 
  * @return `threshold_s` struct containing generated threshold values, returned struct is expected to have `values` vector of size between 0 and `maxThresholds` (inclusive)
  */
-threshold_s DataConverter::getThreshByKMeans(uint32_t attributeIndex, uint32_t maxThesholds) {
+threshold_s DataConverter::getThreshByKMeans(uint32_t attributeIndex, uint32_t maxThresholds) {
     Attribute attrib = dataset.attribs[attributeIndex];
     threshold_s resultThreshold{
         .attributName = attrib.name,
@@ -356,7 +356,7 @@ threshold_s DataConverter::getThreshByKMeans(uint32_t attributeIndex, uint32_t m
     sortByAttribute(attributeIndex);
 
     // run k-means for k=1 through k=maxThresholds+1
-    uint32_t k = maxThesholds + 1;
+    uint32_t k = maxThresholds + 1;
     uint32_t n = dataset.data.size();
 
     vector<vector<double>> D(k, vector<double>(n));
@@ -401,6 +401,19 @@ threshold_s DataConverter::getThreshByKMeans(uint32_t attributeIndex, uint32_t m
         }
 
         prevCost = cost;
+
+        if (m > 0) {
+            if (attrib.type == NUMERIC) {
+                prefixSums[m] = prefixSums[m - 1] + dataset.data[m][attributeIndex].numericValue;
+                prefixSumsSq[m] = prefixSumsSq[m - 1] + pow(dataset.data[m][attributeIndex].numericValue, 2);
+            } else if (attrib.type == REAL) {
+                prefixSums[m] = prefixSums[m - 1] + dataset.data[m][attributeIndex].realValue;
+                prefixSumsSq[m] = prefixSumsSq[m - 1] + pow(dataset.data[m][attributeIndex].realValue, 2);
+            } else {
+                prefixSums[m] = prefixSums[m - 1] + static_cast<double>(dataset.data[m][attributeIndex].integerValue);
+                prefixSumsSq[m] = prefixSumsSq[m - 1] + pow(static_cast<double>(dataset.data[m][attributeIndex].integerValue), 2);
+            }
+        }
     }
 
     // fill remaining rows
@@ -428,42 +441,11 @@ threshold_s DataConverter::getThreshByKMeans(uint32_t attributeIndex, uint32_t m
         }
     }
 
-    // find optimal k using elbow method
-    uint32_t bestK = k - 1; 
-
-    if (k > 2) {
-        double p1_x = 1.0;
-        double p1_y = D[0][n - 1]; // Cost for 1 cluster
-        
-        double p2_x = static_cast<double>(k);
-        double p2_y = D[k - 1][n - 1]; // Cost for max clusters
-        
-        double a = p1_y - p2_y;
-        double b = p2_x - p1_x;
-        double c = p1_x * p2_y - p2_x * p1_y;
-        
-        double maxDistance = -1.0;
-        
-        // Find the point that is furthest from the line
-        for (uint32_t i = 0; i < k; i++) {
-            double x0 = i + 1.0;
-            double y0 = D[i][n - 1];
-            
-            double distance = abs(a * x0 + b * y0 + c) / sqrt(a * a + b * b);
-            
-            if (distance > maxDistance) {
-                maxDistance = distance;
-                bestK = i;
-            }
-        }
-    }
-
-
-    // backtrack to find thresholds
+    // backtrack to find thresholds, use maximum allowed clusters
     vector<uint32_t> splitIndices;
-    int m_backtrack = n - 1;
+    uint32_t m_backtrack = n - 1;
 
-    for (int i = bestK; i > 0; i--) {
+    for (uint32_t i = maxThresholds; i > 0; i--) {
         uint32_t splitIndex = T[i][m_backtrack];
         splitIndices.push_back(splitIndex);
         m_backtrack = splitIndex - 1; 
@@ -488,10 +470,6 @@ threshold_s DataConverter::getThreshByKMeans(uint32_t attributeIndex, uint32_t m
         }
         
         resultThreshold.values.push_back((leftVal + rightVal) / 2.0);
-    }
-
-    if (resultThreshold.values.size() < maxThesholds / 2) {
-        cerr << "WARNING: Attribute " << attrib.name << " threshold count reduced drastically (" << resultThreshold.values.size() << "/" << maxThesholds << ") due to optimal cluster count" << endl;
     }
 
     return resultThreshold;
