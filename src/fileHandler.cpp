@@ -52,7 +52,7 @@ void closeFile(ifstream& file) {
 static time_t appStart = chrono::system_clock::to_time_t(chrono::system_clock::now());
 
 /**
- * @brief Generates a unique string in format ("_YYYYMMDDHHMMSS") based on current date and time
+ * @brief Generates a unique string in format ("_YYYY-MM-DD--HH-MM-SS") based on current date and time
  * 
  * Function for generating unique file names - one unique value is returned per application run,
  * but throughout the application run, generated string is the same.
@@ -61,7 +61,7 @@ static time_t appStart = chrono::system_clock::to_time_t(chrono::system_clock::n
  */
 string getUniqueStr() {
     stringstream str;
-    str << "_" << put_time(localtime(&appStart), "%Y%m%d%H%M%S");
+    str << "_" << put_time(localtime(&appStart), "%Y-%m-%d--%H-%M-%S");
 
     return str.str();
 }

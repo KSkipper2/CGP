@@ -873,8 +873,8 @@ map<string, uint32_t> CGP::getGateCnt() const {
  * 
  * NOTE: cgpviewer.exe is internal FIT VUT tool for visualizing cgp genotypes
  */
-void CGP::generateChFile(const RunSettings_s& runSettings, double runTime) const {
-    ofstream chFile("cgp" + getUniqueStr() + ".ch");
+void CGP::generateChFile(const RunSettings_s& runSettings, double runTime, uint32_t runID) const {
+    ofstream chFile("cgp" + getUniqueStr() + "_" + to_string(runID) + ".ch");
 
     chFile << "# Dataset: " << runSettings.datasetFilePath << "\n";
     chFile << "# General settings: " << "\n";

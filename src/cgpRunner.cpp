@@ -87,7 +87,7 @@ RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
         LOG("Average time per generation: " << CGPRunTime / cgpConfig.generationCnt << " s");
         
         // cgp.getResult("logNew.txt", dataset, dcConfig, dataConverter.getAttributeThresholds(), cgpConfig, CGPRunTime); // TODO eventually REMOVE
-        cgp.generateChFile(settings.getRunSettings(), CGPRunTime);
+        cgp.generateChFile(settings.getRunSettings(), CGPRunTime, runID);
     } catch (const exception& e) {
         cerr << "ERROR: " << e.what() << endl;
         result.retVal = 1;
