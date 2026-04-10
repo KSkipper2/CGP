@@ -917,10 +917,17 @@ void CGP::generateChFile(const RunSettings_s& runSettings, double runTime) const
     }
 
     // outputs
+    chFile << "(";
     for (uint32_t o = 0; o < data.n_o; o++) {
         uint32_t outputGeneIndex = columns * rows * (1 + FIXED_ARITY) + o;
         uint32_t outputConnection = genotypes[0][outputGeneIndex];
 
-        chFile << "(" << outputConnection << ")";
+        chFile << outputConnection;
+        if (o < data.n_o - 1) {
+            chFile << ",";
+        }
     }
+    chFile << ")";
+
+    chFile.close();
 }
