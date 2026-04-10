@@ -67,10 +67,10 @@ class CGP {
         vector<genotype_t> genotypes; // genotype[0] = parent, genotype[1..populationCnt] = offspring
         
         // statistics
-        uint32_t topFitness;
-        uint32_t activeNodes = 0;
         double accuracy = 0.0;
-        uint32_t incorrectVectors = 0;
+        uint32_t topFitness;
+        uint32_t activeNodeCnt = 0;
+        uint32_t incorrectTestVectorCnt = 0; // TODO
 
         mt19937 rng;
         uniform_int_distribution<uint32_t> dist_f;    // distribution for function genes
@@ -98,20 +98,24 @@ class CGP {
         void generateInitialPopulation();
         void generateOffspring();
         bool selectFittest();
+        void assessAccuracy();
 
     public:
         CGP(CGPConfig config, CGPData& cgpData, uint32_t seed = random_device{}());
         ~CGP();
 
         void run();
-        void assessAccuracy();
         
+        // NOTE: returned values of following methods are valid only after calling `run()`
         uint32_t getTopFitness() const { return topFitness; }
-        // uint32_t getActiveNodesCnt();
-        uint32_t getTransistorCnt(const genotype_t& g) const;
-        map<string, uint32_t> getGateCnt(const genotype_t& g) const;
+        double getAccuracy() const { return accuracy; }
+        uint32_t getActiveNodesCnt() const { return activeNodeCnt; }
+        uint32_t getTransistorCnt() const;
+        map<string, uint32_t> getGateCnt() const;
 
         void generateChFile(const RunSettings_s& runSettings, double runTime) const;
+
+        // eventually REMOVE
         void getResult(string saveToFilePath, const Dataset& dataset, const DataConverterConfig& dcConfig, AttributeThresholds& attributeThresholds, const CGPConfig& cgpConfig, double evolutionTime);
         void printGenotype(ostream* outStream);
 };

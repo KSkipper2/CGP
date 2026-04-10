@@ -605,14 +605,14 @@ bool CGP::selectFittest() {
 }
 
 void CGP::assessAccuracy() {
-    uint32_t incorrectTestVectors = evaluateFitness(genotypes[0], data.testData, data.testDataCnt, fitnessWrongVectors);
-    accuracy = 1.0 - static_cast<double>(incorrectTestVectors) / data.testDataCnt;
+    incorrectTestVectorCnt = evaluateFitness(genotypes[0], data.testData, data.testDataCnt, fitnessWrongVectors);
+    accuracy = 1.0 - static_cast<double>(incorrectTestVectorCnt) / data.testDataCnt;
 
-    uint32_t incorrectTrainingVectors = evaluateFitness(genotypes[0], data.trainingData, data.trainingDataCnt, fitnessWrongVectors);
-    incorrectVectors = incorrectTrainingVectors + incorrectTestVectors;
+    // uint32_t incorrectTrainingVectors = evaluateFitness(genotypes[0], data.trainingData, data.trainingDataCnt, fitnessWrongVectors);
+    // incorrectVectors = incorrectTrainingVectors + incorrectTestVectors;
 
-    cout << "Test accuracy: " << accuracy * 100.0 << "% (" << incorrectTestVectors << " incorrect vectors out of " << data.testDataCnt << ")" << endl;
-    cout << "Number of all incorrect vectors (training + test data): " << incorrectVectors << "/" << data.trainingDataCnt + data.testDataCnt << endl;
+    // cout << "Test accuracy: " << accuracy * 100.0 << "% (" << incorrectTestVectors << " incorrect vectors out of " << data.testDataCnt << ")" << endl;
+    // cout << "Number of all incorrect vectors (training + test data): " << incorrectVectors << "/" << data.trainingDataCnt + data.testDataCnt << endl;
 }
 
 void CGP::run() {
@@ -652,12 +652,15 @@ void CGP::run() {
         generation++;
     }
 
-    if (solutionFound) {
-        cout << "Solution found in generation " << generation << endl;
-    } else {
-        cout << "Maximum number of generations reached (" << generationCnt << "), solution not found" << endl;
-        cout << "Top fitness: " << topFitness << endl;
-    }
+    assessAccuracy();
+    activeNodeCnt = getActiveNodes(genotypes[0]).size();
+
+    // if (solutionFound) {
+    //     cout << "Solution found in generation " << generation << endl;
+    // } else {
+    //     cout << "Maximum number of generations reached (" << generationCnt << "), solution not found" << endl;
+    //     cout << "Top fitness: " << topFitness << endl;
+    // }
 }
 
 /**
@@ -754,6 +757,8 @@ void CGP::getResult(string saveToFilePath, const Dataset& dataset, const DataCon
     *outStream << "  Results:" << "\n";
     *outStream << "    Top fitness: " << topFitness << "\n";
     *outStream << "    Accuracy: " << accuracy << " %" << "\n";
+    uint32_t incorrectVectors = incorrectTestVectorCnt;
+    incorrectVectors += evaluateFitness(genotypes[0], data.trainingData, data.trainingDataCnt, fitnessWrongVectors);
     *outStream << "    Incorrectly classified vectors: " << incorrectVectors << "/" << data.trainingDataCnt + data.testDataCnt << "\n";
     *outStream << "\n";
     *outStream << "Genotype:" << "\n" << "\n";
@@ -818,15 +823,14 @@ void CGP::printGenotype(ostream* outStream) {
 }
 
 /**
- * @brief Calculates number of transistors in circuit represented by given genotype
+ * @brief Calculates number of transistors in evolved genotype
  * 
  * Transistor count for each gate are defined in `logicGate.hpp` and in class constructors
  * 
- * @param g Genotype to analyze
- * 
- * @return Total number of transistors in circuit represented by given genotype
+ * @return Total number of transistors in circuit represented by evolved genotype
  */
-uint32_t CGP::getTransistorCnt(const genotype_t& g) const {
+uint32_t CGP::getTransistorCnt() const {
+    const genotype_t& g = genotypes[0];
     uint32_t transistorCnt = 0;
     set<uint32_t> activeNodes = getActiveNodes(g);
 
@@ -841,14 +845,16 @@ uint32_t CGP::getTransistorCnt(const genotype_t& g) const {
 }
 
 /**
- * @brief Calculates count of each type of gate in circuit represented by given genotype
+ * @brief Calculates count of each type of gate in evolved genotype
  * 
- * @param g Genotype to analyze
- * 
- * @return Map from gate name to count of that gate in circuit represented by given genotype
+ * @return Map from gate name to count of that gate in circuit represented by evolved genotype
  */
-map<string, uint32_t> CGP::getGateCnt(const genotype_t& g) const {
+map<string, uint32_t> CGP::getGateCnt() const {
+    const genotype_t& g = genotypes[0];
     map<string, uint32_t> gateCnt;
+    for (LogicGate * gate : lut) {
+        gateCnt[gate->getName()] = 0;
+    }
     set<uint32_t> activeNodes = getActiveNodes(g);
 
     for (uint32_t nodeIndex : activeNodes) {
@@ -862,6 +868,11 @@ map<string, uint32_t> CGP::getGateCnt(const genotype_t& g) const {
     return gateCnt;
 }
 
+/**
+ * @brief Generates .ch file representing evolved circuit in format compatible with cgpviewer.exe
+ * 
+ * NOTE: cgpviewer.exe is internal FIT VUT tool for visualizing cgp genotypes
+ */
 void CGP::generateChFile(const RunSettings_s& runSettings, double runTime) const {
     ofstream chFile("cgp" + getUniqueStr() + ".ch");
 
