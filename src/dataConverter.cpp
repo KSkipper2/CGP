@@ -574,14 +574,14 @@ void DataConverter::getThresholds() {
         threshold_s inputThreshold = getAttributeThreshold(i, inputEncodMode, inputThresMode);
 
         attributeThresholds.push_back(inputThreshold);
-        convertedData.n_i += inputThreshold.bitsNeeded;
+        convertedData.n_i += inputThreshold.bitsNeeded / cgpBitwidth;
     }
 
     // output
     threshold_s outputThreshold = getAttributeThreshold(dataset.attribs.size() - 1, outputEncodMode, outputThresMode);
 
     attributeThresholds.push_back(outputThreshold);
-    convertedData.n_o = outputThreshold.bitsNeeded;
+    convertedData.n_o = outputThreshold.bitsNeeded / cgpBitwidth;
 }
 
 /**

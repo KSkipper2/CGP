@@ -70,9 +70,9 @@ CGP::CGP(CGPConfig config, CGPData& cgpData, uint32_t seed) :  data(cgpData), to
     funcCnt = lut.size();
 
     μ_g = static_cast<uint32_t>(config.mutationRate * (columns * rows * (1 + FIXED_ARITY) + data.n_o));
-    cout << "Mutation rate: " << config.mutationRate << ", genes to mutate per generation: " << μ_g << endl;
+    // cout << "Mutation rate: " << config.mutationRate << ", genes to mutate per generation: " << μ_g << endl;
     if (μ_g == 0) {
-        cerr << "WARNING: Mutation rate too low, no genes will be mutated per generation, setting μ_g to 1" << endl;
+        // cerr << "WARNING: Mutation rate too low, no genes will be mutated per generation, setting μ_g to 1" << endl;
         μ_g = 1;
     }
 
