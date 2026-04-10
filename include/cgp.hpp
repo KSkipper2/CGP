@@ -100,7 +100,7 @@ class CGP {
         bool selectFittest();
 
     public:
-        CGP(CGPConfig config, CGPData& cgpData);
+        CGP(CGPConfig config, CGPData& cgpData, uint32_t seed = random_device{}());
         ~CGP();
 
         void run();

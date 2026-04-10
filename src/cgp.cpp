@@ -28,7 +28,7 @@
 using namespace std;
 
 
-CGP::CGP(CGPConfig config, CGPData& cgpData) :  data(cgpData), topFitness(numeric_limits<uint32_t>::max()), rng(random_device{}()) {
+CGP::CGP(CGPConfig config, CGPData& cgpData, uint32_t seed) :  data(cgpData), topFitness(numeric_limits<uint32_t>::max()), rng(seed) {
     if (config.populationCnt == 0) {
         cerr << "WARNING: Population count should be a positive integer, setting to default value " << DEFAULT_POPULATION_CNT << endl;
         populationCnt = DEFAULT_POPULATION_CNT;
@@ -62,12 +62,8 @@ CGP::CGP(CGPConfig config, CGPData& cgpData) :  data(cgpData), topFitness(numeri
         // new XnorGate(bitwidth),         // XNOR
         new BufGate(bitwidth),         // BUF A
         new NotGate(bitwidth),         // NOT A
-        // new AddGate(bitwidth)          // ADD
+        new AddGate(bitwidth)          // ADD
     };
-
-    if (bitwidth != 1) {
-        lut.push_back(new AddGate(bitwidth));     // ADD
-    }
 
     funcCnt = lut.size();
 
