@@ -12,6 +12,7 @@
 #include <vector>
 #include <future>
 #include <chrono>
+#include <filesystem>
 
 #include "cgpRunner.hpp"
 #include "fileHandler.hpp"
@@ -27,17 +28,21 @@ CGPRunner::CGPRunner(RunSettings settings) : settings(settings) {}
 
 RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
     RunResult_s result{
-        .runID = runID,
         .retVal = 0,
+        .runID = runID,
         .seed = random_device{}() + runID, // ensures different seeds for parallel runs that possibly start at the same time
+        .runTime = 0.0,
         .accuracy = 0.0,
-        .runTime = 0.0
+        .topFitness = numeric_limits<uint32_t>::max(),
+        .activeNodesCnt = 0,
+        .transistorCnt = 0,
+        .gateCnt = {}
     };
 
     try {
         // Parse dataset
         DatasetParser datasetParser{};
-        
+
         auto parseStartTime = chrono::steady_clock::now();
         datasetParser.parseDataset(settings.getDatasetFilePath());
         double parseTime = TIME_ELAPSED(parseStartTime);
@@ -65,29 +70,33 @@ RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
         
         // Initialize and run CGP
         CGPConfig cgpConfig = settings.getCGPConfig();
-        CGP cgp{cgpConfig, convertedData};
+        CGP cgp{cgpConfig, convertedData, result.seed};
         
         auto runStartTime = chrono::steady_clock::now();
         cgp.run();
-        // cgp.assessAccuracy();
         double CGPRunTime = TIME_ELAPSED(runStartTime);
+
         result.runTime = CGPRunTime;
+        result.accuracy = cgp.getAccuracy();
+        result.topFitness = cgp.getTopFitness();
+        result.activeNodesCnt = cgp.getActiveNodesCnt();
+        result.transistorCnt = cgp.getTransistorCnt();
+        result.gateCnt = cgp.getGateCnt();
+
         LOG("CGP run completed in " << CGPRunTime << " s");
         LOG("Average time per generation: " << CGPRunTime / cgpConfig.generationCnt << " s");
         
-        // cgp.getResult("log.txt", dataset, dcConfig, dataConverter.getAttributeThresholds(), cgpConfig, TIME_ELAPSED(runStartTime));
+        // cgp.getResult("logNew.txt", dataset, dcConfig, dataConverter.getAttributeThresholds(), cgpConfig, CGPRunTime); // TODO eventually REMOVE
         cgp.generateChFile(settings.getRunSettings(), CGPRunTime);
-        
-        return result;
     } catch (const exception& e) {
         cerr << "ERROR: " << e.what() << endl;
         result.retVal = 1;
-        return result;
     } catch (...) {
         cerr << "ERROR: Run " << runID << " failed with unknown exception" << endl;
         result.retVal = 1;
-        return result;
     }
+
+    return result;
 }
 
 int CGPRunner::singleRun() {
@@ -96,13 +105,21 @@ int CGPRunner::singleRun() {
 
 int CGPRunner::batchRun() {
     string experimentFileName = settings.getExperimentName() + ".csv";
+    bool isNewFile = !filesystem::exists(experimentFileName);
     ofstream experimentResults = ofstream(experimentFileName, ios::app);
 
     if (!experimentResults.is_open()) {
         cerr << "ERROR: Failed to open experiment results file: " << experimentFileName << endl;
         return 1;
     }
-    
+
+    // Write CSV header if file is new
+    if (isNewFile) {
+        experimentResults << "seed,runTime,accuracy,topFitness,activeNodesCnt,transistorCnt,"
+                          << "andGate:cnt,orGate:cnt,xorGate:cnt,bufGate:cnt,notGate:cnt,addGate:cnt,"
+                          << "cgpBitwidth,trainingDataRatio,maxBitsPerInput,maxBitsPerOutput,inputEncodMode,inputThresMode,outputEncodMode,outputThresMode,populationCnt,generationCnt,columns,rows,levelsBack,mutationRate\n";
+    }
+
     vector<future<RunResult_s>> threads;
     uint32_t threadCnt = settings.getThreadCnt();
 
@@ -114,10 +131,41 @@ int CGPRunner::batchRun() {
 
     for (uint32_t i = 0; i < threadCnt; i++) {
         RunResult_s result = threads[i].get();
+
         if (result.retVal != 0) {
             cerr << "ERROR: Thread " << i << " run failed" << endl;
+            retVal |= result.retVal;
+            continue;
         }
-        retVal |= result.retVal;
+
+        experimentResults << result.seed << ","
+                          << result.runTime << ","
+                          << result.accuracy << ","
+                          << result.topFitness << ","
+                          << result.activeNodesCnt << ","
+                          << result.transistorCnt << ",";
+        
+        for (const auto& [gateName, gateCount] : result.gateCnt) {
+            experimentResults << gateName << ":" << gateCount << "," ;
+        }
+
+        RunSettings_s runSettings = settings.getRunSettings();
+        experimentResults << runSettings.cgpBitwidth << ","
+                          << runSettings.trainingDataRatio << ","
+                          << runSettings.maxBitsPerInput << ","
+                          << runSettings.maxBitsPerOutput << ","
+                          << runSettings.inputEncodMode << ","
+                          << runSettings.inputThresMode << ","
+                          << runSettings.outputEncodMode << ","
+                          << runSettings.outputThresMode << ","
+                          << runSettings.populationCnt << ","
+                          << runSettings.generationCnt << ","
+                          << runSettings.columns << ","
+                          << runSettings.rows << ","
+                          << runSettings.levelsBack << ","
+                          << runSettings.mutationRate;
+
+        experimentResults << "\n";
     }
 
     experimentResults.close();

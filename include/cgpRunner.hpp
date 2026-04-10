@@ -11,6 +11,8 @@
 #define CGP_RUNNER_HPP
 
 #include <cstdint>
+#include <string>
+#include <map>
 
 #include "runSettings.hpp"
 
@@ -18,12 +20,21 @@ using namespace std;
 
 
 struct RunResult_s {
-    uint32_t runID;
     int retVal;
+    
+    uint32_t runID;
     uint32_t seed;
-    double accuracy;
+    
     double runTime;
-    // TODO topFitness, used fitness func, active nodes, transistor count, gate count, avg active mutated par generation, used mutation func 
+    
+    double accuracy;
+    uint32_t topFitness;
+    // string usedFitnessFunc; // TODO
+    uint32_t activeNodesCnt;
+    uint32_t transistorCnt;
+    map<string, uint32_t> gateCnt;
+    // double avgActiveMutatedPerGen; // TODO
+    // string usedMutationFunc; // TODO 
 };
 
 class CGPRunner {
