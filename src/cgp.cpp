@@ -899,8 +899,27 @@ void CGP::generateChFile(const RunSettings_s& runSettings, double runTime) const
            << std::setfill('0') << std::setw(2) << minutes << ":"
            << std::setfill('0') << std::setw(2) << seconds << "\n";
 
+    // input names
+    chFile << "#%i ";
+    for (uint32_t i = 0; i < data.n_i; i++) {
+        bitSlice_s input = data.trainingData[i];
+        chFile << input.sliceName;
+        if (i < data.n_i - 1) {
+            chFile << ",";
+        }
+    }
+    chFile << "\n";
 
-    // TODO attrib names and bits
+    // output names
+    chFile << "#%o ";
+    for (uint32_t o = data.n_i; o < data.n_i + data.n_o; o++) {
+        bitSlice_s output = data.trainingData[o];
+        chFile << output.sliceName;
+        if (o < data.n_i + data.n_o - 1) {
+            chFile << ",";
+        }
+    }
+    chFile << "\n";
 
     set<uint32_t> activeNodes = getActiveNodes(genotypes[0]);
     // "{%d,%d, %d,%d, %d,%d,%d}"
