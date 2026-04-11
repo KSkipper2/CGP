@@ -113,7 +113,7 @@ class CGP {
         uint32_t getTransistorCnt() const;
         map<string, uint32_t> getGateCnt() const;
 
-        void generateChFile(const RunSettings_s& runSettings, double runTime) const;
+        void generateChFile(const RunSettings_s& runSettings, double runTime, uint32_t runID) const;
 
         // eventually REMOVE
         void getResult(string saveToFilePath, const Dataset& dataset, const DataConverterConfig& dcConfig, AttributeThresholds& attributeThresholds, const CGPConfig& cgpConfig, double evolutionTime);

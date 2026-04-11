@@ -72,7 +72,7 @@ CGP::CGP(CGPConfig config, CGPData& cgpData, uint32_t seed) :  data(cgpData), to
     μ_g = static_cast<uint32_t>(config.mutationRate * (columns * rows * (1 + FIXED_ARITY) + data.n_o));
     // cout << "Mutation rate: " << config.mutationRate << ", genes to mutate per generation: " << μ_g << endl;
     if (μ_g == 0) {
-        // cerr << "WARNING: Mutation rate too low, no genes will be mutated per generation, setting μ_g to 1" << endl;
+        cerr << "WARNING: Mutation rate too low, no genes will be mutated per generation, setting μ_g to 1" << endl;
         μ_g = 1;
     }
 
@@ -591,7 +591,7 @@ bool CGP::selectFittest() {
     int bestIndex = 0;
 
     for (uint32_t i = 0; i < 1 + populationCnt; i++) {
-        uint32_t fitness = evaluateFitness(genotypes[i], data.trainingData, data.trainingDataCnt, fitnessWrongVectors);
+        uint32_t fitness = evaluateFitness(genotypes[i], data.trainingData, data.trainingDataCnt, &CGP::fitnessWrongVectors);
 
         if (i == 0 || fitness < bestFitness) {
             bestFitness = fitness;
@@ -607,7 +607,7 @@ bool CGP::selectFittest() {
 }
 
 void CGP::assessAccuracy() {
-    incorrectTestVectorCnt = evaluateFitness(genotypes[0], data.testData, data.testDataCnt, fitnessWrongVectors);
+    incorrectTestVectorCnt = evaluateFitness(genotypes[0], data.testData, data.testDataCnt, &CGP::fitnessWrongVectors);
     accuracy = 1.0 - static_cast<double>(incorrectTestVectorCnt) / data.testDataCnt;
 
     // uint32_t incorrectTrainingVectors = evaluateFitness(genotypes[0], data.trainingData, data.trainingDataCnt, fitnessWrongVectors);
@@ -760,7 +760,7 @@ void CGP::getResult(string saveToFilePath, const Dataset& dataset, const DataCon
     *outStream << "    Top fitness: " << topFitness << "\n";
     *outStream << "    Accuracy: " << accuracy << " %" << "\n";
     uint32_t incorrectVectors = incorrectTestVectorCnt;
-    incorrectVectors += evaluateFitness(genotypes[0], data.trainingData, data.trainingDataCnt, fitnessWrongVectors);
+    incorrectVectors += evaluateFitness(genotypes[0], data.trainingData, data.trainingDataCnt, &CGP::fitnessWrongVectors);
     *outStream << "    Incorrectly classified vectors: " << incorrectVectors << "/" << data.trainingDataCnt + data.testDataCnt << "\n";
     *outStream << "\n";
     *outStream << "Genotype:" << "\n" << "\n";
