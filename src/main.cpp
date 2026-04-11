@@ -32,9 +32,9 @@ void printHelp(string programName) {
     cout << "  -ib/--bits-per-input <value>   Set max bits per input (1-8), default is 4" << endl;
     cout << "  -ob/--bits-per-output <value>  Set max bits per output (1-16), default is 8" << endl;
     cout << "  -ic/--input-coding <value>,    Set input encoding mode ('binary', 'gray', 'onehot'), default is gray" << endl;
-    cout << "  -it--input-thres <value>,      Set input threshold mode ('quantization', 'quantiles', 'kmeans'), default is quantiles" << endl;
+    cout << "  -it--input-thres <value>,      Set input threshold mode ('quantization', 'quantiles', 'kmeans'), default is quantization" << endl;
     cout << "  -oc/--output-coding <value>,   Set output encoding mode ('binary', 'gray', 'onehot'), default is onehot" << endl;
-    cout << "  -ot/--output-thres <value>,    Set output threshold mode ('quantization', 'quantiles', 'kmeans'), default is quantiles" << endl;
+    cout << "  -ot/--output-thres <value>,    Set output threshold mode ('quantization', 'quantiles', 'kmeans'), default is quantization" << endl;
     cout << "  -p/--population <value>,       Set CGP population count (positive integer), default is 5" << endl;
     cout << "  -g/--generations <value>,      Set CGP generation count (positive integer), default is 100000" << endl;
     cout << "  -c/--columns <value>,          Set number of CGP columns (positive integer), default is set based on dataset characteristics" << endl;

@@ -41,11 +41,11 @@ using namespace std;
  * 
  * - `--input-coding <value>`    or `-ic <value>`: sets input encoding mode, value should be 'binary', 'gray' or 'onehot', default is 'gray'
  * 
- * - `--input-thres <value>`     or `-it <value>`: sets input threshold mode, value should be 'quantization', 'quantiles' or 'kmeans', default is 'quantiles'
+ * - `--input-thres <value>`     or `-it <value>`: sets input threshold mode, value should be 'quantization', 'quantiles' or 'kmeans', default is 'quantization'
  * 
  * - `--output-coding <value>`   or `-oc <value>`: sets output encoding mode, value should be 'binary', 'gray' or 'onehot', default is 'onehot'
  * 
- * - `--output-thres <value>`    or `-ot <value>`: sets output threshold mode, value should be 'quantization', 'quantiles' or 'kmeans', default is 'quantiles'
+ * - `--output-thres <value>`    or `-ot <value>`: sets output threshold mode, value should be 'quantization', 'quantiles' or 'kmeans', default is 'quantization'
  * 
  * - `--population <value>`      or `-p <value>`:  sets CGP population count, value should be positive integer, default is 5
  * 

@@ -110,9 +110,9 @@ class RunSettings {
         uint32_t maxBitsPerInput = DEFAULT_MAX_BITS_PER_INPUT;
         uint32_t maxBitsPerOutput = DEFAULT_MAX_BITS_PER_OUTPUT;
         EncodingMode inputEncodMode = GRAY_CODE;
-        ThresholdMode inputThresMode = QUANTILES;
+        ThresholdMode inputThresMode = QUANTIZATION;
         EncodingMode outputEncodMode = ONE_HOT;
-        ThresholdMode outputThresMode = QUANTILES;
+        ThresholdMode outputThresMode = QUANTIZATION;
         uint32_t populationCnt = DEFAULT_POPULATION_CNT;
         uint64_t generationCnt = DEFAULT_GENERATION_CNT;
         uint32_t columns = 0;
