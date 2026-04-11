@@ -84,6 +84,8 @@ RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
         result.gateCnt = cgp.getGateCnt();
 
         LOG("CGP run completed in " << CGPRunTime << " s");
+        LOG("Accuracy: " << (result.accuracy * 100.0) << " %");
+        LOG("Top fitness: " << result.topFitness);
         LOG("Average time per generation: " << CGPRunTime / cgpConfig.generationCnt << " s");
         
         // cgp.getResult("logNew.txt", dataset, dcConfig, dataConverter.getAttributeThresholds(), cgpConfig, CGPRunTime); // TODO eventually REMOVE
@@ -104,7 +106,10 @@ int CGPRunner::singleRun() {
 }
 
 int CGPRunner::batchRun() {
-    string experimentFileName = settings.getExperimentName() + ".csv";
+    string resultsDir = "results";
+    filesystem::create_directories(resultsDir);
+
+    string experimentFileName = resultsDir + "/" + settings.getExperimentName() + ".csv";
     bool isNewFile = !filesystem::exists(experimentFileName);
     ofstream experimentResults = ofstream(experimentFileName, ios::app);
 

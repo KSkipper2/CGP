@@ -18,6 +18,7 @@
 #include <iomanip>
 #include <sstream>
 #include <algorithm>
+#include <filesystem>
 
 #include "cgp.hpp"
 #include "datasetParser.hpp"
@@ -873,6 +874,8 @@ map<string, uint32_t> CGP::getGateCnt() const {
 /**
  * @brief Generates .ch file representing evolved circuit in format compatible with cgpviewer.exe
  * 
+ * Generated .ch file is saved into `results/chFiles` directory (if not present, it is created)
+ * 
  * NOTE: cgpviewer.exe is internal FIT VUT tool for visualizing cgp genotypes
  */
 void CGP::generateChFile(const RunSettings_s& runSettings, double runTime, uint32_t runID) const {
@@ -881,8 +884,11 @@ void CGP::generateChFile(const RunSettings_s& runSettings, double runTime, uint3
     string accStr = accStream.str();
     replace(accStr.begin(), accStr.end(), '.', '-');
 
-    // file name format: cgp_<runStartTime>_<runID>_<accuracy>.ch
-    string fileName = "cgp" + getUniqueStr() + "_" + to_string(runID) + "_" + accStr + ".ch";
+    string dirName = "results/chFiles";
+    filesystem::create_directories(dirName);
+
+    // file name format: results/chFiles/cgp_<runStartTime>_<runID>_<accuracy>.ch
+    string fileName = dirName + "/cgp" + getUniqueStr() + "_" + to_string(runID) + "_" + accStr + ".ch";
     ofstream chFile(fileName);
 
     chFile << "# Dataset: " << runSettings.datasetFilePath << "\n";
