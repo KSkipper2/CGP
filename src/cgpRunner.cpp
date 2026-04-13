@@ -102,10 +102,29 @@ RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
 }
 
 int CGPRunner::singleRun() {
-    return runCGP(0, false).retVal; // TODO make better
+    cout << "Application started." << endl;
+    
+    auto startTime = chrono::steady_clock::now();
+    RunResult_s result = runCGP(0, false);
+    double runTime = TIME_ELAPSED(startTime);
+
+    // TODO function for this
+    long long totalSeconds = static_cast<long long>(runTime);
+    long long hours = totalSeconds / 3600;
+    long long minutes = (totalSeconds % 3600) / 60;
+    long long seconds = totalSeconds % 60;
+
+    cout << "Application finished in "
+           << std::setfill('0') << std::setw(2) << hours << ":"
+           << std::setfill('0') << std::setw(2) << minutes << ":"
+           << std::setfill('0') << std::setw(2) << seconds << " \n";
+    return result.retVal;
 }
 
 int CGPRunner::batchRun() {
+    cout << "Application started." << endl;
+    auto startTime = chrono::steady_clock::now();
+
     string resultsDir = "results";
     filesystem::create_directories(resultsDir);
 
@@ -143,6 +162,8 @@ int CGPRunner::batchRun() {
             continue;
         }
 
+        cout << "Thread " << i << " completed. Accuracy: " << (result.accuracy * 100.0) << " %, Run time: " << result.runTime << " s" << endl;
+
         experimentResults << result.seed << ","
                           << result.runTime << ","
                           << result.accuracy << ","
@@ -154,15 +175,28 @@ int CGPRunner::batchRun() {
             experimentResults << gateName << ":" << gateCount << "," ;
         }
 
+        // TODO make function elsewhere
+        auto getTMName = [](ThresholdMode mode) -> string {
+            if (mode == QUANTIZATION) return "Quantization";
+            else if (mode == QUANTILES) return "Quantiles";
+            else return "K-Means";
+        };
+
+        auto getEMName = [] (EncodingMode mode) -> string {
+            if (mode == BINARY) return "Binary";
+            else if (mode == GRAY_CODE) return "Gray code";
+            else return "One-hot";
+        };
+
         RunSettings_s runSettings = settings.getRunSettings();
         experimentResults << runSettings.cgpBitwidth << ","
                           << runSettings.trainingDataRatio << ","
                           << runSettings.maxBitsPerInput << ","
                           << runSettings.maxBitsPerOutput << ","
-                          << runSettings.inputEncodMode << ","
-                          << runSettings.inputThresMode << ","
-                          << runSettings.outputEncodMode << ","
-                          << runSettings.outputThresMode << ","
+                          << getEMName(runSettings.inputEncodMode) << ","
+                          << getTMName(runSettings.inputThresMode) << ","
+                          << getEMName(runSettings.outputEncodMode) << ","
+                          << getTMName(runSettings.outputThresMode) << ","
                           << runSettings.populationCnt << ","
                           << runSettings.generationCnt << ","
                           << runSettings.columns << ","
@@ -174,5 +208,18 @@ int CGPRunner::batchRun() {
     }
 
     experimentResults.close();
+
+    double runTime = TIME_ELAPSED(startTime);
+    // TODO function for this
+    long long totalSeconds = static_cast<long long>(runTime);
+    long long hours = totalSeconds / 3600;
+    long long minutes = (totalSeconds % 3600) / 60;
+    long long seconds = totalSeconds % 60;
+
+    cout << "Application finished in "
+           << std::setfill('0') << std::setw(2) << hours << ":"
+           << std::setfill('0') << std::setw(2) << minutes << ":"
+           << std::setfill('0') << std::setw(2) << seconds << " \n";
+
     return retVal;
 }

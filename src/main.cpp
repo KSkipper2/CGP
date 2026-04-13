@@ -53,10 +53,6 @@ void printHelp(string programName) {
  * attributes are input variables
  */
 int main(int argc, char** argv) {
-    auto startTime = chrono::steady_clock::now();
-    cout << "Application started." << endl;
-
-    // Parse command line arguments
     ArgParser argParser{};
     Action action = argParser.parseArgs(argc, argv);
 
@@ -77,6 +73,4 @@ int main(int argc, char** argv) {
             return runner.singleRun();
         }
     }
-
-    cout << "Application finished in " << TIME_ELAPSED(startTime) << " s" << endl;
 }
