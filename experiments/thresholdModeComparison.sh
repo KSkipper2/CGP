@@ -1,0 +1,39 @@
+#!/bin/bash
+
+# BUT FIT
+# Bachelor's Thesis
+# CGP
+#
+# author: Jakub Peňás (xpenasj00)
+# date: 13.04.2025
+
+# script can be only run from root directory of the project (CGP)
+cd "$(dirname "$0")/.." || exit 1
+
+# shellcheck source=experiments/common.sh
+source experiments/common.sh
+
+EXPERIMENT_SETTINGS=(
+    "$DATASET_PATH"
+    "--rows" "50"       # TODO as per calibration
+    "--columns" "50"    # TODO as per calibration
+    "--lback" "50"      # TODO as per calibration
+    "--mutation-rate" "0.003"
+    "-t" "20"                # 10
+)
+
+
+make
+
+for generations in 10000 50000 100000; do
+    QUANTIZATION=("$CGP_EXEC" "--experiment" "ThresholdModeComparison_${generations}_${DATASET_NAME}" "-g" "$generations" "--input-thres" "quantization" "${EXPERIMENT_SETTINGS[@]}")
+    QUANTILES=("$CGP_EXEC" "--experiment" "ThresholdModeComparison_${generations}_${DATASET_NAME}" "-g" "$generations" "--input-thres" "quantiles" "${EXPERIMENT_SETTINGS[@]}")
+    KMEANS=("$CGP_EXEC" "--experiment" "ThresholdModeComparison_${generations}_${DATASET_NAME}" "-g" "$generations" "--input-thres" "kmeans" "${EXPERIMENT_SETTINGS[@]}")
+
+    echo "${QUANTIZATION[@]}"
+    "${QUANTIZATION[@]}"
+    echo "${QUANTILES[@]}"
+    "${QUANTILES[@]}"
+    echo "${KMEANS[@]}"
+    "${KMEANS[@]}"
+done
