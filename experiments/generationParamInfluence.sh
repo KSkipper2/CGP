@@ -1,0 +1,33 @@
+#!/bin/bash
+
+# BUT FIT
+# Bachelor's Thesis
+# CGP
+#
+# author: Jakub Peňás (xpenasj00)
+# date: 13.04.2025
+
+# script can be only run from root directory of the project (CGP)
+cd "$(dirname "$0")/.." || exit 1
+
+# shellcheck source=experiments/common.sh
+source experiments/common.sh
+
+EXPERIMENT_SETTINGS=(
+    "$DATASET_PATH"
+    "--rows" "50"               # TODO as per calibration
+    "--columns" "50"            # TODO as per calibration
+    "--lback" "50"              # TODO as per calibration
+    "--input-thres" "kmeans"    # TODO as per experiment results
+    "--mutation-rate" "0.003"
+    "-t" "20"                # 10
+)
+
+
+make
+
+for generations in 10 50 100 500 1000 5000 10000 50000 100000 500000 1000000; do
+    GENERATION_INFLUENCE=("$CGP_EXEC" "--experiment" "GenerationInfluence_${DATASET_NAME}" "-g" "$generations" "${EXPERIMENT_SETTINGS[@]}")
+    echo "${GENERATION_INFLUENCE[@]}"
+    "${GENERATION_INFLUENCE[@]}"
+done
