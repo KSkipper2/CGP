@@ -24,8 +24,6 @@ EXPERIMENT_SETTINGS=(
 )
 
 
-make
-
 # populationCnt * generationCnt = 400 000
 TOTAL_EVALUATIONS=400000
 

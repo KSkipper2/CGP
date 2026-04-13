@@ -23,8 +23,6 @@ EXPERIMENT_SETTINGS=(
 )
 
 
-make
-
 for generations in 10000 50000 100000; do
     QUANTIZATION=("$CGP_EXEC" "--experiment" "ThresholdModeComparison_${generations}_${DATASET_NAME}" "-g" "$generations" "--input-thres" "quantization" "${EXPERIMENT_SETTINGS[@]}")
     QUANTILES=("$CGP_EXEC" "--experiment" "ThresholdModeComparison_${generations}_${DATASET_NAME}" "-g" "$generations" "--input-thres" "quantiles" "${EXPERIMENT_SETTINGS[@]}")

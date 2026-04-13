@@ -21,8 +21,6 @@ EXPERIMENT_SETTINGS=(
 )
 
 
-make
-
 for rows in 5 10 20 40 50 60 70 90 100 120 150 200; do
     ROW_CALIBRATION=("$CGP_EXEC" "--experiment" "RowCalibration_${DATASET_NAME}" "-r" "$rows" "-c" "50" "-l" "50" "${EXPERIMENT_SETTINGS[@]}")
     echo "${ROW_CALIBRATION[@]}"
