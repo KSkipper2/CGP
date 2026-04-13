@@ -7,67 +7,38 @@
 # author: Jakub Peňás (xpenasj00)
 # date: 11.04.2025
 
-# IMPORTANT: run script from root directory of the project (CGP)
+# script can be only run from root directory of the project (CGP)
+cd "$(dirname "$0")/.." || exit 1
 
-set -eu
-
-if [ $# -ne 1 ]; then
-    echo "Usage: $0 <dataset.arff>"
-    exit 1
-fi
-
-DATASET_PATH=$1
-
-if [ ! -f "$DATASET_PATH" ]; then
-    echo "Error: Dataset '$DATASET_PATH' does not exist."
-    exit 1
-fi
-
-FILENAME=$(basename -- "$DATASET_PATH")
-DATASET_NAME="${FILENAME%.*}"
+# shellcheck source=experiments/common.sh
+source experiments/common.sh
 
 EXPERIMENT_SETTINGS=(
+    "$DATASET_PATH"
+    "--mutation-rate" "0.003"
     "--generations" "10000"  # 50 000
     "-t" "20"                # 10
 )
-
-case "$(uname -s)" in
-    CYGWIN*|MINGW32*|MSYS*|MINGW*)
-        # Windows environments
-        CGP_EXEC="./cgp.exe"
-        ;;
-    *)
-        # Linux, macOS, or other UNIX-like systems
-        CGP_EXEC="./cgp"
-        ;;
-esac
-
-calibrate_rows() {
-    local rows=$1
-    "$CGP_EXEC" "$DATASET_PATH" "${EXPERIMENT_SETTINGS[@]}" "--experiment" "RowCalibration_${DATASET_NAME}" "-r" "$rows" "-c" "50" "-l" "50"
-}
-
-calibrate_columns(){
-    local columns=$1
-    "$CGP_EXEC" "$DATASET_PATH" "${EXPERIMENT_SETTINGS[@]}" "--experiment" "ColumnCalibration_${DATASET_NAME}" "-c" "$columns" "-r" "50" "-l" "75"
-}
-
-calibrate_lback() {
-    local lback=$1
-    "$CGP_EXEC" "$DATASET_PATH" "${EXPERIMENT_SETTINGS[@]}" "--experiment" "LBackCalibration_${DATASET_NAME}" "-l" "$lback" "-r" "100" "-c" "100"
-}
 
 
 make
 
 for rows in 5 10 20 40 50 60 70 90 100 120 150 200; do
-    calibrate_rows "$rows"
+    ROW_CALIBRATION=("$CGP_EXEC" "--experiment" "RowCalibration_${DATASET_NAME}" "-r" "$rows" "-c" "50" "-l" "50" "${EXPERIMENT_SETTINGS[@]}")
+    echo "${ROW_CALIBRATION[@]}"
+    "${ROW_CALIBRATION[@]}"
 done
 
 for columns in 5 10 20 40 50 60 70 90 100 120 150 200; do
-    calibrate_columns "$columns"
+    COLUMN_CALIBRATION=("$CGP_EXEC" "--experiment" "ColumnCalibration_${DATASET_NAME}" "-c" "$columns" "-r" "50" "-l" "75" "${EXPERIMENT_SETTINGS[@]}")
+    echo "${COLUMN_CALIBRATION[@]}"
+    "${COLUMN_CALIBRATION[@]}"
 done
 
-for lback in 5 10 15 20 30 40 50 75 80 90 95 100; do
-    calibrate_lback "$lback"
+for lback in 5 10 20 50 100 500; do
+    for columns in 20 50 100; do
+        LBACK_CALIBRATION=("$CGP_EXEC" "--experiment" "LBackCalibration_${DATASET_NAME}" "-l" "$lback" "-c" "$columns" "-r" "50" "${EXPERIMENT_SETTINGS[@]}")
+        echo "${LBACK_CALIBRATION[@]}"
+        "${LBACK_CALIBRATION[@]}"
+    done
 done
