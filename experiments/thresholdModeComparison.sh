@@ -15,9 +15,9 @@ source experiments/common.sh
 
 EXPERIMENT_SETTINGS=(
     "$DATASET_PATH"
-    "--rows" "50"       # TODO as per calibration
-    "--columns" "50"    # TODO as per calibration
-    "--lback" "50"      # TODO as per calibration
+    "--rows" "25"               # TODO as per calibration
+    "--columns" "100"           # TODO as per calibration
+    "--lback" "20"              # TODO as per calibration
     "--mutation-rate" "0.003"
     "-t" "20"                # 10
 )
