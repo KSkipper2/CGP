@@ -17,7 +17,7 @@ EXPERIMENT_SETTINGS=(
     "$DATASET_PATH"
     "--mutation-rate" "0.003"
     "--generations" "10000"  # 50 000
-    "-t" "20"                # 10
+    "-t" "10"                # 20
 )
 
 

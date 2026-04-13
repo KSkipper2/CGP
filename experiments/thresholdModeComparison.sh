@@ -19,7 +19,7 @@ EXPERIMENT_SETTINGS=(
     "--columns" "100"           # TODO as per calibration
     "--lback" "20"              # TODO as per calibration
     "--mutation-rate" "0.003"
-    "-t" "20"                # 10
+    "-t" "10"                   # 20
 )
 
 

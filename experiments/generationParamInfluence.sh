@@ -20,7 +20,7 @@ EXPERIMENT_SETTINGS=(
     "--lback" "20"              # TODO as per calibration
     "--input-thres" "kmeans"    # TODO as per experiment results
     "--mutation-rate" "0.003"
-    "-t" "20"                # 10
+    "-t" "10"                   # 20
 )
 
 
