@@ -6,7 +6,8 @@
 # date: 21.11.2025
 
 CC=g++
-CFLAGS=-g -std=c++20
+CFLAGS=-g -std=c++20 -pthread
+LDFLAGS=-pthread
 SRCS=$(wildcard src/*.cpp)
 OBJS=$(patsubst src/%.cpp,$(BUILD_DIR)/%.o,$(SRCS))
 BUILD_DIR=build
