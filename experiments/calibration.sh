@@ -20,6 +20,10 @@ EXPERIMENT_SETTINGS=(
     "-t" "10"                # 20
 )
 
+# time estimate:
+# 42 runs
+# generations: 10000, population: 4 -> 30 seconds/run
+# 30s * 42 = 1260s = 21 minutes 
 
 for rows in 5 10 20 40 50 60 70 90 100 120 150 200; do
     ROW_CALIBRATION=("$CGP_EXEC" "--experiment" "RowCalibration_${DATASET_NAME}" "-r" "$rows" "-c" "50" "-l" "50" "${EXPERIMENT_SETTINGS[@]}")

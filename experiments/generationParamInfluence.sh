@@ -23,6 +23,10 @@ EXPERIMENT_SETTINGS=(
     "-t" "10"                   # 20
 )
 
+# time estimate:
+# 1 666 660 generations
+# avg 0.003 seconds/generation
+# 1 666 660 * 0.003 = 5000 seconds = 83 minutes = 1 hour and 23 minutes
 
 for generations in 10 50 100 500 1000 5000 10000 50000 100000 500000 1000000; do
     GENERATION_INFLUENCE=("$CGP_EXEC" "--experiment" "GenerationInfluence_${DATASET_NAME}" "-g" "$generations" "${EXPERIMENT_SETTINGS[@]}")
