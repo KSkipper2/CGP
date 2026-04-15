@@ -13,6 +13,7 @@
 #include <future>
 #include <chrono>
 #include <filesystem>
+#include <mutex>
 
 #include "cgpRunner.hpp"
 #include "fileHandler.hpp"
@@ -23,18 +24,24 @@
 
 using namespace std;
 
+static mutex printMutex;
 
 CGPRunner::CGPRunner(RunSettings settings) : settings(settings) {}
 
 RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
     uint32_t seed = settings.getSeed() != 0 ? settings.getSeed() + runID : random_device{}() + runID; // ensures different seeds for parallel runs that possibly start at the same time
+    
     if (!disableOutput) {
         // single run
         cout << "Seed: " << seed << endl;
     } else {
         // batch run
-        cout << "Thread " << runID << " started with seed " << seed << endl;
+        {
+            lock_guard<mutex> lock(printMutex);
+            cout << "Thread " << runID << " started with seed " << seed << endl;
+        }
     }
+
 
     RunResult_s result{
         .retVal = 0,
