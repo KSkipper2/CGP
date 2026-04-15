@@ -388,19 +388,41 @@ genotype_t CGP::mutateOnlyActiveStatic() {
     vector<uint32_t> activeNodesVec(activeNodes.begin(), activeNodes.end());
     uniform_int_distribution<uint32_t> dist_activeGene(0, (activeNodes.size() * (1 + FIXED_ARITY)) + data.n_o - 1);
 
-    while (mutatedGenes.size() < μ_g) {
-        uint32_t activeGeneIndex = dist_activeGene(rng);
-        uint32_t geneIndex;
-
-        if (activeGeneIndex < activeNodes.size() * (1 + FIXED_ARITY)) {
-            uint32_t nodeIndex = activeNodesVec[activeGeneIndex / (1 + FIXED_ARITY)];
-            geneIndex = nodeIndex * (1 + FIXED_ARITY) + (activeGeneIndex % (1 + FIXED_ARITY));
-        } else {
-            // output gene
-            geneIndex = columns * rows * (1 + FIXED_ARITY) + (activeGeneIndex - (activeNodes.size() * (1 + FIXED_ARITY)));
+    if ((activeNodes.size() * (1 + FIXED_ARITY)) + data.n_o < μ_g) {
+        // number of genes to mutate is greater than (activeGeneCnt + n_o), rest of mutated genes will be not active
+        
+        // insert all active genes
+        for (uint32_t m = 0; m < activeNodes.size(); m++) {
+            uint32_t nodeIndex = activeNodesVec[m];
+            mutatedGenes.insert(nodeIndex * (1 + FIXED_ARITY)); // function gene
+            mutatedGenes.insert(nodeIndex * (1 + FIXED_ARITY) + 1); // connection gene 1
+            mutatedGenes.insert(nodeIndex * (1 + FIXED_ARITY) + 2); // connection gene 2
+        }
+        
+        // insert output genes
+        for (uint32_t o = 0; o < data.n_o; o++) {
+            mutatedGenes.insert(columns * rows * (1 + FIXED_ARITY) + o); // output gene
         }
 
-        mutatedGenes.insert(geneIndex);
+        // rest of the mutated genes will be not active
+        while (mutatedGenes.size() < μ_g) {
+            mutatedGenes.insert(dist_gene(rng));
+        }
+    } else {
+        while (mutatedGenes.size() < μ_g) {
+            uint32_t activeGeneIndex = dist_activeGene(rng);
+            uint32_t geneIndex;
+
+            if (activeGeneIndex < activeNodes.size() * (1 + FIXED_ARITY)) {
+                uint32_t nodeIndex = activeNodesVec[activeGeneIndex / (1 + FIXED_ARITY)];
+                geneIndex = nodeIndex * (1 + FIXED_ARITY) + (activeGeneIndex % (1 + FIXED_ARITY));
+            } else {
+                // output gene
+                geneIndex = columns * rows * (1 + FIXED_ARITY) + (activeGeneIndex - (activeNodes.size() * (1 + FIXED_ARITY)));
+            }
+
+            mutatedGenes.insert(geneIndex);
+        }
     }
 
     for (uint32_t geneIndex : mutatedGenes) {
