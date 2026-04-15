@@ -916,6 +916,7 @@ void CGP::generateChFile(const RunSettings_s& runSettings, double runTime, uint3
     chFile << "# Dataset: " << runSettings.datasetFilePath << "\n";
     chFile << "# General settings: " << "\n";
     // chFile << "#   threadCnt=" << runSettings.threadCnt << "\n";
+    chFile << "#   seed=" << runSettings.seed << "\n";
     chFile << "#   cgpBitwidth=" << runSettings.cgpBitwidth << "\n";
     chFile << "# DataConverter config: " << "\n";
     chFile << "#   trainingDataRatio=" << runSettings.trainingDataRatio << "\n";
@@ -938,10 +939,20 @@ void CGP::generateChFile(const RunSettings_s& runSettings, double runTime, uint3
     long long minutes = (totalSeconds % 3600) / 60;
     long long seconds = totalSeconds % 60;
 
-    chFile << "# Run time: "
+    chFile << "# Run results: " << "\n";
+    chFile << "#   run time: "
            << std::setfill('0') << std::setw(2) << hours << ":"
            << std::setfill('0') << std::setw(2) << minutes << ":"
            << std::setfill('0') << std::setw(2) << seconds << "\n";
+    chFile << "#   accuracy: " << fixed << setprecision(2) << (accuracy * 100.0) << " %\n";
+    chFile << "#   top fitness: " << topFitness << "\n";
+    chFile << "#   active nodes: " << activeNodeCnt << "\n";
+    chFile << "#   transistor count: " << getTransistorCnt() << "\n";
+    chFile << "#   gate count: " << "\n";
+    map<string, uint32_t> gateCnt = getGateCnt();
+    for (const auto& [gateName, count] : gateCnt) {
+        chFile << "#     " << gateName << ": " << count << "\n";
+    }
 
     // input names
     chFile << "#%i ";
