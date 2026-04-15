@@ -27,7 +27,9 @@ using namespace std;
  * 
  * - `--help`                    or `-h`: shows help message
  * 
- * - `--thread`                  or `-t`: sets thread count, value should be positive integer, default is 1, it is advised to set thread count to number of available CPU cores for optimal performance
+ * - `--seed <value>`            or `-s`: sets <value> as seed for all random generators, value should be a positive integer, default is generated randomly; if used with multiple threads, thread seed is set to seed + threadID
+ * 
+ * - `--thread <value>`          or `-t`: sets thread count, value should be positive integer, default is 1, it is advised to set thread count to number of available CPU cores for optimal performance
  * 
  * - `--experiment <file_name>`  or `-e`: sets the name of experiment result file, program results are written in this file if this flag is specified, or automatically if thread cnt is greater than 1; file format is .csv, default file name is "cgp_experiment_results"; if flag is specified, argument must be provided
  * 
@@ -71,7 +73,7 @@ void ArgParser::parse(int argc, char** argv) {
         throw invalid_argument("No arguments specified");
     }
 
-    if (argc > 35) { // program_name + dataset_name + 16 * (flag + arg) + optional help flag = 33
+    if (argc > 37) { // program_name + dataset_name + 17 * (flag + arg) + optional help flag = 37
         throw invalid_argument("Too many arguments");
     }
 
@@ -79,6 +81,30 @@ void ArgParser::parse(int argc, char** argv) {
         if ((string)argv[i] == "-h" || (string)argv[i] == "--help") {
             help_f = true;
             return;
+        } else if ((string)argv[i] == "-s" || (string)argv[i] == "--seed") {
+            if (seed_f) {
+                throw invalid_argument("Duplicate argument -s/--seed");
+            }
+
+            seed_f = true;
+            i++;
+
+            if (i >= argc) {
+                throw invalid_argument("Missing value for argument -s/--seed");
+            }
+
+            int seedValue;
+            try {
+                seedValue = stoi(argv[i]);
+            } catch (const exception&) {
+                throw invalid_argument("Invalid value for argument -s/--seed, expected a positive integer");
+            }
+            if (seedValue < 0) {
+                throw invalid_argument("Seed value must be a positive integer");
+            }
+
+            settings.setSeed(static_cast<uint32_t>(seedValue));
+
         } else if ((string)argv[i] == "-t" || (string)argv[i] == "--thread") {
             if (thread_f) {
                 throw invalid_argument("Duplicate argument -t/--thread");
@@ -475,6 +501,10 @@ Action ArgParser::parseArgs(int argc, char** argv) {
         cerr << "ERROR: " << e.what() << endl;
         return ERROR_A;
     }
+}
+
+uint32_t ArgParser::getSeed() const {
+    return settings.getSeed();
 }
 
 uint32_t ArgParser::getThreadCnt() const {

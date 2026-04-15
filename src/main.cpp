@@ -25,6 +25,7 @@ void printHelp(string programName) {
     cout << "For more info, check README.md" << endl;
     cout << "Options:" << endl;
     cout << "  -h/--help,                     Show this help message and exit" << endl;
+    cout << "  -s/--seed <value>,             Set seed for random generators (positive integer), default is generated randomly; if used with multiple threads, thread seed is set to seed + threadID" << endl;
     cout << "  -t/--thread <value>,           Set thread count (1-64), default is 1, it is advised to set thread count to number of available CPU cores for optimal performance" << endl;
     cout << "  -e/--experiment <file_name>,   Set name of experiment result file (CSV format), default is '" << DEFAULT_EXPERIMENT_RESULTS_FILE_NAME << "'; if flag is specified, argument must be provided" << endl;
     cout << "  -b/--bitwidth <value>,         Set CGP bitwidth (1-64), default is 1" << endl;

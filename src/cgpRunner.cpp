@@ -27,10 +27,19 @@ using namespace std;
 CGPRunner::CGPRunner(RunSettings settings) : settings(settings) {}
 
 RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
+    uint32_t seed = settings.getSeed() != 0 ? settings.getSeed() + runID : random_device{}() + runID; // ensures different seeds for parallel runs that possibly start at the same time
+    if (!disableOutput) {
+        // single run
+        cout << "Seed: " << seed << endl;
+    } else {
+        // batch run
+        cout << "Thread " << runID << " started with seed " << seed << endl;
+    }
+
     RunResult_s result{
         .retVal = 0,
         .runID = runID,
-        .seed = random_device{}() + runID, // ensures different seeds for parallel runs that possibly start at the same time
+        .seed = seed,
         .runTime = 0.0,
         .accuracy = 0.0,
         .topFitness = numeric_limits<uint32_t>::max(),

@@ -49,6 +49,7 @@ class ArgParser {
     private:
         // flags
         bool help_f = false;
+        bool seed_f = false;
         bool thread_f = false;
         bool experimentResultFileName_f = false;
         bool cgpBitwidth_f = false;
@@ -77,6 +78,7 @@ class ArgParser {
         ~ArgParser() = default;
 
         Action parseArgs(int argc, char** argv);
+        uint32_t getSeed() const;
         uint32_t getThreadCnt() const;
         string getExperimentName() const;
         string getDatasetFilePath() const;

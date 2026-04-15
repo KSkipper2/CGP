@@ -79,6 +79,7 @@ struct CGPConfig {
 };
 
 struct RunSettings_s {
+    uint32_t seed = 0;
     uint32_t threadCnt = DEFAULT_THREAD_CNT;
     uint32_t cgpBitwidth = DEFAULT_CGP_BITWIDTH;
     uint32_t trainingDataRatio = DEFAULT_TRAINING_DATA_RATIO;
@@ -103,6 +104,7 @@ struct RunSettings_s {
  */
 class RunSettings {
     private:
+        uint32_t seed = 0;
         uint32_t threadCnt = DEFAULT_THREAD_CNT;
         string experimentResultFileName = DEFAULT_EXPERIMENT_RESULTS_FILE_NAME;
         uint32_t cgpBitwidth = DEFAULT_CGP_BITWIDTH;
@@ -125,6 +127,7 @@ class RunSettings {
         RunSettings() = default;
         ~RunSettings() = default;
 
+        bool setSeed(uint32_t seed);
         bool setThreadCnt(uint32_t cnt);
         bool setExperimentFileName(const string& name);
         bool setCGPBitwidth(uint32_t bitwidth);
@@ -143,6 +146,7 @@ class RunSettings {
         bool setMutationRate(double rate);
         bool setDatasetFilePath(const string& path);
 
+        uint32_t getSeed() const;
         uint32_t getThreadCnt() const;
         string getExperimentName() const;
         string getDatasetFilePath() const;

@@ -17,6 +17,11 @@
 using namespace std;
 
 
+bool RunSettings::setSeed(uint32_t seed) {
+    this->seed = seed;
+    return true;
+}
+
 bool RunSettings::setThreadCnt(uint32_t cnt) {
     if (cnt < 1 || cnt > MAX_THREAD_CNT) {
         cerr << "ERROR: Thread count must be between 1 and " << MAX_THREAD_CNT << endl;
@@ -161,6 +166,10 @@ bool RunSettings::setDatasetFilePath(const string& path) {
 
     datasetFilePath = path;
     return true;
+}
+
+uint32_t RunSettings::getSeed() const {
+    return seed;
 }
 
 uint32_t RunSettings::getThreadCnt() const {
