@@ -33,3 +33,9 @@ for generations in 10 50 100 500 1000 5000 10000 50000 100000 500000 1000000; do
     echo "${GENERATION_INFLUENCE[@]}"
     "${GENERATION_INFLUENCE[@]}"
 done
+
+HOURS=$(( SECONDS / 3600 ))
+MINUTES=$(( (SECONDS % 3600) / 60 ))
+SECS=$(( SECONDS % 60 ))
+
+echo "Script $(basename "$0") finished in ${HOURS}h ${MINUTES}m ${SECS}s"

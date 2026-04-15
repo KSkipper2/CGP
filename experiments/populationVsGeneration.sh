@@ -38,3 +38,9 @@ for population in 4 8 10 16 20 25 32 40 50 100 200 400; do
     echo "${POPULATION_VS_GENERATION[@]}"
     "${POPULATION_VS_GENERATION[@]}"
 done
+
+HOURS=$(( SECONDS / 3600 ))
+MINUTES=$(( (SECONDS % 3600) / 60 ))
+SECS=$(( SECONDS % 60 ))
+
+echo "Script $(basename "$0") finished in ${HOURS}h ${MINUTES}m ${SECS}s"

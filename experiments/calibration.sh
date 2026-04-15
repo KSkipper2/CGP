@@ -44,3 +44,9 @@ for lback in 5 10 20 50 100 500; do
         "${LBACK_CALIBRATION[@]}"
     done
 done
+
+HOURS=$(( SECONDS / 3600 ))
+MINUTES=$(( (SECONDS % 3600) / 60 ))
+SECS=$(( SECONDS % 60 ))
+
+echo "Script $(basename "$0") finished in ${HOURS}h ${MINUTES}m ${SECS}s"
