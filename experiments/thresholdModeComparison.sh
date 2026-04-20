@@ -15,11 +15,11 @@ source experiments/common.sh
 
 EXPERIMENT_SETTINGS=(
     "$DATASET_PATH"
-    "--rows" "25"               # TODO as per calibration
-    "--columns" "100"           # TODO as per calibration
-    "--levels-back" "20"        # TODO as per calibration
+    "--rows" "70"
+    "--columns" "50"
+    "--levels-back" "50"
     "--mutation-rate" "0.003"
-    "-t" "10"                   # 20
+    "-t" "20"
 )
 
 # time estimate:
