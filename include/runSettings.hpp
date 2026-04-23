@@ -112,10 +112,10 @@ struct DataConverterConfig {
     uint32_t trainingDataRatio = DEFAULT_TRAINING_DATA_RATIO;
     uint32_t maxBitsPerInput = DEFAULT_MAX_BITS_PER_INPUT;
     uint32_t maxBitsPerOutput = DEFAULT_MAX_BITS_PER_OUTPUT;
-    EncodingMode inputEncodMode = GRAY_CODE;
-    ThresholdMode inputThresMode = QUANTILES;
-    EncodingMode outputEncodMode = ONE_HOT;
-    ThresholdMode outputThresMode = QUANTILES;
+    EncodingMode inputEncodMode = DEFAULT_INPUT_ENCODING_MODE;
+    ThresholdMode inputThresMode = DEFAULT_INPUT_THRESHOLD_MODE;
+    EncodingMode outputEncodMode = DEFAULT_OUTPUT_ENCODING_MODE;
+    ThresholdMode outputThresMode = DEFAULT_OUTPUT_THRESHOLD_MODE;
 };
 
 // default values for colums, rows, levels back are set later based on dataset characteristics
@@ -127,8 +127,8 @@ struct CGPConfig {
     uint32_t rows = 0;
     uint32_t levelsBack = 0;
     double mutationRate = DEFAULT_MUTATION_RATE;
-    MutationStrategy mutationStrategy = UNTIL_ACTIVE_CHANGED;
-    FitnessFunction fitnessFunction = WRONG_VECTORS;
+    MutationStrategy mutationStrategy = DEFAULT_MUTATION_STRATEGY;
+    FitnessFunction fitnessFunction = DEFAULT_FITNESS_FUNCTION;
 };
 
 struct RunSettings_s {
@@ -138,18 +138,18 @@ struct RunSettings_s {
     uint32_t trainingDataRatio = DEFAULT_TRAINING_DATA_RATIO;
     uint32_t maxBitsPerInput = DEFAULT_MAX_BITS_PER_INPUT;
     uint32_t maxBitsPerOutput = DEFAULT_MAX_BITS_PER_OUTPUT;
-    EncodingMode inputEncodMode = GRAY_CODE;
-    ThresholdMode inputThresMode = QUANTILES;
-    EncodingMode outputEncodMode = ONE_HOT;
-    ThresholdMode outputThresMode = QUANTILES;
+    EncodingMode inputEncodMode = DEFAULT_INPUT_ENCODING_MODE;
+    ThresholdMode inputThresMode = DEFAULT_INPUT_THRESHOLD_MODE;
+    EncodingMode outputEncodMode = DEFAULT_OUTPUT_ENCODING_MODE;
+    ThresholdMode outputThresMode = DEFAULT_OUTPUT_THRESHOLD_MODE;
     uint32_t populationCnt = DEFAULT_POPULATION_CNT;
     uint64_t generationCnt = DEFAULT_GENERATION_CNT;
     uint32_t columns = 0;
     uint32_t rows = 0;
     uint32_t levelsBack = 0;
     double mutationRate = DEFAULT_MUTATION_RATE;
-    MutationStrategy mutationStrategy = UNTIL_ACTIVE_CHANGED;
-    FitnessFunction fitnessFunction = WRONG_VECTORS;
+    MutationStrategy mutationStrategy = DEFAULT_MUTATION_STRATEGY;
+    FitnessFunction fitnessFunction = DEFAULT_FITNESS_FUNCTION;
     string datasetFilePath = "";
 };
 
@@ -166,18 +166,18 @@ class RunSettings {
         uint32_t trainingDataRatio = DEFAULT_TRAINING_DATA_RATIO;
         uint32_t maxBitsPerInput = DEFAULT_MAX_BITS_PER_INPUT;
         uint32_t maxBitsPerOutput = DEFAULT_MAX_BITS_PER_OUTPUT;
-        EncodingMode inputEncodMode = GRAY_CODE;
-        ThresholdMode inputThresMode = QUANTIZATION;
-        EncodingMode outputEncodMode = ONE_HOT;
-        ThresholdMode outputThresMode = QUANTIZATION;
+        EncodingMode inputEncodMode = DEFAULT_INPUT_ENCODING_MODE;
+        ThresholdMode inputThresMode =  DEFAULT_INPUT_THRESHOLD_MODE;
+        EncodingMode outputEncodMode = DEFAULT_OUTPUT_ENCODING_MODE;
+        ThresholdMode outputThresMode = DEFAULT_OUTPUT_THRESHOLD_MODE;
         uint32_t populationCnt = DEFAULT_POPULATION_CNT;
         uint64_t generationCnt = DEFAULT_GENERATION_CNT;
         uint32_t columns = 0;
         uint32_t rows = 0;
         uint32_t levelsBack = 0;
         double mutationRate = DEFAULT_MUTATION_RATE;
-        MutationStrategy mutationStrategy = UNTIL_ACTIVE_CHANGED;
-        FitnessFunction fitnessFunction = WRONG_VECTORS;
+        MutationStrategy mutationStrategy = DEFAULT_MUTATION_STRATEGY;
+        FitnessFunction fitnessFunction = DEFAULT_FITNESS_FUNCTION;
         string datasetFilePath = "";
 
     public:

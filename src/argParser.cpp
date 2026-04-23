@@ -25,41 +25,45 @@ using namespace std;
  *
  * Arguments:
  * 
- * - `--help`                    or `-h`: shows help message
+ * - `--help`                       or `-h`: shows help message
  * 
- * - `--seed <value>`            or `-s`: sets <value> as seed for all random generators, value should be a positive integer, default is generated randomly; if used with multiple threads, thread seed is set to seed + threadID
+ * - `--seed <value>`               or `-s`: sets <value> as seed for all random generators, value should be a positive integer, default is generated randomly; if used with multiple threads, thread seed is set to seed + threadID
  * 
- * - `--thread <value>`          or `-t`: sets thread count, value should be positive integer, default is 1, it is advised to set thread count to number of available CPU cores for optimal performance
+ * - `--thread <value>`             or `-t`: sets thread count, value should be positive integer, default is 1, it is advised to set thread count to number of available CPU cores for optimal performance
  * 
- * - `--experiment <file_name>`  or `-e`: sets the name of experiment result file, program results are written in this file if this flag is specified, or automatically if thread cnt is greater than 1; file format is .csv, default file name is "cgp_experiment_results"; if flag is specified, argument must be provided
+ * - `--experiment <file_name>`     or `-e`: sets the name of experiment result file, program results are written in this file if this flag is specified, or automatically if thread cnt is greater than 1; file format is .csv, default file name is "cgp_experiment_results"; if flag is specified, argument must be provided
  * 
- * - `--bitwidth <value>`        or `-b <value>`:  sets CGP bitwidth, value should be between 1 and 64, default is 1
+ * - `--bitwidth <value>`           or `-b <value>`:  sets CGP bitwidth, value should be between 1 and 64, default is 1
  * 
- * - `--ratio <value>`           or `-t <value>`:  sets training data ratio, value should be between 1 and 99, default is 80
+ * - `--ratio <value>`              or `-t <value>`:  sets training data ratio, value should be between 1 and 99, default is 80
  * 
- * - `--bits-per-input <value>`  or `-ib <value>`: sets max bits per input, value should be between 1 and 8, default is 4
+ * - `--bits-per-input <value>`     or `-ib <value>`: sets max bits per input, value should be between 1 and 8, default is 4
  * 
- * - `--bits-per-output <value>` or `-ob <value>`: sets max bits per output, value should be between 1 and 16, default is 8
+ * - `--bits-per-output <value>`    or `-ob <value>`: sets max bits per output, value should be between 1 and 16, default is 8
  * 
- * - `--input-coding <value>`    or `-ic <value>`: sets input encoding mode, value should be 'binary', 'gray' or 'onehot', default is 'gray'
+ * - `--input-coding <value>`       or `-ic <value>`: sets input encoding mode, value should be 'binary', 'gray' or 'onehot', default is 'gray'
  * 
- * - `--input-thres <value>`     or `-it <value>`: sets input threshold mode, value should be 'quantization', 'quantiles' or 'kmeans', default is 'quantization'
+ * - `--input-thres <value>`        or `-it <value>`: sets input threshold mode, value should be 'quantization', 'quantiles' or 'kmeans', default is 'quantization'
  * 
- * - `--output-coding <value>`   or `-oc <value>`: sets output encoding mode, value should be 'binary', 'gray' or 'onehot', default is 'onehot'
+ * - `--output-coding <value>`      or `-oc <value>`: sets output encoding mode, value should be 'binary', 'gray' or 'onehot', default is 'onehot'
  * 
- * - `--output-thres <value>`    or `-ot <value>`: sets output threshold mode, value should be 'quantization', 'quantiles' or 'kmeans', default is 'quantization'
+ * - `--output-thres <value>`       or `-ot <value>`: sets output threshold mode, value should be 'quantization', 'quantiles' or 'kmeans', default is 'quantization'
  * 
- * - `--population <value>`      or `-p <value>`:  sets CGP population count, value should be positive integer, default is 5
+ * - `--population <value>`         or `-p <value>`:  sets CGP population count, value should be positive integer, default is 5
  * 
- * - `--generations <value>`     or `-g <value>`:  sets CGP generation count, value should be positive integer, default is 100000
+ * - `--generations <value>`        or `-g <value>`:  sets CGP generation count, value should be positive integer, default is 100000
  * 
- * - `--columns <value>`         or `-c <value>`:  sets number of CGP columns, value should be positive integer, default is set later based on dataset characteristics
+ * - `--columns <value>`            or `-c <value>`:  sets number of CGP columns, value should be positive integer, default is set later based on dataset characteristics
  * 
- * - `--rows <value>`            or `-r <value>`:  sets number of CGP rows, value should be positive integer, default is 1
+ * - `--rows <value>`               or `-r <value>`:  sets number of CGP rows, value should be positive integer, default is 1
  * 
- * - `--levels-back <value>`     or `-l <value>`:  sets CGP levels back, value should be positive integer, default is set later based on dataset characteristics
+ * - `--levels-back <value>`        or `-l <value>`:  sets CGP levels back, value should be positive integer, default is set later based on dataset characteristics
  * 
- * - `--mutation-rate <value>`   or `-m <value>`:  sets CGP mutation rate, value should be between 0 and 1, default is 0.03
+ * - `--mutation-rate <value>`      or `-m <value>`:  sets CGP mutation rate, value should be between 0 and 1, default is 0.03
+ * 
+ * - `--mutation-strategy <value>`  or `-M <value>`:  sets CGP mutation strategy, value should be 'any', 'noduplicate', 'untilactive', 'activestatic' or 'activeupdate', default is 'untilactive'
+ * 
+ * - `--fitness-function <value>`   or `-f <value>`:  sets CGP fitness function, value should be 'bits', 'vectors' or 'percentage', default is 'vectors'
  * 
  * - `<dataset_file_path>`: sets dataset file path, argument is mandatory, file is expected to be in ARFF format
  *
@@ -73,7 +77,7 @@ void ArgParser::parse(int argc, char** argv) {
         throw invalid_argument("No arguments specified");
     }
 
-    if (argc > 37) { // program_name + dataset_name + 17 * (flag + arg) + optional help flag = 37
+    if (argc > 41) { // program_name + dataset_name + 19 * (flag + arg) + optional help flag = 41
         throw invalid_argument("Too many arguments");
     }
 
@@ -459,6 +463,54 @@ void ArgParser::parse(int argc, char** argv) {
             }
 
             settings.setMutationRate(mutationRate);
+        } else if ((string)argv[i] == "-M" || (string)argv[i] == "--mutation-strategy") {
+            if (mutationStrategy_f) {
+                throw invalid_argument("Duplicate argument -M/--mutation-strategy");
+            }
+
+            mutationStrategy_f = true;
+            i++;
+
+            if (i >= argc) {
+                throw invalid_argument("Missing value for argument -M/--mutation-strategy");
+            }
+
+            string msMode = argv[i];
+            if (msMode == "any") {
+                settings.setMutationStrategy(ANY);
+            } else if (msMode == "noduplicate") {
+                settings.setMutationStrategy(ANY_NO_DUPLICATE);
+            } else if (msMode == "untilactive") {
+                settings.setMutationStrategy(UNTIL_ACTIVE_CHANGED);
+            } else if (msMode == "activestatic") {
+                settings.setMutationStrategy(ONLY_ACTIVE_STATIC);
+            } else if (msMode == "activeupdate") {
+                settings.setMutationStrategy(ONLY_ACTIVE_UPDATING);
+            } else {
+                throw invalid_argument("Invalid value for argument -M/--mutation-strategy, expected 'any', 'noduplicate', 'untilactive', 'activestatic' or 'activeupdate'");
+            }
+        } else if ((string)argv[i] == "-f" || (string)argv[i] == "--fitness-function") {
+            if (fitnessFunction_f) {
+                throw invalid_argument("Duplicate argument -f/--fitness-function");
+            }
+
+            fitnessFunction_f = true;
+            i++;
+
+            if (i >= argc) {
+                throw invalid_argument("Missing value for argument -f/--fitness-function");
+            }
+
+            string ffMode = argv[i];
+            if (ffMode == "bits") {
+                settings.setFitnessFunction(WRONG_BITS);
+            } else if (ffMode == "vectors") {
+                settings.setFitnessFunction(WRONG_VECTORS);
+            } else if (ffMode == "percentage") {
+                settings.setFitnessFunction(PERCENTAGE_OF_WV);
+            } else {
+                throw invalid_argument("Invalid value for argument -f/--fitness-function, expected 'bits', 'vectors' or 'percentage'");
+            }
         } else {
             if (datasetFilePath_f) {
                 throw invalid_argument("Duplicate dataset file path argument");

@@ -140,3 +140,12 @@ All notable changes to this project
 ### Changed
  - rewritten `runSettings` methods with exceptions
  - trivial getter and setter methods for `runSettings` class moved to header file
+
+## [1.0.0] - 2026-04-23
+### Added
+ - Command-line parameter support for setting the mutation strategy and fitness function
+
+### Changed
+ - **Major Milestone (Initial Stable Release):**
+   - program is now fully parameterizable - all program setting, converter and CGP parameters can be configured entirely via command-line arguments
+   - all default values and static structural limits are centralized into `constants.hpp` for easier maintenance and customization

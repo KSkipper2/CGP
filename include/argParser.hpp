@@ -66,6 +66,8 @@ class ArgParser {
         bool rows_f = false;
         bool levelsBack_f = false;
         bool mutationRate_f = false;
+        bool mutationStrategy_f = false;
+        bool fitnessFunction_f = false;
         bool datasetFilePath_f = false;
 
         // arguments

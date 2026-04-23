@@ -29,17 +29,20 @@ struct RunResult_s {
     
     double accuracy;
     uint32_t topFitness;
-    // string usedFitnessFunc; // TODO
     uint32_t activeNodesCnt;
     uint32_t transistorCnt;
     map<string, uint32_t> gateCnt;
+    string usedMutationFunc;
+    string usedFitnessFunc;
     // double avgActiveMutatedPerGen; // TODO
-    // string usedMutationFunc; // TODO 
 };
 
 class CGPRunner {
     private:
         RunSettings settings;
+
+        void makeCSVheader(ofstream& file);
+        void makeCSVentry(ofstream& file, const RunResult_s& result);
 
         RunResult_s runCGP(uint32_t runID, bool disableOutput);
 

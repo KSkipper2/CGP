@@ -26,7 +26,68 @@ using namespace std;
 
 static mutex printMutex;
 
+void printFormatedTime(double seconds) {
+    long long totalSeconds = static_cast<long long>(seconds);
+    long long hours = totalSeconds / 3600;
+    long long minutes = (totalSeconds % 3600) / 60;
+    long long secs = totalSeconds % 60;
+
+    cout << std::setfill('0') << std::setw(2) << hours << ":"
+         << std::setfill('0') << std::setw(2) << minutes << ":"
+         << std::setfill('0') << std::setw(2) << secs;
+}
+
+string getThresholdModeName(ThresholdMode mode) {
+    if (mode == QUANTIZATION) return "quantization";
+    else if (mode == QUANTILES) return "quantiles";
+    else return "kmeans";
+}
+
+string getEncodingModeName(EncodingMode mode) {
+    if (mode == BINARY) return "binary";
+    else if (mode == GRAY_CODE) return "gray";
+    else return "onehot";
+}
+
 CGPRunner::CGPRunner(RunSettings settings) : settings(settings) {}
+
+
+void CGPRunner::makeCSVheader(ofstream& file) {
+    file << "seed,runTime,accuracy,topFitness,activeNodesCnt,transistorCnt,"
+         << "andGate:cnt,orGate:cnt,xorGate:cnt,bufGate:cnt,notGate:cnt,addGate:cnt,"
+         << "cgpBitwidth,trainingDataRatio,maxBitsPerInput,maxBitsPerOutput,inputEncodMode,inputThresMode,outputEncodMode,outputThresMode,populationCnt,generationCnt,columns,rows,levelsBack,mutationRate,mutationStrategy,fitnessFunction" << endl;
+}
+
+void CGPRunner::makeCSVentry(ofstream& file, const RunResult_s& result){
+    file << result.seed << ","
+         << result.runTime << ","
+         << result.accuracy << ","
+         << result.topFitness << ","
+         << result.activeNodesCnt << ","
+         << result.transistorCnt << ",";
+
+    for (const auto& [gateName, gateCount] : result.gateCnt) {
+        file << gateName << ":" << gateCount << "," ;
+    }
+
+    RunSettings_s runSettings = settings.getRunSettings();
+    file << runSettings.cgpBitwidth << ","
+         << runSettings.trainingDataRatio << ","
+         << runSettings.maxBitsPerInput << ","
+         << runSettings.maxBitsPerOutput << ","
+         << getEncodingModeName(runSettings.inputEncodMode) << ","
+         << getThresholdModeName(runSettings.inputThresMode) << ","
+         << getEncodingModeName(runSettings.outputEncodMode) << ","
+         << getThresholdModeName(runSettings.outputThresMode) << ","
+         << runSettings.populationCnt << ","
+         << runSettings.generationCnt << ","
+         << runSettings.columns << ","
+         << runSettings.rows << ","
+         << runSettings.levelsBack << ","
+         << runSettings.mutationRate << ","
+         << result.usedMutationFunc << ","
+         << result.usedFitnessFunc << endl;
+}
 
 RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
     uint32_t seed = settings.getSeed() != 0 ? settings.getSeed() + runID : random_device{}() + runID; // ensures different seeds for parallel runs that possibly start at the same time
@@ -52,7 +113,9 @@ RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
         .topFitness = numeric_limits<uint32_t>::max(),
         .activeNodesCnt = 0,
         .transistorCnt = 0,
-        .gateCnt = {}
+        .gateCnt = {},
+        .usedMutationFunc = "",
+        .usedFitnessFunc = ""
     };
 
     try {
@@ -98,6 +161,8 @@ RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
         result.activeNodesCnt = cgp.getActiveNodesCnt();
         result.transistorCnt = cgp.getTransistorCnt();
         result.gateCnt = cgp.getGateCnt();
+        result.usedMutationFunc = cgp.getUsedMutationFunc();
+        result.usedFitnessFunc = cgp.getUsedFitnessFunc();
 
         LOG("CGP run completed in " << CGPRunTime << " s");
         LOG("Accuracy: " << (result.accuracy * 100.0) << " %");
@@ -124,16 +189,10 @@ int CGPRunner::singleRun() {
     RunResult_s result = runCGP(0, false);
     double runTime = TIME_ELAPSED(startTime);
 
-    // TODO function for this
-    long long totalSeconds = static_cast<long long>(runTime);
-    long long hours = totalSeconds / 3600;
-    long long minutes = (totalSeconds % 3600) / 60;
-    long long seconds = totalSeconds % 60;
+    cout << "Application finished in ";
+    printFormatedTime(runTime);
+    cout << " \n";
 
-    cout << "Application finished in "
-           << std::setfill('0') << std::setw(2) << hours << ":"
-           << std::setfill('0') << std::setw(2) << minutes << ":"
-           << std::setfill('0') << std::setw(2) << seconds << " \n";
     return result.retVal;
 }
 
@@ -155,9 +214,7 @@ int CGPRunner::batchRun() {
 
     // Write CSV header if file is new
     if (isNewFile) {
-        experimentResults << "seed,runTime,accuracy,topFitness,activeNodesCnt,transistorCnt,"
-                          << "andGate:cnt,orGate:cnt,xorGate:cnt,bufGate:cnt,notGate:cnt,addGate:cnt,"
-                          << "cgpBitwidth,trainingDataRatio,maxBitsPerInput,maxBitsPerOutput,inputEncodMode,inputThresMode,outputEncodMode,outputThresMode,populationCnt,generationCnt,columns,rows,levelsBack,mutationRate\n";
+        makeCSVheader(experimentResults);
     }
 
     vector<future<RunResult_s>> threads;
@@ -180,62 +237,16 @@ int CGPRunner::batchRun() {
 
         cout << "Thread " << i << " completed. Accuracy: " << (result.accuracy * 100.0) << " %, Run time: " << result.runTime << " s" << endl;
 
-        experimentResults << result.seed << ","
-                          << result.runTime << ","
-                          << result.accuracy << ","
-                          << result.topFitness << ","
-                          << result.activeNodesCnt << ","
-                          << result.transistorCnt << ",";
-        
-        for (const auto& [gateName, gateCount] : result.gateCnt) {
-            experimentResults << gateName << ":" << gateCount << "," ;
-        }
-
-        // TODO make function elsewhere
-        auto getTMName = [](ThresholdMode mode) -> string {
-            if (mode == QUANTIZATION) return "Quantization";
-            else if (mode == QUANTILES) return "Quantiles";
-            else return "K-Means";
-        };
-
-        auto getEMName = [] (EncodingMode mode) -> string {
-            if (mode == BINARY) return "Binary";
-            else if (mode == GRAY_CODE) return "Gray code";
-            else return "One-hot";
-        };
-
-        RunSettings_s runSettings = settings.getRunSettings();
-        experimentResults << runSettings.cgpBitwidth << ","
-                          << runSettings.trainingDataRatio << ","
-                          << runSettings.maxBitsPerInput << ","
-                          << runSettings.maxBitsPerOutput << ","
-                          << getEMName(runSettings.inputEncodMode) << ","
-                          << getTMName(runSettings.inputThresMode) << ","
-                          << getEMName(runSettings.outputEncodMode) << ","
-                          << getTMName(runSettings.outputThresMode) << ","
-                          << runSettings.populationCnt << ","
-                          << runSettings.generationCnt << ","
-                          << runSettings.columns << ","
-                          << runSettings.rows << ","
-                          << runSettings.levelsBack << ","
-                          << runSettings.mutationRate;
-
-        experimentResults << "\n";
+        makeCSVentry(experimentResults, result);
     }
 
     experimentResults.close();
 
     double runTime = TIME_ELAPSED(startTime);
-    // TODO function for this
-    long long totalSeconds = static_cast<long long>(runTime);
-    long long hours = totalSeconds / 3600;
-    long long minutes = (totalSeconds % 3600) / 60;
-    long long seconds = totalSeconds % 60;
 
-    cout << "Application finished in "
-           << std::setfill('0') << std::setw(2) << hours << ":"
-           << std::setfill('0') << std::setw(2) << minutes << ":"
-           << std::setfill('0') << std::setw(2) << seconds << " \n";
+    cout << "Application finished in ";
+    printFormatedTime(runTime);
+    cout << " \n";
 
     return retVal;
 }

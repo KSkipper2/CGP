@@ -46,6 +46,7 @@ using genotype_t = vector<uint32_t>;
 
 class CGP {
     public:
+        using mutationCb_t = genotype_t (CGP::*)();
         using fitnessCb_t = uint32_t (CGP::*)(vector<bitSlice_s>, vector<bitSlice_s>, uint64_t);
     
     private:
@@ -55,6 +56,8 @@ class CGP {
         uint32_t columns;
         uint32_t rows;
         uint32_t levelsBack;
+        mutationCb_t mutationStrategy;
+        fitnessCb_t fitnessFunction;
 
         vector<LogicGate *> lut;
         uint32_t funcCnt;
@@ -70,6 +73,8 @@ class CGP {
         double accuracy = 0.0;
         uint32_t topFitness;
         uint32_t activeNodeCnt = 0;
+        string usedMutationFunc;
+        string usedFitnessFunc;
         uint32_t incorrectTestVectorCnt = 0; // TODO
 
         mt19937 rng;
@@ -112,6 +117,8 @@ class CGP {
         uint32_t getActiveNodesCnt() const { return activeNodeCnt; }
         uint32_t getTransistorCnt() const;
         map<string, uint32_t> getGateCnt() const;
+        string getUsedMutationFunc() const { return usedMutationFunc; }
+        string getUsedFitnessFunc() const { return usedFitnessFunc; }
 
         void generateChFile(const RunSettings_s& runSettings, double runTime, uint32_t runID) const;
 

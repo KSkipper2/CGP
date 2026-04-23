@@ -18,15 +18,24 @@
 #define DEFAULT_EXPERIMENT_RESULTS_FILE_NAME "cgp_experiment_results"
 
 // Data Converter
-#define DEFAULT_CGP_BITWIDTH        1
-#define DEFAULT_TRAINING_DATA_RATIO 80
-#define DEFAULT_MAX_BITS_PER_INPUT  4
-#define DEFAULT_MAX_BITS_PER_OUTPUT 8
+#define DEFAULT_CGP_BITWIDTH          1
+#define DEFAULT_TRAINING_DATA_RATIO   80
+#define DEFAULT_MAX_BITS_PER_INPUT    4
+#define DEFAULT_MAX_BITS_PER_OUTPUT   8
+#define DEFAULT_INPUT_ENCODING_MODE   BINARY
+#define DEFAULT_INPUT_THRESHOLD_MODE  QUANTIZATION
+#define DEFAULT_OUTPUT_ENCODING_MODE  ONE_HOT
+#define DEFAULT_OUTPUT_THRESHOLD_MODE QUANTIZATION 
 
 // CGP
-#define DEFAULT_POPULATION_CNT 4        // LAMBDA
-#define DEFAULT_GENERATION_CNT 10000
-#define DEFAULT_MUTATION_RATE  0.03      // μ_r
+// NOTE: if default mutation strategy is changed, default mutation rate must be changed accordingly (see MutationStrategy declaration for details)
+#define DEFAULT_POPULATION_CNT             4
+#define DEFAULT_GENERATION_CNT             10000
+#define DEFAULT_MUTATION_RATE              0.03
+#define DEFAULT_MUTATION_STRATEGY          UNTIL_ACTIVE_CHANGED
+#define DEFAULT_MUTATION_STRATEGY_CALLBACK &CGP::mutateUntilActiveChanged
+#define DEFAULT_FITNESS_FUNCTION           WRONG_VECTORS
+#define DEFAULT_FITNESS_FUNCTION_CALLBACK  &CGP::fitnessWrongVectors
 
 
 // LIMITS

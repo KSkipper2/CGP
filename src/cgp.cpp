@@ -50,6 +50,50 @@ CGP::CGP(CGPConfig config, CGPData& cgpData, uint32_t seed) :  data(cgpData), to
     rows = config.rows > 0 ? config.rows : data.n_i + data.n_o;                                     // heuristic for setting rows based on number of inputs and outputs
     levelsBack = config.levelsBack > 0 ? config.levelsBack : columns / 3;                           // heuristic for setting levels back based on number of columns
 
+    switch (config.mutationStrategy) {
+        case ANY:
+            mutationStrategy = &CGP::mutateAnything;
+            usedMutationFunc = "any";
+            break;
+        case ANY_NO_DUPLICATE:
+            mutationStrategy = &CGP::mutateAnyNoDuplicate;
+            usedMutationFunc = "noduplicate";
+            break;
+        case UNTIL_ACTIVE_CHANGED:
+            mutationStrategy = &CGP::mutateUntilActiveChanged;
+            usedMutationFunc = "untilactive";
+            break;
+        case ONLY_ACTIVE_STATIC:
+            mutationStrategy = &CGP::mutateOnlyActiveStatic;
+            usedMutationFunc = "activestatic";
+            break;
+        case ONLY_ACTIVE_UPDATING:
+            mutationStrategy = &CGP::mutateOnlyActiveUpdating;
+            usedMutationFunc = "activeupdate";
+            break;
+        default:
+            cerr << "WARNING: Invalid mutation strategy, setting to default value 'until active changed'" << endl;
+            mutationStrategy = DEFAULT_MUTATION_STRATEGY_CALLBACK;
+    }
+
+    switch (config.fitnessFunction) {
+        case WRONG_BITS:
+            fitnessFunction = &CGP::fitnessWrongBits;
+            usedFitnessFunc = "bits";
+            break;
+        case WRONG_VECTORS:
+            fitnessFunction = &CGP::fitnessWrongVectors;
+            usedFitnessFunc = "vectors";
+            break;
+        case PERCENTAGE_OF_WV:
+            fitnessFunction = &CGP::fitnessPercentageOfWV;
+            usedFitnessFunc = "percentage";
+            break;
+        default:
+            cerr << "WARNING: Invalid fitness function, setting to default value 'wrong vectors'" << endl;
+            fitnessFunction = DEFAULT_FITNESS_FUNCTION_CALLBACK;
+    }
+
     uint32_t bitwidth = config.cgpBitwidth;
     if (bitwidth == 0 || bitwidth > MAX_CGP_BITWIDTH) { // 64 % bitdwidth != 0
         cerr << "WARNING: CGP bitwidth should be between 1 and " << MAX_CGP_BITWIDTH << ", setting to default value " << DEFAULT_CGP_BITWIDTH << endl;
@@ -605,7 +649,7 @@ void CGP::generateInitialPopulation() {
 
 void CGP::generateOffspring() {
     for (uint32_t i = 1; i < populationCnt; i++) {
-        genotypes[i] = mutateOnlyActiveStatic();
+        genotypes[i] = (this->*mutationStrategy)();
     }
 }
 
@@ -614,7 +658,7 @@ bool CGP::selectFittest() {
     int bestIndex = 0;
 
     for (uint32_t i = 0; i < 1 + populationCnt; i++) {
-        uint32_t fitness = evaluateFitness(genotypes[i], data.trainingData, data.trainingDataCnt, &CGP::fitnessWrongVectors);
+        uint32_t fitness = evaluateFitness(genotypes[i], data.trainingData, data.trainingDataCnt, this->fitnessFunction);
 
         if (i == 0 || fitness < bestFitness) {
             bestFitness = fitness;
@@ -624,7 +668,6 @@ bool CGP::selectFittest() {
 
     genotypes[0] = genotypes[bestIndex];
 
-    // cout << "Best fitness in generation: " << bestFitness << endl;
     topFitness = bestFitness;
     return bestFitness == 0;
 }
@@ -679,13 +722,6 @@ void CGP::run() {
 
     assessAccuracy();
     activeNodeCnt = getActiveNodes(genotypes[0]).size();
-
-    // if (solutionFound) {
-    //     cout << "Solution found in generation " << generation << endl;
-    // } else {
-    //     cout << "Maximum number of generations reached (" << generationCnt << "), solution not found" << endl;
-    //     cout << "Top fitness: " << topFitness << endl;
-    // }
 }
 
 /**
@@ -983,7 +1019,7 @@ void CGP::generateChFile(const RunSettings_s& runSettings, double runTime, uint3
     // nodes
     for (uint32_t i = 0; i < columns * rows; i++) {
         uint32_t nodeIndex = i * (1 + FIXED_ARITY);
-        uint32_t funcGene = genotypes[0][nodeIndex];    // TODO gate mapping
+        uint32_t funcGene = genotypes[0][nodeIndex];    // TODO gate mapping for cgpviewer.exe
         uint32_t connGene1 = genotypes[0][nodeIndex + 1];
         uint32_t connGene2 = genotypes[0][nodeIndex + 2];
 
