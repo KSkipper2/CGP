@@ -56,6 +56,57 @@ enum EncodingMode {
     ONE_HOT
 };
 
+/**
+ * @brief Mutation strategies for CGP evolution
+ * 
+ * Mutation strategy determines how offspring genotype is mutated from parent genotype during evolution, more specifically
+ * which genes are mutated and how they are selected.
+ * 
+ * Mutation rate must be set appropriately for selected mutation strategy, mutation strategies that mutate only active genes require significantly lower mutation rate
+ * (observed factor is 1/10), otherwise mutations are too disruptive and evolution resembles random search.
+ * 
+ * Mutation strategies:
+ * 
+ * - `ANY`: randomly mutates selected number of genes without any restrictions, can mutate same gene multiple times, mutates both active and inactive genes
+ * 
+ * - `ANY_NO_DUPLICATE`: randomly mutates selected number of genes without any restrictions, doesn't mutate same gene multiple times, mutates both active and inactive genes
+ * 
+ * - `UNTIL_ACTIVE_CHANGED`: randomly mutates selected number of genes, mutates both active and inactive genes, but mutation process is repeated until at least one active node is changed
+ * 
+ * - `ONLY_ACTIVE_STATIC`: randomly mutates selected number of genes, only from active nodes, doesn't mutate same gene multiple times, active genes are not recalculated after each mutation,
+ * they are determined once at the beginning of mutation process; if number of genes to mutate is greater than (activeGeneCnt + n_o), rest of mutated genes will be not active, but all active
+ * genes will be mutated
+ * 
+ * - `ONLY_ACTIVE_UPDATING`: randomly mutates selected number of genes, only from active nodes, doesn't mutate same gene multiple times, active genes are recalculated after each connection/output gene mutation
+ * (NOTE: this method is not optimized and is very computationally expensive, it is not recommended to use it)
+ */
+enum MutationStrategy {
+    ANY,
+    ANY_NO_DUPLICATE,
+    UNTIL_ACTIVE_CHANGED,
+    ONLY_ACTIVE_STATIC,
+    ONLY_ACTIVE_UPDATING
+};
+
+/**
+ * @brief Fitness function types for CGP evaluation
+ * 
+ * Fitness function is used for evaluating 'fitness' score of genotypes during evolution.
+ * 
+ * Fitness functions:
+ * 
+ * - `WRONG_BITS`: counts number of incorrectly classified bits in test data (0 is best fitness)
+ * 
+ * - `WRONG_VECTORS`: counts number of incorrectly classified data instances in test data (0 is best fitness)
+ * 
+ * - `PERCENTAGE_OF_WV`: calculates percentage of incorrectly classified data instances in test data (0 is best fitness)
+ */
+enum FitnessFunction {
+    WRONG_BITS,
+    WRONG_VECTORS,
+    PERCENTAGE_OF_WV
+};
+
 struct DataConverterConfig {
     uint32_t cgpBitwidth = DEFAULT_CGP_BITWIDTH;
     uint32_t trainingDataRatio = DEFAULT_TRAINING_DATA_RATIO;
@@ -76,6 +127,8 @@ struct CGPConfig {
     uint32_t rows = 0;
     uint32_t levelsBack = 0;
     double mutationRate = DEFAULT_MUTATION_RATE;
+    MutationStrategy mutationStrategy = UNTIL_ACTIVE_CHANGED;
+    FitnessFunction fitnessFunction = WRONG_VECTORS;
 };
 
 struct RunSettings_s {
@@ -95,6 +148,8 @@ struct RunSettings_s {
     uint32_t rows = 0;
     uint32_t levelsBack = 0;
     double mutationRate = DEFAULT_MUTATION_RATE;
+    MutationStrategy mutationStrategy = UNTIL_ACTIVE_CHANGED;
+    FitnessFunction fitnessFunction = WRONG_VECTORS;
     string datasetFilePath = "";
 };
 
@@ -121,35 +176,39 @@ class RunSettings {
         uint32_t rows = 0;
         uint32_t levelsBack = 0;
         double mutationRate = DEFAULT_MUTATION_RATE;
+        MutationStrategy mutationStrategy = UNTIL_ACTIVE_CHANGED;
+        FitnessFunction fitnessFunction = WRONG_VECTORS;
         string datasetFilePath = "";
 
     public:
         RunSettings() = default;
         ~RunSettings() = default;
 
-        bool setSeed(uint32_t seed);
-        bool setThreadCnt(uint32_t cnt);
-        bool setExperimentFileName(const string& name);
-        bool setCGPBitwidth(uint32_t bitwidth);
-        bool setTrainingDataRatio(uint32_t ratio);
-        bool setMaxBitsPerInput(uint32_t bits);
-        bool setMaxBitsPerOutput(uint32_t bits);
-        void setInputEncodMode(EncodingMode mode);
-        void setInputThresMode(ThresholdMode mode);
-        void setOutputEncodMode(EncodingMode mode);
-        void setOutputThresMode(ThresholdMode mode);
-        bool setPopulationCnt(uint32_t cnt);
-        bool setGenerationCnt(uint64_t cnt);
-        bool setColumns(uint32_t cols);
-        bool setRows(uint32_t r);
-        bool setLevelsBack(uint32_t levels);
-        bool setMutationRate(double rate);
-        bool setDatasetFilePath(const string& path);
+        void setSeed(uint32_t s) { seed = s; };
+        void setThreadCnt(uint32_t cnt);
+        void setExperimentFileName(const string& name);
+        void setCGPBitwidth(uint32_t bitwidth);
+        void setTrainingDataRatio(uint32_t ratio);
+        void setMaxBitsPerInput(uint32_t bits);
+        void setMaxBitsPerOutput(uint32_t bits);
+        void setInputEncodMode(EncodingMode mode) { inputEncodMode = mode; }
+        void setInputThresMode(ThresholdMode mode) { inputThresMode = mode; }
+        void setOutputEncodMode(EncodingMode mode) { outputEncodMode = mode; }
+        void setOutputThresMode(ThresholdMode mode) { outputThresMode = mode; }
+        void setPopulationCnt(uint32_t cnt);
+        void setGenerationCnt(uint64_t cnt);
+        void setColumns(uint32_t cols);
+        void setRows(uint32_t r);
+        void setLevelsBack(uint32_t levels);
+        void setMutationRate(double rate);
+        void setMutationStrategy(MutationStrategy strategy) { mutationStrategy = strategy; }
+        void setFitnessFunction(FitnessFunction function) { fitnessFunction = function; }
+        void setDatasetFilePath(const string& path);
 
-        uint32_t getSeed() const;
-        uint32_t getThreadCnt() const;
-        string getExperimentName() const;
-        string getDatasetFilePath() const;
+        uint32_t getSeed() const { return seed; };
+        uint32_t getThreadCnt() const { return threadCnt; };
+        string getExperimentName() const { return experimentResultFileName; };
+        string getDatasetFilePath() const { return datasetFilePath; };
         DataConverterConfig getDataConverterConfig() const;
         CGPConfig getCGPConfig() const;
         RunSettings_s getRunSettings() const;

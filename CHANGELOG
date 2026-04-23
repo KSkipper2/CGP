@@ -130,4 +130,13 @@ All notable changes to this project
 ### Fixed
  - duplicite thresholds are now correctly discarded
  - converted data values are now padded with zeros so as to correspond to cgpBitwidth (bits needed for encoding now must be multiples of cgpBitwidth)
-   
+
+
+## [0.9.1] - 2026-04-23
+### Added
+ - enum types for fitness functions and mutation strategies
+ - added support for new enum types in `runSettings` class
+
+### Changed
+ - rewritten `runSettings` methods with exceptions
+ - trivial getter and setter methods for `runSettings` class moved to header file
