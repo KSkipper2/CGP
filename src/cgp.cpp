@@ -655,22 +655,21 @@ void CGP::generateOffspring() {
 }
 
 bool CGP::selectFittest() {
-    uint32_t bestFitness = 0;
     int bestIndex = 0;
 
-    for (uint32_t i = 0; i < 1 + populationCnt; i++) {
+    // evaluate offspring fitness
+    for (uint32_t i = 1; i < 1 + populationCnt; i++) {
         uint32_t fitness = evaluateFitness(genotypes[i], data.trainingData, data.trainingDataCnt, this->fitnessFunction);
 
-        if (i == 0 || fitness < bestFitness) {
-            bestFitness = fitness;
+        if (fitness < topFitness) {
+            topFitness = fitness;
             bestIndex = i;
         }
     }
 
     genotypes[0] = genotypes[bestIndex];
 
-    topFitness = bestFitness;
-    return bestFitness == 0;
+    return topFitness == 0;
 }
 
 void CGP::assessAccuracy() {
