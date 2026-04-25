@@ -27,6 +27,7 @@
 #include "datasetParser.hpp"
 #include "argParser.hpp"
 #include "fileHandler.hpp"
+#include "helperFunctions.hpp"
 
 using namespace std;
 
@@ -756,14 +757,10 @@ void CGP::getResult(string saveToFilePath, const Dataset& dataset, const DataCon
     *outStream << "    Training data instances: " << data.trainingDataCnt << "\n";
     *outStream << "    Test data instances: " << data.testDataCnt << "\n";
     *outStream << "  Data conversion:" << "\n";
-    string ic = (dcConfig.inputEncodMode == BINARY) ? "BINARY" : (dcConfig.inputEncodMode == GRAY_CODE) ? "GRAY_CODE" : "ONE_HOT";
-    string it = (dcConfig.inputThresMode == QUANTIZATION) ? "QUANTIZATION" : (dcConfig.inputThresMode == QUANTILES) ? "QUANTILES" : "K-MEANS";
-    string oc = (dcConfig.outputEncodMode == BINARY) ? "BINARY" : (dcConfig.outputEncodMode == GRAY_CODE) ? "GRAY_CODE" : "ONE_HOT";
-    string ot = (dcConfig.outputThresMode == QUANTIZATION) ? "QUANTIZATION" : (dcConfig.outputThresMode == QUANTILES) ? "QUANTILES" : "K-MEANS";
-    *outStream << "    Input encoding mode: " << ic << "\n";
-    *outStream << "    Input threshold mode: " << it << "\n";
-    *outStream << "    Output encoding mode: " << oc << "\n";
-    *outStream << "    Output threshold mode: " << ot << "\n";
+    *outStream << "    Input encoding mode: " << getEncodingModeName(dcConfig.inputEncodMode) << "\n";
+    *outStream << "    Input threshold mode: " << getThresholdModeName(dcConfig.inputThresMode) << "\n";
+    *outStream << "    Output encoding mode: " << getEncodingModeName(dcConfig.outputEncodMode) << "\n";
+    *outStream << "    Output threshold mode: " << getThresholdModeName(dcConfig.outputThresMode) << "\n";
     *outStream << "    Thresholds:" << "\n";
     for (size_t i = 0; i < attributeThresholds.size() - 1; i++) {
         threshold_s& thres = attributeThresholds[i];
@@ -969,17 +966,9 @@ void CGP::generateChFile(const RunSettings_s& runSettings, double runTime, uint3
     chFile << "#   rows=" << rows << "\n";
     chFile << "#   levelsBack=" << levelsBack << "\n";
     chFile << "#   mutationRate=" << runSettings.mutationRate << "\n";
-
-    long long totalSeconds = static_cast<long long>(runTime);
-    long long hours = totalSeconds / 3600;
-    long long minutes = (totalSeconds % 3600) / 60;
-    long long seconds = totalSeconds % 60;
-
     chFile << "# Run results: " << "\n";
-    chFile << "#   run time: "
-           << std::setfill('0') << std::setw(2) << hours << ":"
-           << std::setfill('0') << std::setw(2) << minutes << ":"
-           << std::setfill('0') << std::setw(2) << seconds << "\n";
+    chFile << "#   run time: ";
+    printFormatedTime(chFile, runTime);
     chFile << "#   accuracy: " << fixed << setprecision(2) << (accuracy * 100.0) << " %\n";
     chFile << "#   top fitness: " << topFitness << "\n";
     chFile << "#   active nodes: " << activeNodeCnt << "\n";

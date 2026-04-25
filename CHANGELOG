@@ -149,3 +149,12 @@ All notable changes to this project
  - **Major Milestone (Initial Stable Release):**
    - program is now fully parameterizable - all program setting, converter and CGP parameters can be configured entirely via command-line arguments
    - all default values and static structural limits are centralized into `constants.hpp` for easier maintenance and customization
+
+
+## [1.0.1] - 2026-04-25
+### Added
+ - separate file for helper functions used across the project
+ - helper functions for converting enum values into string
+
+### Fixed
+ - default values in help message replaced with respective macros

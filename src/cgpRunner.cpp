@@ -21,33 +21,12 @@
 #include "dataConverter.hpp"
 #include "debugPrints.hpp"
 #include "cgp.hpp"
+#include "helperFunctions.hpp"
 
 using namespace std;
 
+
 static mutex printMutex;
-
-void printFormatedTime(double seconds) {
-    long long totalSeconds = static_cast<long long>(seconds);
-    long long hours = totalSeconds / 3600;
-    long long minutes = (totalSeconds % 3600) / 60;
-    long long secs = totalSeconds % 60;
-
-    cout << std::setfill('0') << std::setw(2) << hours << ":"
-         << std::setfill('0') << std::setw(2) << minutes << ":"
-         << std::setfill('0') << std::setw(2) << secs;
-}
-
-string getThresholdModeName(ThresholdMode mode) {
-    if (mode == QUANTIZATION) return "quantization";
-    else if (mode == QUANTILES) return "quantiles";
-    else return "kmeans";
-}
-
-string getEncodingModeName(EncodingMode mode) {
-    if (mode == BINARY) return "binary";
-    else if (mode == GRAY_CODE) return "gray";
-    else return "onehot";
-}
 
 CGPRunner::CGPRunner(RunSettings settings) : settings(settings) {}
 
@@ -190,7 +169,7 @@ int CGPRunner::singleRun() {
     double runTime = TIME_ELAPSED(startTime);
 
     cout << "Application finished in ";
-    printFormatedTime(runTime);
+    printFormatedTime(cout, runTime);
     cout << " \n";
 
     return result.retVal;
@@ -245,7 +224,7 @@ int CGPRunner::batchRun() {
     double runTime = TIME_ELAPSED(startTime);
 
     cout << "Application finished in ";
-    printFormatedTime(runTime);
+    printFormatedTime(cout, runTime);
     cout << " \n";
 
     return retVal;
