@@ -686,6 +686,8 @@ void CGP::assessAccuracy() {
 void CGP::run() {
     generateInitialPopulation();
 
+    // evaluate initial parent (not evalutated in selectFittest())
+    topFitness = evaluateFitness(genotypes[0], data.trainingData, data.trainingDataCnt, this->fitnessFunction);
     selectFittest();
     // debug
     DEBUG_PRINT("Initial top fitness: " << topFitness);

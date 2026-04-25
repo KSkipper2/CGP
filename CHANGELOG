@@ -163,3 +163,8 @@ All notable changes to this project
 ## [1.0.2] - 2026-04-25
 ### Changed
  - fitness evaluation optimized by not evaluating the parent chromosome again (parent evaluated when selected as the fittest, thus topFitness is his fitness)
+
+
+## [1.0.3] - 2026-04-26
+### Fixed
+ - parent evaluation in initial population (after previous optimization, parent genotype is not evaluated in `selectFittest()`)
