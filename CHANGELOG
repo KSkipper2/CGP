@@ -158,3 +158,8 @@ All notable changes to this project
 
 ### Fixed
  - default values in help message replaced with respective macros
+
+
+## [1.0.2] - 2026-04-25
+### Changed
+ - fitness evaluation optimized by not evaluating the parent chromosome again (parent evaluated when selected as the fittest, thus topFitness is his fitness)
