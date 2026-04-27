@@ -73,7 +73,16 @@ uint64_t NotGate::compute(uint64_t input1, uint64_t) {
  * 
  *  - bitwidth > 1: LSB: 18 transistors (half adder) + (bitwidth - 2) * 28 transistors (full adder) + MSB: 24 transistors (2x XOR gate)
  */
-AddGate::AddGate(uint32_t bitwidth) : LogicGate("ADD", bitwidth == 1 ? 12 : 18 + (bitwidth - 2) * 28 + 24), bitwidth(bitwidth) {}
+AddGate::AddGate(uint32_t bitwidth) : LogicGate("ADD", bitwidth == 1 ? 12 : 18 + (bitwidth - 2) * 28 + 24), bitwidth(bitwidth) {
+    // precompute mask for bitwidth groups
+    // for bitwidth = 2: mask = ... 0011 0011 0011 0011 ...
+    // for bitwidth = 4: mask = ... 0000 1111 0000 1111 ...
+    mask = 0;
+    uint64_t pattern = (1ULL << bitwidth) - 1;
+    for (uint32_t i = 0; i < (64 / bitwidth) / 2; i++) {
+        mask = (mask << 2 * bitwidth) | pattern;
+    }
+}
 
 /**
  * @brief Computes addition of two inputs in groups of bits defined by bitwidth, without carry out
@@ -84,14 +93,8 @@ uint64_t AddGate::compute(uint64_t input1, uint64_t input2) {
         return input1 ^ input2;
     }
 
-    // mask for bitwidth groups
-    // for bitwidth = 2: mask = ... 0011 0011 0011 0011 ...
-    // for bitwidth = 4: mask = ... 0000 1111 0000 1111 ...
-    uint64_t mask = 0;
-    uint64_t pattern = (1ULL << bitwidth) - 1;
-    for (uint32_t i = 0; i < (64 / bitwidth) / 2; i++) {
-        mask = (mask << 2 * bitwidth) | pattern;
-    }
+    uint64_t oddSum = ((input1 & mask) + (input2 & mask)) & mask;
+    uint64_t evenSum= ((input1 & ~mask) + (input2 & ~mask)) & ~mask;
 
-    return ((input1 + input2) & mask) | ((input1 + input2) & ~mask);
+    return oddSum | evenSum;
 }

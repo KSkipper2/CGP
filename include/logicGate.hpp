@@ -90,6 +90,7 @@ class NotGate : public LogicGate {
 class AddGate : public LogicGate {
     private:
         uint32_t bitwidth;
+        uint64_t mask;
     public:
         AddGate(uint32_t bitwidth);
         uint64_t compute(uint64_t input1, uint64_t input2) override;
