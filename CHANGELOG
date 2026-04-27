@@ -168,3 +168,10 @@ All notable changes to this project
 ## [1.0.3] - 2026-04-26
 ### Fixed
  - parent evaluation in initial population (after previous optimization, parent genotype is not evaluated in `selectFittest()`)
+
+## [1.0.4] - 2026-04-27
+### Fixed
+ - chFile generation:
+   - fixed incorrectly printed encoding and threshold modes; only enum values (integers) were printed instead of their names
+   - added missing mutation strategy and fitness function
+   - correctly updated seed before printing  

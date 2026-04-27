@@ -956,10 +956,10 @@ void CGP::generateChFile(const RunSettings_s& runSettings, double runTime, uint3
     chFile << "#   trainingDataRatio=" << runSettings.trainingDataRatio << "\n";
     chFile << "#   maxBitsPerInput=" << runSettings.maxBitsPerInput << "\n";
     chFile << "#   maxBitsPerOutput=" << runSettings.maxBitsPerOutput << "\n";
-    chFile << "#   inputEncodMode=" << runSettings.inputEncodMode << "\n";
-    chFile << "#   inputThresMode=" << runSettings.inputThresMode << "\n";
-    chFile << "#   outputEncodMode=" << runSettings.outputEncodMode << "\n";
-    chFile << "#   outputThresMode=" << runSettings.outputThresMode << "\n";
+    chFile << "#   inputEncodMode=" << getEncodingModeName(runSettings.inputEncodMode) << "\n";
+    chFile << "#   inputThresMode=" << getThresholdModeName(runSettings.inputThresMode) << "\n";
+    chFile << "#   outputEncodMode=" << getEncodingModeName(runSettings.outputEncodMode) << "\n";
+    chFile << "#   outputThresMode=" << getThresholdModeName(runSettings.outputThresMode) << "\n";
     chFile << "# CGP config: " << "\n";
     chFile << "#   populationCnt=" << populationCnt << "\n";
     chFile << "#   generationCnt=" << generationCnt << "\n";
@@ -967,6 +967,8 @@ void CGP::generateChFile(const RunSettings_s& runSettings, double runTime, uint3
     chFile << "#   rows=" << rows << "\n";
     chFile << "#   levelsBack=" << levelsBack << "\n";
     chFile << "#   mutationRate=" << runSettings.mutationRate << "\n";
+    chFile << "#   mutationStrategy=" << getMutationStrategyName(runSettings.mutationStrategy) << "\n";
+    chFile << "#   fitnessFunction=" << getFitnessFunctionName(runSettings.fitnessFunction) << "\n";
     chFile << "# Run results: " << "\n";
     chFile << "#   run time: ";
     printFormatedTime(chFile, runTime);
