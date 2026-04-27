@@ -33,7 +33,7 @@ EXPERIMENT_SETTINGS=(
 # 85 * 3 = 255s = 4.25 minutes
 
 for bitwidth in 1 2 4; do
-    CGP_BITWIDTH=("$CGP_EXEC" "--experiment" "CGPBitwidth_${bitwidth}_${DATASET_NAME}" "--bitwidth" "$bitwidth" "${EXPERIMENT_SETTINGS[@]}")
+    CGP_BITWIDTH=("$CGP_EXEC" "--experiment" "CGPBitwidth_${DATASET_NAME}" "--bitwidth" "$bitwidth" "${EXPERIMENT_SETTINGS[@]}")
     echo "${CGP_BITWIDTH[@]}"
     "${CGP_BITWIDTH[@]}"
 done
