@@ -28,8 +28,8 @@ EXPERIMENT_SETTINGS=(
 
 # time estimate:
 # total evaluations: 12 * 400 000
-# avg 0.003/4 seconds/evaluation
-# 12 * 400 000 * 0.00075 = 3600 seconds = 1 hour
+# avg 0.0004375 seconds/evaluation
+# 12 * 400 000 * 0.0004375 = 2100 seconds = 35 minutes
 
 # populationCnt * generationCnt = 400 000
 TOTAL_EVALUATIONS=400000

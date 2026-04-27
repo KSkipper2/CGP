@@ -27,8 +27,8 @@ EXPERIMENT_SETTINGS=(
 
 # time estimate:
 # 3 * 160 000 generations
-# avg 0.003 seconds/generation
-# 480 000 * 0.003 = 1440 seconds = 24 minutes
+# avg 0.00175 seconds/generation
+# 480 000 * 0.00175 = 840 seconds = 14 minutes
 
 for generations in 10000 50000 100000; do
     QUANTIZATION=("$CGP_EXEC" "--experiment" "ThresholdModeComparison_${generations}_${DATASET_NAME}" "-g" "$generations" "--input-thres" "quantization" "${EXPERIMENT_SETTINGS[@]}")

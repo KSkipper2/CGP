@@ -29,8 +29,8 @@ EXPERIMENT_SETTINGS=(
 
 # time estimate:
 # 3 runs
-# generations: 50000, population: 4 -> 150 seconds/run
-# 150s * 3 = 450s = 7.5 minutes
+# 50000 generations -> 85 seconds/run
+# 85 * 3 = 255s = 4.25 minutes
 
 for bitwidth in 1 2 4; do
     CGP_BITWIDTH=("$CGP_EXEC" "--experiment" "CGPBitwidth_${bitwidth}_${DATASET_NAME}" "--bitwidth" "$bitwidth" "${EXPERIMENT_SETTINGS[@]}")

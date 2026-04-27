@@ -26,12 +26,12 @@ EXPERIMENT_SETTINGS=(
 
 # time estimate:
 # 13 runs
-# generations: 10000, population: 4 -> 30 seconds/run
-# 30s * 13 = 390s = 6.5 minutes
+# 10000 generations -> 17 seconds/run
+# 17 * 13 = 221s = 3.68 minutes
 #
 # 7 runs
-# generations: 10000, population: 4 ->  30 seconds/run
-# 30s * 7 = 210s = 3.5 minutes 
+# 10000 generations -> 17 seconds/run
+# 17 * 7 = 119s = 1.98 minutes
 
 TALL_THIN1=("$CGP_EXEC" "--experiment" "GraphTopologies_${DATASET_NAME}" "--rows" "1200" "--columns" "2" "--levels-back" "2" "${EXPERIMENT_SETTINGS[@]}")
 TALL_THIN2=("$CGP_EXEC" "--experiment" "GraphTopologies_${DATASET_NAME}" "--rows" "800" "--columns" "3" "--levels-back" "4" "${EXPERIMENT_SETTINGS[@]}")
