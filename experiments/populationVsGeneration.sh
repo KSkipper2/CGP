@@ -7,6 +7,8 @@
 # author: Jakub Peňás (xpenasj00)
 # date: 13.04.2025
 
+# run as ./experiments/thresholdModeComparison.sh <dataset.arff> <threadCnt>
+
 # script can be only run from root directory of the project (CGP)
 cd "$(dirname "$0")/.." || exit 1
 
@@ -15,12 +17,13 @@ source experiments/common.sh
 
 EXPERIMENT_SETTINGS=(
     "$DATASET_PATH"
-    "--rows" "25"               # TODO as per calibration
-    "--columns" "100"           # TODO as per calibration
-    "--levels-back" "20"        # TODO as per calibration
-    "--input-thres" "kmeans"    # TODO as per experiment results
-    "--mutation-rate" "0.003"
-    "-t" "10"                   # 20
+    "--rows"              "25"
+    "--columns"           "100"
+    "--levels-back"       "20"
+    "--input-thres"       "kmeans"
+    "--mutation-rate"     "0.03"
+    "--mutation-strategy" "untilactive"
+    "-t"                  "$THREAD_CNT"
 )
 
 # time estimate:

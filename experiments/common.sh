@@ -9,15 +9,21 @@
 
 set -eu
 
-if [ $# -ne 1 ]; then
-    echo "Usage: $0 <dataset.arff>"
+if [ $# -ne 2 ]; then
+    echo "Usage: $0 <dataset.arff> <threadCnt>"
     exit 1
 fi
 
 DATASET_PATH=$1
+THREAD_CNT=$2
 
-if [ ! -f "$DATASET_PATH" ]; then
+if [[ ! -f "$DATASET_PATH" ]]; then
     echo "Error: Dataset '$DATASET_PATH' does not exist."
+    exit 1
+fi
+
+if ! [[ "$THREAD_CNT" =~ ^[1-9][0-9]*$ ]]; then
+    echo "Error: Thread count '$THREAD_CNT' is not a valid number, thread count must be a positive integer."
     exit 1
 fi
 

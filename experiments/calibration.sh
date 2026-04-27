@@ -7,6 +7,8 @@
 # author: Jakub Peňás (xpenasj00)
 # date: 11.04.2025
 
+# run as ./experiments/calibration.sh <dataset.arff> <threadCnt>
+
 # script can be only run from root directory of the project (CGP)
 cd "$(dirname "$0")/.." || exit 1
 
@@ -15,9 +17,10 @@ source experiments/common.sh
 
 EXPERIMENT_SETTINGS=(
     "$DATASET_PATH"
-    "--mutation-rate" "0.003"
-    "--generations" "10000"  # 50 000
-    "-t" "10"                # 20
+    "--generations"       "10000"  # 50 000
+    "--mutation-rate"     "0.03"
+    "--mutation-strategy" "untilactive"
+    "-t"                  "$THREAD_CNT"
 )
 
 # time estimate:
@@ -32,7 +35,7 @@ for rows in 5 10 20 40 50 60 70 90 100 120 150 200; do
 done
 
 for columns in 5 10 20 40 50 60 70 90 100 120 150 200; do
-    COLUMN_CALIBRATION=("$CGP_EXEC" "--experiment" "ColumnCalibration_${DATASET_NAME}" "-c" "$columns" "-r" "50" "-l" "75" "${EXPERIMENT_SETTINGS[@]}")
+    COLUMN_CALIBRATION=("$CGP_EXEC" "--experiment" "ColumnCalibration_${DATASET_NAME}" "-c" "$columns" "-r" "70" "-l" "75" "${EXPERIMENT_SETTINGS[@]}")
     echo "${COLUMN_CALIBRATION[@]}"
     "${COLUMN_CALIBRATION[@]}"
 done
