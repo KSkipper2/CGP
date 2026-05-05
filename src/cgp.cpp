@@ -715,7 +715,7 @@ void CGP::run() {
         // debug
         #ifdef DEBUG
         if (topFitness < prevBestFitness) {
-            DEBUG_PRINT("New best fitness: " << topFitness << " in generation " << generation);
+            DEBUG_PRINT("Generation " << generation << ", new best fitness: " << topFitness);
         }
         #endif
 
