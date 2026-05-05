@@ -184,3 +184,8 @@ All notable changes to this project
 
 ### Fixed
  - incorrect calculation of ADD gate
+
+
+## [1.0.6] - 2026-05-05
+### Fixed
+ - correct Iris dataset uploaded
