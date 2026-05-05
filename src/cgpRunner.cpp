@@ -32,9 +32,35 @@ CGPRunner::CGPRunner(RunSettings settings) : settings(settings) {}
 
 
 void CGPRunner::makeCSVheader(ofstream& file) {
-    file << "seed,runTime,accuracy,topFitness,activeNodesCnt,transistorCnt,"
-         << "andGate:cnt,orGate:cnt,xorGate:cnt,bufGate:cnt,notGate:cnt,addGate:cnt,"
-         << "cgpBitwidth,trainingDataRatio,maxBitsPerInput,maxBitsPerOutput,inputEncodMode,inputThresMode,outputEncodMode,outputThresMode,populationCnt,generationCnt,columns,rows,levelsBack,mutationRate,mutationStrategy,fitnessFunction" << endl;
+    file << "seed,"
+         << "runTime,"
+         << "accuracy,"
+         << "topFitness,"
+         << "activeNodesCnt,"
+         << "transistorCnt,"
+         << "andGate:cnt,"
+         << "orGate:cnt,"
+         << "xorGate:cnt,"
+         << "bufGate:cnt,"
+         << "notGate:cnt,"
+         << "addGate:cnt,"
+         << "chipArea,"
+         << "cgpBitwidth,"
+         << "trainingDataRatio,"
+         << "maxBitsPerInput,"
+         << "maxBitsPerOutput,"
+         << "inputEncodMode,"
+         << "inputThresMode,"
+         << "outputEncodMode,"
+         << "outputThresMode,"
+         << "populationCnt,"
+         << "generationCnt,"
+         << "columns,"
+         << "rows,"
+         << "levelsBack,"
+         << "mutationRate,"
+         << "mutationStrategy,"
+         << "fitnessFunction" << endl;
 }
 
 void CGPRunner::makeCSVentry(ofstream& file, const RunResult_s& result){
