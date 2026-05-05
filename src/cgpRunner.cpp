@@ -44,7 +44,6 @@ void CGPRunner::makeCSVheader(ofstream& file) {
          << "bufGate:cnt,"
          << "notGate:cnt,"
          << "addGate:cnt,"
-         << "chipArea,"
          << "cgpBitwidth,"
          << "trainingDataRatio,"
          << "maxBitsPerInput,"
