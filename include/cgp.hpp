@@ -117,6 +117,7 @@ class CGP {
         uint32_t getActiveNodesCnt() const { return activeNodeCnt; }
         uint32_t getTransistorCnt() const;
         map<string, uint32_t> getGateCnt() const;
+        double getChipArea() const;
         string getUsedMutationFunc() const { return usedMutationFunc; }
         string getUsedFitnessFunc() const { return usedFitnessFunc; }
 

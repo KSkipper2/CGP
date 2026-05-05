@@ -44,6 +44,7 @@ void CGPRunner::makeCSVheader(ofstream& file) {
          << "bufGate:cnt,"
          << "notGate:cnt,"
          << "addGate:cnt,"
+         << "chipArea,"
          << "cgpBitwidth,"
          << "trainingDataRatio,"
          << "maxBitsPerInput,"
@@ -73,6 +74,8 @@ void CGPRunner::makeCSVentry(ofstream& file, const RunResult_s& result){
     for (const auto& [gateName, gateCount] : result.gateCnt) {
         file << gateName << ":" << gateCount << "," ;
     }
+
+    file << result.chipArea << ",";
 
     RunSettings_s runSettings = settings.getRunSettings();
     file << runSettings.cgpBitwidth << ","
@@ -118,6 +121,7 @@ RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
         .activeNodesCnt = 0,
         .transistorCnt = 0,
         .gateCnt = {},
+        .chipArea = 0.0,
         .usedMutationFunc = "",
         .usedFitnessFunc = ""
     };
@@ -165,6 +169,7 @@ RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
         result.activeNodesCnt = cgp.getActiveNodesCnt();
         result.transistorCnt = cgp.getTransistorCnt();
         result.gateCnt = cgp.getGateCnt();
+        result.chipArea = cgp.getChipArea();
         result.usedMutationFunc = cgp.getUsedMutationFunc();
         result.usedFitnessFunc = cgp.getUsedFitnessFunc();
 

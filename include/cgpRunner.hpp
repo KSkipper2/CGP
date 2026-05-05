@@ -32,6 +32,7 @@ struct RunResult_s {
     uint32_t activeNodesCnt;
     uint32_t transistorCnt;
     map<string, uint32_t> gateCnt;
+    double chipArea;
     string usedMutationFunc;
     string usedFitnessFunc;
     // double avgActiveMutatedPerGen; // TODO

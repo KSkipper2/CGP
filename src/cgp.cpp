@@ -928,6 +928,26 @@ map<string, uint32_t> CGP::getGateCnt() const {
 }
 
 /**
+ * @brief Calculates chip area of circuit represented by evolved genotype
+ * 
+ * @return Total chip area of circuit represented by evolved genotype
+ */
+double CGP::getChipArea() const {
+    const genotype_t& g = genotypes[0];
+    double area = 0.0;
+    set<uint32_t> activeNodes = getActiveNodes(g);
+
+    for (uint32_t nodeIndex : activeNodes) {
+        uint32_t funcGeneIndex = nodeIndex * (1 + FIXED_ARITY);
+        uint32_t funcGene = g[funcGeneIndex];
+
+        area += lut[funcGene]->getChipArea();
+    }
+
+    return area;
+}
+
+/**
  * @brief Generates .ch file representing evolved circuit in format compatible with cgpviewer.exe
  * 
  * Generated .ch file is saved into `results/chFiles` directory (if not present, it is created)
@@ -981,6 +1001,7 @@ void CGP::generateChFile(const RunSettings_s& runSettings, double runTime, uint3
     for (const auto& [gateName, count] : gateCnt) {
         chFile << "#     " << gateName << ": " << count << "\n";
     }
+    chFile << "#   chip area: " << getChipArea() << " μm^2\n";
 
     // input names
     chFile << "#%i ";

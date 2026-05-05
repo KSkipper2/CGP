@@ -189,3 +189,12 @@ All notable changes to this project
 ## [1.0.6] - 2026-05-05
 ### Fixed
  - correct Iris dataset uploaded
+
+
+## [1.1.0] - 2026-05-05
+### Added
+ - chipArea metric (tracking, printing into result .ch and .csv files)
+
+### Changed
+ - AND gate considered only plain connection (transistorCnt and chipArea both set to 0)
+ - ADD gate transistor count change to match the apporximation of chipArea (half adder + (bitwidth - 1) * full adder)
