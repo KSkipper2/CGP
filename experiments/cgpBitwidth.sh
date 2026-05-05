@@ -17,20 +17,17 @@ source experiments/common.sh
 
 EXPERIMENT_SETTINGS=(
     "$DATASET_PATH"
-    "--generations"       "50000"
-    "--rows"              "25"
-    "--columns"           "100"
-    "--levels-back"       "20"
+    "--generations"       "10000"
+    "--rows"              "1"
+    "--columns"           "2500"
+    "--levels-back"       "2500"
     "--input-thres"       "kmeans"
     "--mutation-rate"     "0.03"
     "--mutation-strategy" "untilactive"
     "--thread"            "$THREAD_CNT"
 )
 
-# time estimate:
-# 3 runs
-# 50000 generations -> 85 seconds/run
-# 85 * 3 = 255s = 4.25 minutes
+# time estimate: 
 
 for bitwidth in 1 2 4; do
     CGP_BITWIDTH=("$CGP_EXEC" "--experiment" "CGPBitwidth_${DATASET_NAME}" "--bitwidth" "$bitwidth" "${EXPERIMENT_SETTINGS[@]}")

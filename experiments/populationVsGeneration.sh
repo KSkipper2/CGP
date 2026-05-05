@@ -17,24 +17,21 @@ source experiments/common.sh
 
 EXPERIMENT_SETTINGS=(
     "$DATASET_PATH"
-    "--rows"              "25"
-    "--columns"           "100"
-    "--levels-back"       "20"
+    "--rows"              "1"
+    "--columns"           "2500"
+    "--levels-back"       "2500"
     "--input-thres"       "kmeans"
     "--mutation-rate"     "0.03"
     "--mutation-strategy" "untilactive"
     "-t"                  "$THREAD_CNT"
 )
 
-# time estimate:
-# total evaluations: 12 * 400 000
-# avg 0.0004375 seconds/evaluation
-# 12 * 400 000 * 0.0004375 = 2100 seconds = 35 minutes
+# time estimate: 
 
-# populationCnt * generationCnt = 400 000
-TOTAL_EVALUATIONS=400000
+# populationCnt * generationCnt = 2 000
+TOTAL_EVALUATIONS=2000
 
-for population in 4 8 10 16 20 25 32 40 50 100 200 400; do
+for population in 4 8 10 20 25 40 50 100 200 400; do
     generations=$((TOTAL_EVALUATIONS / population))
 
     POPULATION_VS_GENERATION=("$CGP_EXEC" "--experiment" "PopulationVsGeneration_${DATASET_NAME}" "-g" "$generations" "-p" "$population" "${EXPERIMENT_SETTINGS[@]}")

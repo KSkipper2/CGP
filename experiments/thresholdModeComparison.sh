@@ -17,30 +17,21 @@ source experiments/common.sh
 
 EXPERIMENT_SETTINGS=(
     "$DATASET_PATH"
-    "--rows"              "70"
-    "--columns"           "50"
-    "--levels-back"       "50"
+    "--generations"       "10000"
+    "--rows"              "1"
+    "--columns"           "2500"
+    "--levels-back"       "2500"
     "--mutation-rate"     "0.03"
     "--mutation-strategy" "untilactive"
     "-t"                  "$THREAD_CNT"
 )
 
-# time estimate:
-# 3 * 160 000 generations
-# avg 0.00175 seconds/generation
-# 480 000 * 0.00175 = 840 seconds = 14 minutes
+# time estimate: 
 
-for generations in 10000 50000 100000; do
-    QUANTIZATION=("$CGP_EXEC" "--experiment" "ThresholdModeComparison_${generations}_${DATASET_NAME}" "-g" "$generations" "--input-thres" "quantization" "${EXPERIMENT_SETTINGS[@]}")
-    QUANTILES=("$CGP_EXEC" "--experiment" "ThresholdModeComparison_${generations}_${DATASET_NAME}" "-g" "$generations" "--input-thres" "quantiles" "${EXPERIMENT_SETTINGS[@]}")
-    KMEANS=("$CGP_EXEC" "--experiment" "ThresholdModeComparison_${generations}_${DATASET_NAME}" "-g" "$generations" "--input-thres" "kmeans" "${EXPERIMENT_SETTINGS[@]}")
-
-    echo "${QUANTIZATION[@]}"
-    "${QUANTIZATION[@]}"
-    echo "${QUANTILES[@]}"
-    "${QUANTILES[@]}"
-    echo "${KMEANS[@]}"
-    "${KMEANS[@]}"
+for thresholdMode in "quantization" "quantiles" "kmeans"; do
+    THRESHOLD_MODE_COMPARISON=("$CGP_EXEC" "--experiment" "ThresholdModeComparison_${DATASET_NAME}" "--input-thres" "$thresholdMode" "${EXPERIMENT_SETTINGS[@]}")
+    echo "${THRESHOLD_MODE_COMPARISON[@]}"
+    "${THRESHOLD_MODE_COMPARISON[@]}"
 done
 
 HOURS=$(( SECONDS / 3600 ))

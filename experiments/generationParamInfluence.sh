@@ -17,19 +17,16 @@ source experiments/common.sh
 
 EXPERIMENT_SETTINGS=(
     "$DATASET_PATH"
-    "--rows"              "25"
-    "--columns"           "100"
-    "--levels-back"       "20"
+    "--rows"              "1"
+    "--columns"           "2500"
+    "--levels-back"       "2500"
     "--input-thres"       "kmeans"
     "--mutation-rate"     "0.03"
     "--mutation-strategy" "untilactive"
     "-t"                  "$THREAD_CNT"
 )
 
-# time estimate:
-# 1 666 660 generations
-# avg 0.00175 seconds/generation
-# 1 666 660 * 0.00175 = 2916 seconds = 48.6 minutes
+# time estimate: 
 
 for generations in 10 50 100 500 1000 5000 10000 50000 100000 500000 1000000; do
     GENERATION_INFLUENCE=("$CGP_EXEC" "--experiment" "GenerationInfluence_${DATASET_NAME}" "-g" "$generations" "${EXPERIMENT_SETTINGS[@]}")
