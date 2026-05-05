@@ -99,7 +99,7 @@
 %        classifier predicts some defects | yes |      c      |      d     |
 %                                         +-----+-------------+------------+
 %
-%        accuracy                   = acc          = (a+d)/(a+b+c+d
+%        accuracy                   = acc          = (a+d)/(a+b+c+d)
 %        probability of detection   = pd  = recall = d/(b+d)
 %        probability of false alarm = pf           = c/(a+c)
 %        precision                  = prec         = d/(c+d)
@@ -318,7 +318,7 @@
 %     20. total_Opnd      : numeric % total operands
 %     21: branchCount     : numeric % of the flow graph
 %     22. problems        : {false,true}% module has/has not one or more 
-%                                   % reported defects
+%                                       % reported defects
 
 % 8. Missing attributes: none
 
