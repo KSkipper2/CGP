@@ -1,11 +1,7 @@
 .vscode/
 .venv/
 build/
+logs/
 results/
 cgp.exe
 cgp
-log*
-*.txt
-*.ch
-*.csv
-backup.cpp
