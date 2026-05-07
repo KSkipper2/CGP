@@ -26,7 +26,10 @@ EXPERIMENT_SETTINGS=(
     "-t"                  "$THREAD_CNT"
 )
 
-# time estimate: 
+# time estimate:
+#   Iris:          11 min 13 s
+#   KC1:           16 min 32 s
+#   Seismic Bumps: 19 min 58 s
 
 for generations in 10 50 100 500 1000 5000 10000 50000 100000 500000 1000000; do
     GENERATION_INFLUENCE=("$CGP_EXEC" "--experiment" "GenerationInfluence_${DATASET_NAME}" "-g" "$generations" "${EXPERIMENT_SETTINGS[@]}")

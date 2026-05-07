@@ -23,10 +23,13 @@ EXPERIMENT_SETTINGS=(
     "--levels-back"       "2500"
     "--mutation-rate"     "0.03"
     "--mutation-strategy" "untilactive"
-    "-t"                  "$THREAD_CNT"
+    "--thread"            "$THREAD_CNT"
 )
 
-# time estimate: 
+# time estimate:
+#   Iris:          12 s
+#   KC1:           17 s
+#   Seismic Bumps: 22 s
 
 for fitnessFunction in "bits" "vectors" "percentage"; do
     FITNESS_FUNCTION_COMPARISON=("$CGP_EXEC" "--experiment" "FitnessFunctionComparison_${DATASET_NAME}" "--fitness-function" "$fitnessFunction" "${EXPERIMENT_SETTINGS[@]}")

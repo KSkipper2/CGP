@@ -23,10 +23,13 @@ EXPERIMENT_SETTINGS=(
     "--levels-back"       "2500"
     "--mutation-rate"     "0.03"
     "--mutation-strategy" "untilactive"
-    "-t"                  "$THREAD_CNT"
+    "--thread"            "$THREAD_CNT"
 )
 
-# time estimate: 
+# time estimate:
+#   Iris:          11 s
+#   KC1:           19 s
+#   Seismic Bumps: 24 s
 
 for thresholdMode in "quantization" "quantiles" "kmeans"; do
     THRESHOLD_MODE_COMPARISON=("$CGP_EXEC" "--experiment" "ThresholdModeComparison_${DATASET_NAME}" "--input-thres" "$thresholdMode" "${EXPERIMENT_SETTINGS[@]}")

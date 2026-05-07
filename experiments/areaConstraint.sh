@@ -21,10 +21,13 @@ EXPERIMENT_SETTINGS=(
     "--rows"              "1"
     "--mutation-rate"     "0.03"
     "--mutation-strategy" "untilactive"
-    "-t"                  "$THREAD_CNT"
+    "--thread"            "$THREAD_CNT"
 )
 
-# time estimate: 
+# time estimate:
+#   Iris:          17 s
+#   KC1:           31 s
+#   Seismic Bumps: 35 s
 
 for nodeCnt in 10 25 50 75 100 250 500 750 1000 2500 5000; do
     AREA_CONSTRAINT=("$CGP_EXEC" "--experiment" "AreaConstraint_${DATASET_NAME}" "--columns" "$nodeCnt" "--levels-back" "$nodeCnt" "${EXPERIMENT_SETTINGS[@]}")

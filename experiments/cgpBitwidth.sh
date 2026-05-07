@@ -27,7 +27,10 @@ EXPERIMENT_SETTINGS=(
     "--thread"            "$THREAD_CNT"
 )
 
-# time estimate: 
+# time estimate:
+#   Iris:          12 s
+#   KC1:           23 s
+#   Seismic Bumps: 23 s
 
 for bitwidth in 1 2 4; do
     CGP_BITWIDTH=("$CGP_EXEC" "--experiment" "CGPBitwidth_${DATASET_NAME}" "--bitwidth" "$bitwidth" "${EXPERIMENT_SETTINGS[@]}")

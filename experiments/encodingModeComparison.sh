@@ -23,10 +23,13 @@ EXPERIMENT_SETTINGS=(
     "--levels-back"       "2500"
     "--mutation-rate"     "0.03"
     "--mutation-strategy" "untilactive"
-    "-t"                  "$THREAD_CNT"
+    "--thread"            "$THREAD_CNT"
 )
 
-# time estimate: 
+# time estimate:
+#   Iris:          12 s
+#   KC1:           17 s
+#   Seismic Bumps: 21 s
 
 for encodingMode in "binary" "gray" "onehot"; do
     ENCODING_MODE_COMPARISON=("$CGP_EXEC" "--experiment" "EncodingModeComparison_${DATASET_NAME}" "--input-coding" "$encodingMode" "${EXPERIMENT_SETTINGS[@]}")
