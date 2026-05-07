@@ -198,3 +198,8 @@ All notable changes to this project
 ### Changed
  - AND gate considered only plain connection (transistorCnt and chipArea both set to 0)
  - ADD gate transistor count change to match the apporximation of chipArea (half adder + (bitwidth - 1) * full adder)
+
+
+## [1.1.1] - 2026-05-07
+### Removed
+ - depricated functions `getResult()` and `printGenotype()` (used in early development and testing)

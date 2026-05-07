@@ -127,10 +127,6 @@ class CGP {
         string getUsedFitnessFunc() const { return usedFitnessFunc; }
 
         void generateChFile(const RunSettings_s& runSettings, double runTime, uint32_t runID) const;
-
-        // eventually REMOVE
-        void getResult(string saveToFilePath, const Dataset& dataset, const DataConverterConfig& dcConfig, AttributeThresholds& attributeThresholds, const CGPConfig& cgpConfig, double evolutionTime);
-        void printGenotype(ostream* outStream);
 };
 
 #endif // CGP_HPP
