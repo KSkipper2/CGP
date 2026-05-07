@@ -82,7 +82,9 @@ struct CGPData {
 };
 
 
-
+/**
+ * @brief Class for converting dataset data into internal data representation
+ */
 class DataConverter {
     private:
         // configuration

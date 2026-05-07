@@ -31,6 +31,11 @@ static mutex printMutex;
 CGPRunner::CGPRunner(RunSettings settings) : settings(settings) {}
 
 
+/**
+ * @brief Generates CSV header for experiment results file
+ * 
+ * @param file Output file stream of experiment results file, file is expected to be open in append mode
+ */
 void CGPRunner::makeCSVheader(ofstream& file) {
     file << "seed,"
          << "runTime,"
@@ -63,6 +68,12 @@ void CGPRunner::makeCSVheader(ofstream& file) {
          << "fitnessFunction" << endl;
 }
 
+/**
+ * @brief Generates CSV entry for a single run result and appends it to experiment results file
+ * 
+ * @param file Output file stream of experiment results file, file is expected to be open in append mode
+ * @param result Run result to be written as a CSV entry
+ */
 void CGPRunner::makeCSVentry(ofstream& file, const RunResult_s& result){
     file << result.seed << ","
          << result.runTime << ","
@@ -96,6 +107,16 @@ void CGPRunner::makeCSVentry(ofstream& file, const RunResult_s& result){
          << result.usedFitnessFunc << endl;
 }
 
+/**
+ * @brief Executes a single CGP run with given settings and returns the result
+ * 
+ * Generated .ch file is saved into `results/chFiles` directory (if not present, it is created)
+ * 
+ * @param runID ID of the run, used for generating unique seed and for identifying the run in batch mode
+ * @param disableOutput If true, run doesn't print any output to console
+ * 
+ * @return RunResult_s struct containing results of the run
+ */
 RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
     uint32_t seed = settings.getSeed() != 0 ? settings.getSeed() + runID : random_device{}() + runID; // ensures different seeds for parallel runs that possibly start at the same time
     
@@ -193,6 +214,12 @@ RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
     return result;
 }
 
+/**
+ * @brief Executes a single CGP run with given settings
+ * 
+ * @return 0 if run completed successfully
+ * @return 1 if run failed with an error
+ */
 int CGPRunner::singleRun() {
     cout << "Application started." << endl;
     
@@ -207,6 +234,14 @@ int CGPRunner::singleRun() {
     return result.retVal;
 }
 
+/**
+ * @brief Executes multiple CGP runs in parallel according to settings and saves results to CSV file
+ * 
+ * Generated .csv file is saved into `results` directory (if not present, it is created)
+ * 
+ * @return 0 if all runs completed successfully
+ * @return 1 if any run failed with an error
+ */
 int CGPRunner::batchRun() {
     cout << "Application started." << endl;
     auto startTime = chrono::steady_clock::now();

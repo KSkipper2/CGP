@@ -34,16 +34,21 @@ using namespace std;
 #define FIXED_ARITY 2
 
 /**
- * Semantics: address of first function gene is n_i
- *            every node has n_a inputs, for current implementation n_a = 2, every gate has two inputs
- *            meaning at 0 - (n_c * n_r - 1) are function genes and connection genes
- *            at (n_c * n_r) - (n_c * n_r + n_o - 1) are output genes
- *            Function gene and corresponding connection genes are ordered as follows:
- *            ..., func, conn1, conn2, ...
+ * Semantics:
+ * 
+ *  - every node has n_a inputs, for current implementation n_a = 2
+ *  - function genes and connection genes are at indices 0 -- (n_r * n_c * n_a - 1),
+ *    where `n_r` is the number of rows, `n_c` is the number of columns and n_a is the arity of functions (number of inputs)
+ *  - Function gene and corresponding connection genes are ordered as follows: ..., func, conn1, conn2, ...
+ *  - the address (the value that connection gene have) of first function gene is `n_i`, where `n_i` is the number of input bits
+ *  - output genes are at indiced (n_r * n_c * n_a) -- (n_r * n_c * n_a + n_o - 1), where `n_o` is the number of output bits
  */
 using genotype_t = vector<uint32_t>;
 
 
+/**
+ * @brief Class representing Cartesian Genetic Programming (CGP) algorithm
+ */
 class CGP {
     public:
         using mutationCb_t = genotype_t (CGP::*)();
@@ -127,7 +132,5 @@ class CGP {
         void getResult(string saveToFilePath, const Dataset& dataset, const DataConverterConfig& dcConfig, AttributeThresholds& attributeThresholds, const CGPConfig& cgpConfig, double evolutionTime);
         void printGenotype(ostream* outStream);
 };
-
-
 
 #endif // CGP_HPP

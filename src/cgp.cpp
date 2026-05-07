@@ -628,6 +628,9 @@ uint32_t CGP::evaluateFitness(const genotype_t& g, const vector<bitSlice_s>& eva
     return (this->*fitnessFunc)(outputValues, expectedValues, evaluationDataCnt);
 }
 
+/**
+ * @brief Generates initial population of genotypes with random values
+ */
 void CGP::generateInitialPopulation() {
     for (uint32_t i = 0; i < 1 + populationCnt; i++) {
         // initialize genotype[i]
@@ -648,12 +651,18 @@ void CGP::generateInitialPopulation() {
     }
 }
 
+/**
+ * @brief Generates offspring genotypes by mutating parent genotype using selected mutation strategy
+ */
 void CGP::generateOffspring() {
     for (uint32_t i = 1; i < populationCnt; i++) {
         genotypes[i] = (this->*mutationStrategy)();
     }
 }
 
+/**
+ * @brief Selects fittest genotype and promotes it to be the new parent for the next generation
+ */
 bool CGP::selectFittest() {
     int bestIndex = 0;
 
@@ -672,6 +681,11 @@ bool CGP::selectFittest() {
     return topFitness == 0;
 }
 
+/**
+ * @brief Fills `accuracy` and `incorrectTestVectorCnt` members
+ * 
+ * Fills `accuracy` member with accuracy of best genotype on test data and `incorrectTestVectorCnt` with number of incorrectly classified test data instances
+ */
 void CGP::assessAccuracy() {
     incorrectTestVectorCnt = evaluateFitness(genotypes[0], data.testData, data.testDataCnt, &CGP::fitnessWrongVectors);
     accuracy = 1.0 - static_cast<double>(incorrectTestVectorCnt) / data.testDataCnt;
@@ -683,6 +697,9 @@ void CGP::assessAccuracy() {
     // cout << "Number of all incorrect vectors (training + test data): " << incorrectVectors << "/" << data.trainingDataCnt + data.testDataCnt << endl;
 }
 
+/**
+ * @brief Main evolutionary loop of CGP, runs the evolution process until solution is found or generation limit is reached
+ */
 void CGP::run() {
     generateInitialPopulation();
 
@@ -953,6 +970,7 @@ double CGP::getChipArea() const {
  * Generated .ch file is saved into `results/chFiles` directory (if not present, it is created)
  * 
  * NOTE: cgpviewer.exe is internal FIT VUT tool for visualizing cgp genotypes
+ * NOTE: gate are not mapped to specific gates in cgpviewer.exe, due to ADD gate not being supported in cgpviewer.exe
  */
 void CGP::generateChFile(const RunSettings_s& runSettings, double runTime, uint32_t runID) const {
     stringstream accStream;
@@ -1026,7 +1044,7 @@ void CGP::generateChFile(const RunSettings_s& runSettings, double runTime, uint3
     chFile << "\n";
 
     set<uint32_t> activeNodes = getActiveNodes(genotypes[0]);
-    // "{%d,%d, %d,%d, %d,%d,%d}"
+    // "{%d,%d,%d,%d,%d,%d,%d}"
     chFile << "{" << data.n_i << "," << data.n_o << "," << columns << "," << rows << "," << FIXED_ARITY << "," << levelsBack << "," << activeNodes.size() << "}";
 
     // nodes

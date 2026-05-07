@@ -38,6 +38,10 @@ struct RunResult_s {
     // double avgActiveMutatedPerGen; // TODO
 };
 
+
+/**
+ * @brief Class for running CGP according to specified settings
+ */
 class CGPRunner {
     private:
         RunSettings settings;

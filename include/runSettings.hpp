@@ -118,7 +118,7 @@ struct DataConverterConfig {
     ThresholdMode outputThresMode = DEFAULT_OUTPUT_THRESHOLD_MODE;
 };
 
-// default values for colums, rows, levels back are set later based on dataset characteristics
+// NOTE: default values for colums, rows, levels back are set later based on dataset characteristics
 struct CGPConfig {
     uint32_t cgpBitwidth = DEFAULT_CGP_BITWIDTH;
     uint32_t populationCnt = DEFAULT_POPULATION_CNT;
@@ -213,6 +213,5 @@ class RunSettings {
         CGPConfig getCGPConfig() const;
         RunSettings_s getRunSettings() const;
 };
-
 
 #endif // RUN_SETTINGS_HPP

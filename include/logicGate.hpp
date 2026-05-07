@@ -40,6 +40,10 @@ using namespace std;
 #define FULL_ADDER_AREA 2 * XOR_AREA + 2 * AND_AREA + OR_AREA
 #define HALF_ADDER_AREA XOR_AREA + AND_AREA
 
+
+/**
+ * @brief Base class for logic gates (representing function genes in CGP)
+ */
 class LogicGate {
     private:
         string gateName;
@@ -112,6 +116,5 @@ class AddGate : public LogicGate {
         AddGate(uint32_t bitwidth);
         uint64_t compute(uint64_t input1, uint64_t input2) override;
 };
-
 
 #endif // LOGIC_GATE_HPP
