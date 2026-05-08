@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <string>
 #include <exception>
+#include <limits>
 
 #include "argParser.hpp"
 
@@ -97,14 +98,14 @@ void ArgParser::parse(int argc, char** argv) {
                 throw invalid_argument("Missing value for argument -s/--seed");
             }
 
-            int seedValue;
+            unsigned long long seedValue;
             try {
-                seedValue = stoi(argv[i]);
+                seedValue = stoull(argv[i]);
             } catch (const exception&) {
                 throw invalid_argument("Invalid value for argument -s/--seed, expected a positive integer");
             }
-            if (seedValue < 0) {
-                throw invalid_argument("Seed value must be a positive integer");
+            if (seedValue > numeric_limits<uint32_t>::max()) {
+                throw invalid_argument("Seed value must be a positive integer between 0 and " + to_string(numeric_limits<uint32_t>::max()));
             }
 
             settings.setSeed(static_cast<uint32_t>(seedValue));

@@ -13,11 +13,14 @@
 #include <chrono>
 #include <sstream>
 #include <iomanip>
+#include <mutex>
 
 #include "fileHandler.hpp"
 
 using namespace std;
 
+
+static mutex timeMutex;
 
 /**
  * @brief Opens a file for reading
@@ -60,6 +63,7 @@ static time_t appStart = chrono::system_clock::to_time_t(chrono::system_clock::n
  * @return Unique string
  */
 string getUniqueStr() {
+    lock_guard<mutex> lock(timeMutex);
     stringstream str;
     str << "_" << put_time(localtime(&appStart), "%Y-%m-%d--%H-%M-%S");
 

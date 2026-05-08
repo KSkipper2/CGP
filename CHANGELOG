@@ -203,3 +203,9 @@ All notable changes to this project
 ## [1.1.1] - 2026-05-07
 ### Removed
  - depricated functions `getResult()` and `printGenotype()` (used in early development and testing)
+
+
+## [1.1.2] - 2026-05-08
+### Fixed
+ - rare bug occurring in approximately 1 in 24 batch runs, where simultaneously ending threads would call `getUniqueStr()` at the same time; due to localtime not being thread safe the application would crash
+ - parsing bug that did not allow seed values higher than 2147483648 due to wrong data type used for parsing that value  
