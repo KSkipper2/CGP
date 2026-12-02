@@ -1,0 +1,729 @@
+% Author: Jakub Peňás 2026
+% Template Authors: Michal Bidlo, Bohuslav Křena, Jaroslav Dytrych, Petr Veigend and Adam Herout 2019
+
+% 1 page
+\chapter{Introduction}
+\label{chap_Introduction}
+
+In recent years, the development of Artificial Intelligence (AI) has experienced unprecedented growth. The capabilities of AI models have increased substantially and AI is gradually being included and integrated into numerous aspects of everyday life. However, the continuous growth in AI development and usage drives a proportional increase in computational resource requirements. Apart from the obvious environmental impact, it is economically inefficient to always use the best performing model for every objective. Therefore, there has been an effort to make energy efficient models for cases where classic Neural Networks (NN) are unnecessarily over-capable.
+
+For simpler tasks that require Machine Learning (ML) solutions, we can use smaller machine learning models, often called TinyML models. These models are tailored for specific tasks and are designed to be highly energy-efficient without suffering a significant loss in accuracy. Although a large, conventional Neural Network (NN) might achieve higher accuracy, the favorable trade-off between predictive performance and hardware resource consumption is exactly what makes TinyML models viable for deployment in strictly constrained environments.
+
+This thesis proposes a novel methodology for designing these tiny machine learning models. Specifically, it utilizes the evolutionary algorithm Cartesian Genetic Programming (CGP) to evolve classifiers across three distinct classification tasks. Because the representation of the evolved models is fundamentally structured as a combinational logic circuit, they are inherently suited for highly efficient, area-constrained TinyML deployment. Furthermore, unlike traditional CGP approaches, the proposed methodology introduces a~configurable bitwidth architecture.
+
+The remainder of this thesis is organized as follows. Chapter~\ref{chap_TinyML} provides an introduction to Tiny Machine Learning models, discusses the underlying concepts of supervised learning, practical applications, and related research. Chapter~\ref{chap_CGP} provides an overview of the Cartesian Genetic Programming algorithm, detailing its specific characteristics, genotype structure, and other associated aspects. In Chapter~\ref{chap_Solution}, the proposed solution for the TinyML model design is presented. This encompasses the selected classification tasks, data splitting approach, the configurable bitwidth architecture, along with the mutation strategies and fitness objective. Chapter~\ref{chap_implementation} describes the implementation details of the software used for the design of TinyML models, focusing on internal data representation and candidate circuit evaluation. In Chapter~\ref{chap_experiments}, several experiments are presented that examine the impact of particular CGP parameters on the accuracy of the final model and the best results are compared with state-of-the-art approaches. Finally, Chapter~\ref{chap7_concl} concludes the thesis and summarizes the results achieved.
+
+\chapter{Tiny machine learning models}
+\label{chap_TinyML}
+
+The term Tiny machine learning (TinyML) refers to the rapidly growing intersection of machine learning and embedded systems. The primary objective of TinyML is to deploy machine learning (ML) models directly onto highly constrained edge devices, such as microcontrollers (MCUs) or Internet of Things (IoT) nodes~\cite{Lin2023}. Target devices typically operate below 1 mW of power and their memory is heavily constrained (static random-access memory (SRAM) size usually ranges from merely 32 kB to 512 kB, while flash memory is strictly read-only). Furthermore, these devices often operate without the support of a traditional operating system~\cite{Han2022, Lin2023, Somvanshi2025}.
+
+The aforementioned device constraints make the deployment of conventional, complex Neural Networks or Deep Learning models highly impractical due to their massive computational and memory demands. Previous research focused either on reducing model parameters or optimizing only operator kernels without considering improving
+the design of the network architecture~\cite{Lin2023}. To successfully deploy ML models on such devices, a~hardware-software co-design is necessary~\cite{Lin2023}.
+
+\section{Supervised Learning and Classification}
+
+Before discussing the specific applications of TinyML and related research, it is essential to outline the fundamental machine learning principles, on which these models are based. At its core, machine learning is a subfield of artificial intelligence focused on the study and development of algorithms that can learn from given data and generalize their behavior to make decisions on unseen data~\cite{Mitchell1997}. Depending on how feedback is given during learning, machine learning is primarily divided into three categories: supervised, unsupervised, and reinforcement learning~\cite{Bishop2006, Hastie2009}. Because the Cartesian Genetic Programming algorithm that is used in this work for the design of TinyML models falls into supervised learning algorithms, this section focuses exclusively on this paradigm.
+
+In supervised learning, algorithms are trained using datasets where each input instance is paired with its corresponding desired output~\cite{Hastie2009, Mitchell1997}. The fundamental objective of any such algorithm is to learn a function that accurately maps these inputs to the correct outputs~\cite{Hastie2009}. These predictive tasks are broadly divided into two categories based on the nature of the target variable: if the predicted output is continuous, the task is called regression; if the target is discrete, the task is referred to as classification~\cite{Bishop2006}. Essentially, classification involves assigning a given set of inputs to one of several predefined categories, or classes. Depending on the dataset, this can be a binary classification task (differentiating between exactly two classes) or a multi-class classification task (categorizing among three or more classes).
+
+During the learning process, only a part of the whole dataset is provided to the algorithm. The dataset is split into training data and testing data, with the latter used strictly for the evaluation of the trained model. This is done in order to prevent a phenomenon called overfitting; instead of the ML model finding the underlying relationship between the inputs and the outputs, it simply memorizes the training data instead~\cite{Mitchell1997}. In the context of classification, evaluating the trained model consists of providing it with the test data, allowing the model to predict the resulting class, and then comparing the predicted output with the true output. From these sets of predicted and true labels, various metrics can be derived, such as model accuracy (the proportion of correctly classified instances to the total number of instances) or error rate (the ratio of incorrectly classified instanced to the total number of instances). Once the model reaches a satisfactory level of desired metrics, it can be deployed into real-world scenarios. The broad applications are discussed in the following section.
+
+\section{Applications of TinyML}
+Because TinyML models execute locally on the device, their main advantages lie in extreme power efficiency, minimal physical scale, enhanced data privacy, and ultra-low latency (as they do not rely on cloud connectivity). Consequently, TinyML solutions are increasingly integrated into a wide variety of real-world domains~\cite{Han2022, Lin2023}:
+
+\begin{itemize}
+    \item \textbf{Smart accessories:} Wearable technology and healthcare gadgets requiring continuous biological monitoring.
+    \item \textbf{Home automation:} Systems utilizing local object detection, facial recognition, and keyword spotting (speech recognition).
+    \item \textbf{Human-machine interfaces:} Devices capable of localized hand gesture recognition and anomaly detection.
+    \item \textbf{Automotive and Industrial:} Sub-systems performing lane detection, predictive maintenance, and localized decision-making without the latency of a cloud connection.
+\end{itemize}
+
+Beyond standalone applications, TinyML models are highly effective when utilized as "always-on" triggering circuits within larger Systems-on-Chip (SoC)~\cite{Iordanou2024}. In these architectures, the majority of the system remains in a deep sleep state to conserve power. A~highly efficient TinyML model continuously monitors the environment (e.g. listening for a specific audio keyword or detecting motion) and only wakes the rest of the system when a situation of interest is confidently identified.
+
+\section{Related research}
+\label{sec_related}
+
+Because manually designing ML architectures that fit within the strict constraints of TinyML is exceptionally difficult, recent research has explored automated, evolutionary approaches to TinyML design.
+
+A foundational inspiration for this thesis is the work conducted by Iordanou et~al.~\cite{Iordanou2024}, who successfully demonstrated the viability of evolutionary algorithms in this domain. In their research, they proposed a methodology for automatically generating predictor circuits for the classification of tabular data. Using the Evolving Graphs by Graph Programming (EGGP) algorithm, they demonstrated that even when constrained to a few hundred logical gates, the resulting classifiers exhibited no statistically significant difference in prediction performance compared to the best-performing ML baseline. Furthermore, when synthesized on a chip, these TinyML models used considerably less power and occupied significantly less area~\cite{Iordanou2024}.
+
+The success of the EGGP algorithm proves that evolutionary graph-based approaches are highly competitive in resource-constrained environments. Building upon this premise, this thesis explores a different evolutionary paradigm for TinyML design: Cartesian Genetic Programming (CGP). The specific characteristics of the CGP algorithm, including its genotype representation and allelic constraints, are detailed in the following chapter.
+
+\chapter{Cartesian Genetic Programming}
+\label{chap_CGP}
+
+This chapter draws primarily from~\cite{Miller2011}. Cartesian Genetic Programming (CGP) falls under the category of evolutionary algorithms (EA), which are inspired by Darwin's theory of evolution through natural selection~\cite{Miller2011}. CGP is a genetic programming algorithm developed for the automated design of programs and circuits. In general, evolutionary algorithms simulate evolution through nature inspired transformations, such as crossover (recombination) or mutation. These algorithms iterate for a set amount of generations and on the basis of survival of the fittest, in EA, the better performing individuals (ones evaluated with the higher fitness score, further referenced just as 'fitness') have higher probability to become parents of the next population. The general form of the evolutionary algorithm  is outlined below~\cite{Miller2011}:
+
+\begin{enumerate}
+    \item Randomly generate initial population
+    \item Calculate the fitness of each member of the population
+    \item Select $n$ members with the best fitness as parents
+    \item Perform transformations on parents to create offspring
+    \item Form a new population from newly created offspring or from unaltered parents
+    \item Return to step 2, until the maximum number of generations is reached or fitness is acceptable
+\end{enumerate}
+
+Each member of the population is represented by a string of symbols, known as genotype or chromosome~\cite{Miller2011}. Depending on the specific genetic algorithm used, this string of symbols has different syntax and semantics. These symbols are referred to as genes, while the values that the genes can take are known as alleles.
+
+\section{Specifics of CGP}
+
+Cartesian Genetic Programming differs from other genetic algorithms in several aspects. Firstly, CGP has a fixed genotype length and the structure of CGP takes the form of a two-dimensional grid\footnote{This structure is what gave it the name Cartesian~\cite{Miller2011}.} of computational nodes, as shown in Figure~\ref{fig:cgp_node_grid}. Secondly, CGP uses only the mutation operation. Although the use of crossover in CGP was investigated by Clegg et~al.~\cite{Clegg2007}, it is not generally used, because it ``\textit{was found to be disruptive to the subgraphs within the chromosome, and had a detrimental affect on the performance of CGP}''~\cite{Miller2011}.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figures/cgp_node_grid.pdf}
+    \caption{General form of CGP. Grid has $n_c$ columns and $n_r$ rows. The function of each node is selected from a predefined set of primitive functions. Each node takes $a$ inputs, where $a$ is the maximum number of inputs (arity) that any function in the set of primitive functions has. The number of program inputs is $n_i$ and the number of program outputs is $n_o$. Every data input and node output is labeled consecutively (starting at 0), which gives it a unique data address which specifies where the input data or node output value can be accessed. Figure and its description taken from~\cite{Miller2011}.}
+    \label{fig:cgp_node_grid}
+\end{figure}
+
+Having discarded crossover, a variant of an evolutionary algorithm known as the $1 + \lambda$ evolutionary algorithm is used for CGP~\cite{Miller2011}. Its name comes from the description of the population composition. In every generation, only one parent is chosen. The next population is created by mutating this parent, and $\lambda$ children are created. The parameter $\lambda$ is usually set to 4~\cite{Miller2011}. The procedural description of this evolutionary strategy was described by Miller in~\cite{Miller2011} and can be in a slightly altered version found below:
+
+\begin{enumerate}
+    \item Randomly generate the initial population consisting of $1 + \lambda$ members, evaluate the fitness of each member, and select the member with the highest fitness as the initial parent
+    \item Create $\lambda$ new offspring by mutating the parent
+    \item Calculate the fitness of each offspring
+    \item If any offspring has higher or equal fitness as the parent, promote the offspring to the parent; if two or more such offspring exist, select one of them randomly
+    \item Return to step 2 until maximum number of generations is reached or fitness is acceptable
+\end{enumerate}
+
+Several aspects of this algorithm are crucial to achieve an effective evolution process. Firstly, a fitness function has to be fast and accurate. Because this function is called very frequently during the evolution process, it must be highly efficient; otherwise, it will become a bottleneck for the entire computation. Similarly, the fitness function must accurately assess the quality of the current solution; otherwise, candidate solutions will not reflect the desired outcome. 
+
+Secondly, a very important aspect of CGP is neutral drift. By allowing an offspring to replace the current parent even if it has the same fitness, we are not improving the candidate solution, but we allow the candidate solution to "drift". This action is essential for evolution as it provides a mechanism ``\textit{for crossing landscape regions with poor fitness}''~\cite{Vassilev2000}.
+
+Finally, the mutation process plays a significant role in CGP. With crossover being excluded, mutation is the only way the algorithm explores the search space. The intensity of this process is defined by the mutation rate parameter $\mu_r$. The absolute number of mutated genes is determined by $\mu_g = \mu_r \cdot L_g$, where $L_g = (n_c \cdot n_r) \cdot (1 + a) + n_o$ is the total number of genes (see Section~\ref{sec_cgp_genotype}). Finding the optimal value for mutation rate is crucial: an~excessively high mutation rate degrades the evolutionary process into an~ordinary random search, while a rate that is too low leads to evolutionary stagnation.
+
+Individual parts of the CGP algorithm are explored in greater detail in the subsequent sections of this work. Specifically, the various mutation strategies applied in this work are examined in Section~\ref{sec_mutation}, while the overarching fitness objective of the evolutionary process is discussed in Section~\ref{sec_fitness}. The actual fitness metrics implemented to evaluate candidate circuits are later detailed in Section~\ref{sec_evaluation}.
+
+\section{Genotype}
+\label{sec_cgp_genotype}
+
+As mentioned above, a genotype is denoted by a sequence of symbols. In CGP, a genotype has the following structure~\cite{Miller2011}: \[F_0C_{0,0}...C_{0,a}F_1C_{1,0}...C_{1,a}......F_{(c+1)r-1}C_{(c+1)r-1,0}...C_{(c+1)r-1,a}O_0O_1...O_m\] where $F$ denotes function genes, $C$ represents connection genes and $O$ represents output genes. An example of a possible genotype is given below in Figure~\ref{fig:cgp_genotype_example}:
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\linewidth]{figures/cgp_genotype_example.pdf}
+    \caption{An example of CGP genotype. Function genes are underlined, and their values are references to a function look-up table. Each node has only 2 connection genes, as for this example the function arity is 2. Node 5 is de-emphasized to show that it is not involved in output data computation.}
+    \label{fig:cgp_genotype_example}
+\end{figure}
+
+One of the defining characteristics of CGP is its flexible genotype-phenotype mapping~\cite{Miller2011}. Although the underlying genotype has a fixed length, the actual computational graph (i.e. the phenotype) can vary in size. By tracing backward from the outputs, we can isolate only the active nodes required to compute the final result; this specific subset forms the phenotype. Consequently, its length depends entirely on the routing of the decoded genotype. At its minimum, the phenotype consists of merely $n_o$ nodes if the outputs connect directly to the inputs. At its maximum, it equals the full genotype length if every available node actively participates in the computation of the output data.
+
+Genes that are not used in computation of the output data are referred to as non-coding. As such, they do not have an influence on the result of a fitness function. This is also referred to as neutrality~\cite{Miller2011}. In fact, genotypes are predominantly composed of inactive genes, which can account for up to 95 \% of all genes~\cite{Miller2006}. Yu and Miller also demonstrated that the influence of neutrality in CGP is highly beneficial, leading to improvements in both evolvability and success rates~\cite{Yu2001}.
+
+\section{Allelic constraints}
+
+Previously mentioned alleles (values that genes can take) are subject to strict limitations. Although these constraints are conceptually well documented by Miller~\cite{Miller2011}, the original mathematical formulations contain minor indexing ambiguities. To ensure absolute clarity and strict alignment with the implementation utilized in this work, the constraints are formally redefined below using consistent zero-based indexing.
+
+Firstly, alleles of function genes $f_i$ must reference a valid function. If $n_f$ is the number of primitive functions in the function look-up table, then $f_i$ must obey: \[0 \le f_i < n_f\]
+
+Secondly, because the nodes in CGP take inputs in a feed-forward manner~\cite{Miller2011}, the connection genes can only take values of previous node addresses or addresses of primary inputs. Connection gene alleles cannot connect to nodes in the same column or to the following columns.
+
+Connection gene alleles are also highly dependent on the levels-back parameter. CGP has three main parameters, which are the number of rows $n_r$, the number of columns $n_c$ and the levels-back $l$ (or sometimes abbreviated to l-back). ``\textit{The parameter l controls the connectivity of the graph encoded. Levels-back constrains which columns a node can get its inputs from. If l = 1, a node can get its inputs only from a node in the column on its immediate left or from a primary input. If l = 2, a node can have its inputs connected to the outputs of any nodes in the immediate left two columns of nodes or a primary input}''~\cite{Miller2011}.
+
+Assume a node $i$ is located in column $j$ (where $j \cdot n_r \le i < (j + 1) \cdot n_r$). The allele of its $k$-th connection gene, formally denoted as $C_{i,k}$\footnote{Note that Miller~\cite{Miller2011} denotes the connection gene as $C_{ij}$. However, to maintain consistency with the node grid structure established in Figure~\ref{fig:cgp_node_grid} and to avoid any ambiguity, this text adopts $C_{i,k}$ to uniquely identify the $k$-th connection gene of the $i$-th node, where $0 \le k < a$ (with $a$ representing the maximum function arity).}, must adhere to the following constraints:
+
+\begin{equation*}
+    \begin{cases}
+        0 \leq C_{i,k} < n_i \quad \text{or} \quad n_i + (j-l) \cdot n_r \leq C_{i,k} < n_i + j \cdot n_r & \text{if } j \geq l \\[1ex]
+        0 \leq C_{i,k} < n_i + j \cdot n_r & \text{if } j < l
+    \end{cases}
+\end{equation*}
+
+\bigskip
+
+Finally, output genes $O_i$ can connect to any node output or primary input: \[0 \le O_i < n_i + L_n\] where $L_n = n_c \cdot n_r$ is the total number of computational nodes.
+
+\chapter{Proposed solution}
+\label{chap_Solution}
+
+This chapter details the proposed methodology for designing TinyML models using Cartesian Genetic Programming (CGP). The following sections outline the chosen classification tasks and describe how the datasets are split for evaluation. Subsequently, the adaptation of CGP for TinyML model design is discussed, followed by the introduction of a novel configurable bitwidth architecture. Finally, the chapter details the evolutionary mechanics, specifically examining the proposed mutation strategies and the fitness objective.
+
+\section{Selected Classification tasks}
+
+To evaluate CGP in the design of TinyML models, three classification tasks were selected. The dataset selection was also heavily inspired by Iordanou et~al~\cite{Iordanou2024}. The datasets for this thesis were chosen because they encompass varying degrees of complexity, feature dimensions, and class distributions. Thus, they test the scalability, robustness, and adaptability of the proposed CGP-based ML design. The three datasets are detailed below.
+
+\subsection{KC1}
+
+KC1 is a software defect dataset. The classification task tied to this dataset is to predict software failure (defect) from given metrics. The name itself refers to a \texttt{C++} system implementing storage management for receiving and processing ground data. The data comes from McCabe and Halstead feature extractors of source code. The dataset was originally created by the NASA Metrics Data Program (Chapman et~al.~\cite{datasetKC1}). The data were accessed through the PROMISE Repository of Software Engineering Databases~\cite{sayyadshirabad2005}. Characteristics of the dataset can be found in Table~\ref{tab:kc1_characteristics}.
+
+\begin{table}[H]
+    \label{tab:kc1_characteristics}
+    \centering
+    \caption{Overview of the KC1 dataset characteristics.}
+    \bigskip
+    \begin{tabular}{lr}
+        \toprule
+        \textbf{Dataset Characteristics} & \\
+        \midrule
+        Number of instances & 2109 \\
+        Number of input features  & 21   \\
+        Number of classes   & 2    \\
+        \midrule
+        \textbf{Class Distribution} & \textbf{Instances (\%)} \\
+        \midrule
+        Yes (Has defect) & 326  (15.45\,\%) \\
+        No (No defect)   & 1783 (84.54\,\%) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Seismic bumps}
+
+The data in Seismic bumps dataset addresses high energy seismic bumps occurring in a~Polish coal mine. The associated classification task is to forecast a hazardous seismic state. The dataset was introduced by Sikora and Wrobel~\cite{sikora2010} and was obtained from the UCI Machine Learning Repository~\cite{datasetSB}. The dataset characteristics are listed in Table~\ref{tab:Sb_characteristics}.
+
+\begin{table}[H]
+    \label{tab:Sb_characteristics}
+    \centering
+    \caption{Overview of the Seismic bumps dataset characteristics.}
+    \bigskip
+    \begin{tabular}{lr}
+        \toprule
+        \textbf{Dataset Characteristics} & \\
+        \midrule
+        Number of instances & 2584 \\
+        Number of input features  & 18   \\
+        Number of classes   & 2    \\
+        \midrule
+        \textbf{Class Distribution} & \textbf{Instances (\%)} \\
+        \midrule
+        Hazardous state       & 170  (6.6\,\%)  \\
+        Non-hazardous state   & 2414 (93.4\,\%) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Iris}
+
+The last dataset\footnote{The dataset retrieved from the UCI Machine Learning Repository~\cite{datasetIris} was modified based on its internal documentation to exactly match the original data published by Fisher.} represents a well-known classification problem introduced by Fisher in 1936~\cite{Fisher1936}. It consists of physical measurements of various Iris flowers~\cite{datasetIris}. Each instance in the dataset is labeled with the correct species of the plant. The inherent classification task is to correctly identify the specific type of Iris plant given four defining attributes. Furthermore, the dataset exhibits an evenly distributed class structure, providing a balanced environment for model evaluation. Detailed characteristics can be found in Table~\ref{tab:Iris_characteristics}.
+
+\begin{table}[H]
+    \label{tab:Iris_characteristics}
+    \centering
+    \caption{Overview of the Iris dataset characteristics.}
+    \bigskip
+    \begin{tabular}{lr}
+        \toprule
+        \textbf{Dataset Characteristics} & \\
+        \midrule
+        Number of instances & 150 \\
+        Number of input features  & 4   \\
+        Number of classes   & 3    \\
+        \midrule
+        \textbf{Class Distribution} & \textbf{Instances (\%)} \\
+        \midrule
+        Iris Setosa      & 50  (33.3\,\%)  \\
+        Iris Versicolour & 50  (33.3\,\%)  \\
+        Iris Virginica   & 50  (33.3\,\%)  \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\section{Data splitting}
+
+To ensure robust evaluation and prevent the model from overfitting, the data must be split into training and testing sets. The dataset is first randomly shuffled to eliminate any inherent ordering biases---this is particularly crucial for datasets KC1 and Iris, where the instances are grouped by the output attribute. Following the shuffle, the dataset is divided using a standard 80/20 split: 80\,\% of the data instances are utilized as the training set to evaluate fitness during the evolutionary process, while the remaining 20\,\% are reserved as a testing set to evaluate classification capabilities on unseen data of the final model.
+
+\section{CGP in the TinyML model design}
+
+Inspired by Miller~\cite{Miller2011} and Iordanou et~al.~\cite{Iordanou2024}, the proposed solution utilizes the CGP genotype to represent a combinational circuit. Inherently, the genotype also encodes a~mathematical function that projects inputs to outputs. By interpreting these outputs as distinct binary-encoded classes, the decoded CGP structure effectively acts as a machine learning model. This direct mapping guarantees that the evolved phenotype not only performs the required classification task, but also retains the ability to be synthesized directly into Field Programmable Gate Array (FPGA) or Application-Specific Integrated Circuit (ASIC) platforms.
+
+To construct these combinational circuits, the set of allowed function nodes is defined as \texttt{\{AND, OR, XOR, BUF, NOT, ADD\}}, where \texttt{BUF} represents a basic routing function (e.g., a simple wire). A fundamental constraint of this architecture is that all node inputs and outputs must maintain a strictly fixed bitwidth. Therefore, the \texttt{ADD} function node performs a standard addition but truncates the carry-out bit that exceeds this defined bitwidth (e.g., adding two 2-bit values cannot produce a 3-bit result; the overflow is simply discarded). Consequently, in a standard 1-bit architecture, this truncation causes the \texttt{ADD} node to behave identically to a logical XOR gate, whereas in higher bitwidths, it performs this modified addition.
+
+\section{Configurable bitwidth architecture}
+
+A distinctive feature of the proposed solution is the exploration of varying data bitwidths. The architecture is designed with the option to configure the input processing using \mbox{$n$-bit} logic blocks, where $n$ is a power of 2. As a result, this allows utilizing a variety of new combinational circuits in higher-bitwidth architectures (such as the aforementioned adder). As mentioned in the previous section, the architecture is strictly homogeneous. The selected bitwidth is established as a global parameter prior to the evolutionary run, which means that different bitwidths are never mixed within the same model. By implementing this configurable approach, a core objective of this work is to compare these different bitwidths and assess their viability for TinyML deployment, observing how the choice of bitwidth impacts the overall evolution and behavior of the resulting classifiers.
+
+\section{Mutation strategies}
+\label{sec_mutation}
+
+Because mutation serves as the sole genetic operator for creating new offspring in CGP, careful consideration must be given to the method by which genes are selected. A mutation strategy defines the specific set of rules governing this selection process. To address the specific needs of this implementation, several mutation strategies are proposed in this section. It should be noted that the behavioral characteristics and limitations of these strategies were identified through empirical observation during preliminary testing, rather than formal mathematical proofs. As such, the described dynamics are presented as observed hypotheses, with formal verification left for future work.
+
+The most straightforward approach is Unconstrained Random Mutation, where any gene within the genotype has an equal probability of being altered. The primary advantage of this baseline strategy is its computational efficiency; it requires no overhead beyond randomly selecting $\mu_g$ genes to modify, while theoretically maintaining the ability to explore the entire search space. However, its major drawback is the lack of guaranteed phenotypic impact. Because this method does not distinguish between active and inactive genes, a~significant portion of alterations may only affect disconnected nodes. Consequently, if the evolutionary process converges to solutions with very few active nodes, the algorithm can suffer from severe stagnation, as the random selection may repeatedly fail to target the active parts of the genotype.
+
+This stagnation can be mitigated by employing strategies that strictly modify genes involved in the output computation, namely: Static Active Mutation and Dynamic Active Mutation. In Static Active Mutation, the set of active genes is precomputed prior to the mutation phase. During mutation, only genes from this fixed set are eligible to be altered. In Dynamic Active Mutation, as the name suggests, the set of active genes is recalculated after every gene modification, allowing the algorithm to adapt to the changing graph topology
+
+Despite enabling rapid initial evolutionary progress, these methods have a limited ability to thoroughly navigate the search space. By exclusively modifying active genes, they do not utilize one of the biggest strengths of  CGP: neutrality~\cite{Miller2006, Vassilev2000}. Although Dynamic Active Mutation partially engages passive genes (provided they become active mid-mutation), the severe computational overhead of repeatedly recalculating the active computational path renders this method practically infeasible.
+
+As a middle ground, this work proposes the use of Active-Assured Mutation. Similarly to Static Active Mutation, a set of active genes is computed beforehand. Initially, the behavior resembles Unconstrained Random Mutation, where genes are mutated completely randomly. However, once $\mu_g$ genes are mutated, the algorithm verifies whether any active gene has been modified. If the condition is satisfied, the mutation phase ends; otherwise, it continues to mutate random genes until at least one active gene has been mutated. This hybrid strategy leverages the neutrality of the CGP genotype while ensuring continuous progress in evolution. Furthermore, its computational complexity is very low; the method only needs to precompute the set of active genes at the beginning of the mutation process and keep track of the already altered genes. 
+
+\section{Fitness objective}
+\label{sec_fitness}
+
+The sole objective of the evolutionary process is to maximize classification accuracy. The maximum hardware footprint of the resulting circuit is strictly constrained by the spatial parameters of the CGP grid (i.e. the number of rows and columns), ensuring that the final model remains viable for TinyML deployment. This work completely avoids multi-objective fitness functions, as Vasicek and Sekanina showed that given enough time, a single-objective fitness function outperforms multi-objective approaches~\cite{Vasicek2015}. 
+
+\chapter{Implementation}
+\label{chap_implementation}
+
+The CGP algorithm for TinyML model design was implemented entirely in C++. The execution of evolutionary algorithms requires evaluating thousands of generations, with each generation assessing the fitness of multiple candidate genotypes. Due to this process being highly computationally expensive, a fast, compiled, low-level language was strictly necessary. The runtime overhead of interpreted languages such as Python would raise the time complexity beyond feasible bounds. A major motivation behind developing a custom software framework for this thesis is that, to the best of our knowledge, there is currently no existing implementation of CGP that natively supports a configurable, variable bitwidth architecture.
+
+The software architecture was designed as a highly modular sequential pipeline, as illustrated in Figure~\ref{fig:program_execution_flow}. Execution begins with the \texttt{ArgParser} class, which reads command-line arguments. It then passes the resulting run settings to the \texttt{CGPRunner}. Depending on the specified thread count argument, either the \texttt{singleRun()} or \texttt{batchRun()} method is invoked. The primary difference between the two modes is that \texttt{batchRun()} aggregates the evolutionary results into a \texttt{.csv} file. Both methods ultimately execute the \texttt{runCGP()} method, which sequentially parses the given \texttt{.arff} dataset, converts the data into its internal representation, and executes the core CGP algorithm.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{figures/Program execution flow.pdf}
+    \caption{Program execution flow.}
+    \label{fig:program_execution_flow}
+\end{figure}
+
+To facilitate both direct observation and large-scale testing, the software is designed with two distinct execution modes. Tailored for debugging and thorough monitoring, the default single-run mode outputs detailed progress metrics directly to the standard output. Conversely, the experiment mode is triggered automatically if the thread count parameter is greater than one, or if the user explicitly provides the \texttt{-e/--experiment} flag to specify the name of the output \texttt{.csv} file. To prevent fragmented and unreadable terminal output caused by multiple concurrent threads competing for the shared standard output resource, this mode suppresses verbose console logging. Instead, all relevant metrics and final results are aggregated into a single file. The generated \texttt{.csv} file is structured systematically: the first row serves as a header containing the parameter names, while all subsequent rows record the specific configurations and resulting values of the individual evolutionary runs. Furthermore, the explicit use of the experiment flag is particularly useful for seamlessly compiling results from multiple independent executions into a single, consolidated file.
+
+\section{Internal data representation}
+
+Because the proposed CGP representation operates at the logic-gate level, raw tabular data must be first transformed into a binary representation. This transformation begins with data discretization, which converts continuous attributes into discrete values using one of three implemented thresholding methods. 
+
+The first thresholding method is Uniform Quantization. By utilizing uniformly distributed thresholds, this method works well for data containing duplicate values, but it struggles with outliers, as it tends to reduce the data into too few functional groups. The second implemented technique utilizes Quantiles. By dividing data into groups of equal size, it excels at isolating extreme values; however, the method performs poorly in the presence of heavily duplicated data, leading to the redundant grouping of majority instances. To address these limitations, a third proposed method utilizes a one-dimensional k-means clustering algorithm. Because 1D k-means mathematically guarantees convergence~\cite{Wang2011}, it efficiently finds natural data clusters, calculating each threshold as the average between the maximum value of cluster $n$ and the minimum value of the subsequent cluster $n + 1$. 
+
+Regardless of the chosen thresholding method, the maximum precision of any given input attribute is strictly capped at 4 bits. This architectural constraint prevents the resulting hardware models from becoming excessively large and ensures that the evolutionary search remains computationally efficient. Crucially, this discretization cap directly dictates the total number of inputs provided to the evolved CGP circuit, with the exact mapping depending on the chosen architectural bitwidth. For example, a single 4-bit data attribute translates to four distinct 1-bit inputs in a standard 1-bit architecture. However, in a 2-bit architecture, the same 4-bit attribute is grouped and fed into the circuit as two 2-bit inputs. In a 4-bit architecture, it is passed entirely as a single 4-bit input. The exact limit for the maximum number of bits per input is based on~\cite{Iordanou2023}.
+
+Once the data is converted to discrete values, it is encoded into bitstrings using standard Binary, Gray, or One-Hot encoding (with One-Hot primarily reserved for the output classes). Following the encoding phase, the binary feature vectors must be restructured to enable high-speed bulk evaluation. Rather than storing the dataset in a traditional row-by-row format, where each row represents a single data instance, the binary data is transposed. In this optimized memory layout, the primary data structure is a bitslice, implemented as a~vector of unsigned 64-bit integers (\texttt{uint64\_t}). In a standard 1-bit architecture, the $i$-th bit of 64 independent data instances is packed side-by-side into a single \texttt{uint64\_t} block. By chaining these blocks together into a vector, a single bitslice represents the $i$-th bit across the entire dataset. This perfectly prepares the data for parallel bitwise operations.
+
+This transposed data structure also elegantly accommodates the proposed configurable bitwidth architecture by simply adjusting the packing density. For instance, in a 2-bit architecture, a single \texttt{uint64\_t} block stores exactly two bits (e.g., bits 0 and 1) per data instance, effectively holding data for 32 instances per block rather than 64. The complete bitslice (the vector of these blocks) therefore represents bits 0 and 1 for the entire dataset. The subsequent bitslice in the overarching structure is then dedicated to holding the next two bits (bits 2 and 3) for the entire dataset. Similarly, for a 4-bit architecture, a single \texttt{uint64\_t} block stores all four bits (bits 0, 1, 2, and 3) for a single data instance together, allowing the block to hold data for 16 instances. By resolving the bitwidth packing logic entirely during this data representation phase, the core evaluation algorithm does not need to handle complex memory routing at runtime, keeping the execution pipeline exceptionally fast.
+
+\section{Evaluation of candidate circuits}
+\label{sec_evaluation}
+
+The primary optimization lies in bit-level parallel evaluation. The bitslice representation detailed in the previous section allows the concurrent evaluation of multiple data instances (specifically $64 / b$ instances, where $b$ is the chosen bitwidth). A crucial consequence of this memory layout is that increasing the architectural bitwidth does not negatively impact the overall evaluation speed. While a higher bitwidth configuration reduces the number of instances processed per \texttt{uint64\_t} block (e.g., evaluating 32 instances per block in a 2-bit architecture compared to 64 in a 1-bit architecture), the total number of bitslices required to represent the dataset's attributes is proportionally reduced (e.g. instead of requiring two separate bitslice vectors to represent attribute bits 0 and 1, a 2-bit architecture consolidates both bits into a single vector). Consequently, the total number of \texttt{uint64\_t} blocks that must be processed remains strictly constant. This bitwidth speed invariance ensures that the algorithm maintains maximum throughput and evaluation efficiency, regardless of the selected architectural bitwidth.
+
+Once the parallel evaluation of the dataset is complete, the resulting output bitstrings must be compared against the target truth table to assess the quality of the candidate genotype. Within this implementation, the evolutionary algorithm frames the classification task strictly as an error minimization problem. Consequently, a lower fitness score is mathematically superior, with an ideal, flawless classifier achieving a score of exactly zero.
+
+This implementation presents three different fitness functions to assess the performance of the candidate solutions:
+
+\begin{itemize}[itemsep=0pt]
+    \item \textbf{Number of incorrect bits:} Calculates the exact Hamming distance between the evaluated output bits and the true target bits. It provides a highly granular measure of logic-level accuracy. 
+    \item \textbf{Number of incorrect vectors:} Measuring classification error at the instance level, this metric marks an entire data instance as misclassified if any bit in the predicted output vector deviates from the target.
+    \item \textbf{Percentage of incorrect vectors:} This metric calculates the error rate as a percentage. As a scaled variation of the instance-wise error, it was designed to potentially allow for smoother exploration of the evolutionary search space.
+\end{itemize}
+
+Because the choice of fitness function fundamentally influences the behavior of the evolutionary algorithm, a detailed evaluation is deferred to the subsequent chapter.
+
+\chapter{Experiment results}
+\label{chap_experiments}
+
+This chapter presents the experimental evaluation of the proposed Cartesian Genetic Programming algorithm applied to selected classification tasks. The objective of these experiments is to assess the influence of various parameters, primarily focusing on classification accuracy, and secondarily on the resulting hardware footprint. Although the initial plan for this thesis did not include the area on a chip as a measured metric, we later decided to include this property into the report. It has to be emphasized that the chip area is not optimized by CGP.
+
+In terms of predictive performance, the fundamental aim is for the evolved models to achieve an accuracy higher than the majority class baseline. This baseline represents the accuracy of a trivial classifier that exclusively predicts the most frequent class in a~given dataset, serving as the absolute minimum threshold the evolutionary algorithm must overcome to demonstrate its effectiveness. For example, most of the data instances (84.54\,\%) in the KC1 dataset are categorized as having no defect, as previously shown in Table~\ref{tab:kc1_characteristics}. A~simple classifier that would predict the software to have no defect every time would classify 84.54\,\% of all data instances correctly.
+
+Because the TinyML model design is targeted at deploying evolved classifiers in constrained environments, the physical size of the resulting phenotype is a significant metric. The hardware footprint is measured as the area on chip (in $\mu m^2$), utilizing synthesis data for 45~nm technology provided in~\cite{Ceska2022} and summarized in Table~\ref{tab:gate_area}. For simple logic gates, scaling to higher bitwidths is straightforward: the gates are simply placed in parallel. Therefore, the area of a basic $n$-bit logic gate is calculated as the base 1-bit area multiplied by the bitwidth $n$. The only complex combinational circuit used is the adder. For a bitwidth of 1, this gate is simplified to a logical XOR. For higher bitwidths, the area on chip is approximated as a Ripple-Carry Adder (RCA) built from fundamental logic gates. Consequently, any ADD gate used in the software is represented as one half-adder for the first bit (${1 \times \text{XOR} + 1 \times \text{AND}}$), and $n - 1$ full adders for the remaining bits (${2 \times \text{XOR} + 2 \times \text{AND} + 1 \times \text{OR}}$). By aggregating the area of the active nodes in the final evolved chromosome using these calculations, we can estimate and compare the hardware footprint of the models configured for specific bitwidths.
+
+\begin{table}[H]
+    \label{tab:gate_area}
+    \centering
+    \caption{Size of gate used for the total chip area estimation. Sizes correspond to 45~nm technology. BUF gate represents wire connection, thus the size is disregarded. Values taken from~\cite{Ceska2022}.}
+    \bigskip
+    \begin{tabular}{c@{\hspace{1cm}}ccccc}
+        \toprule
+        Gate             & AND  & OR   & XOR  & BUF & NOT  \\
+        \midrule
+        Size ($\mu m^2$) & 2.34 & 2.34 & 4.69 & 0   & 1.40 \\
+         \bottomrule
+    \end{tabular}
+\end{table}
+
+To provide a clear and structured analysis, all subsequent experiments presented in this chapter follow a standardized format:
+
+\begin{enumerate}
+    \item \textbf{Experiment settings:} The specific configuration used for the particular experiment. Only the most important parameters, or settings that differ from the default values, are explicitly listed. The default settings are listed in Table~\ref{tab:default_cgp_config}.
+    \item \textbf{Expectations and Rationale:} A brief commentary on why the experiment was conducted and the expected behavioral outcomes.
+    \item \textbf{Results and Analysis:} An evaluation of the evolutionary runs. Because evolutionary algorithms are stochastic, the experiments are run in batches. To ensure statistical significance, the application is executed 64 times for each unique set of parameters. The statistical distribution of these results is visualized using boxplots\footnote{The boxplots presented in this chapter are generated using the \texttt{boxplot} function from the Python \texttt{matplotlib.pyplot} library. In these visualizations, the central line represents the median accuracy of the batch, the bounding box spans the interquartile range (IQR, from the 25th to the 75th percentile), and the whiskers extend to the farthest data point lying within 1.5$\times$ the IQR from the box. Data points outside this range (extreme mathematical outliers) are intentionally omitted from the visualization for clarity.}.
+\end{enumerate}
+
+\begin{table}[H]
+    \label{tab:default_cgp_config}
+    \centering
+    \caption{Default CGP configuration.}
+    \begin{tabular}{lr}
+        \toprule
+         Bitwidth                & 1                       \\
+         Maximum bits per input  & 4                       \\
+         Maximum bits per output & 8                       \\
+         Input encoding mode     & binary                  \\
+         Input threshold mode    & quantization            \\
+         Output encoding mode    & one-hot                 \\
+         Output threshold mode   & quantization            \\
+         Number of generations   & 10,000                  \\
+         Mutation rate           & 0.03                    \\
+         Mutation strategy       & until active changed    \\
+         Fitness function        & number of wrong vectors \\
+         \bottomrule
+    \end{tabular}
+\end{table}
+
+\clearpage
+
+\section{Experiment 1: Impact of the Mutation Rate Parameter}
+\label{sec_experiment_mutation_rate}
+\paragraph{Experiment Settings:}
+To allow most flexibility in the CGP genotype graph topology, for all experiments the number rows is set to 1, number of columns is set to desired number of computational nodes and levels-back parameter if set to the same value as number of columns (i.e., the number of nodes). These three parameters are in further experiments denoted as Number of nodes. The specific CGP settings used in this experiment are presented in Table~\ref{tab:mutation_experiment_settings}.
+
+\begin{table}[H]
+    \label{tab:mutation_experiment_settings}
+    \centering
+    \caption{CGP configuration for the impact of the mutation rate parameter experiment.}
+    \bigskip
+    \begin{tabular}{lr}
+        \toprule
+         Number of rows             & 1                    \\
+         Number of columns          & 2,500                \\
+         Levels-back                & 2,500                \\
+         Input threshold mode       & k-means              \\
+         Number of generations      & 10,000               \\
+         Mutation strategy          & until active changed \\
+         \bottomrule
+    \end{tabular}
+\end{table}
+
+\paragraph{Expectations and Rationale:} 
+In this initial experiment, the mutation rate serves as an independent variable. The mutation rate values ranged from 0.3\,\% to 30\,\%. The goal is to find the optimal mutation rate that is not too disruptive to the evolutionary process, but also does not cause the evolution to stagnate.
+
+\paragraph{Results and Analysis:}
+Surprisingly, the KC1 and Seismic Bumps datasets performed well across a wide range of mutation rates, as depicted in Figures~\ref{fig:mutation_experiment_result_kc1} and~\ref{fig:mutation_experiment_result_sb}. The Iris dataset, on the other hand, showed its best accuracy around a mutation rate of 5\,\%. In Figure~\ref{fig:mutation_experiment_result_iris}, one can observe that lower mutation rates did not achieve sufficient accuracy, and higher mutation rates were too disruptive, progressively reducing the accuracy as the parameter increased.
+
+\begin{figure}[H]
+    \label{fig:mutation_experiment_result_kc1}
+    \centering
+    \includegraphics[width=0.6\linewidth]{figures/experiments/mutation-rate/MutationParamInfluence_untilactive_kc1_meangraph_mutationRate_accuracy.pdf}
+    \caption{Mean classification accuracy on the KC1 dataset at different mutation rates.}
+\end{figure}
+
+\begin{figure}[H]
+    \label{fig:mutation_experiment_result_sb}
+    \centering
+    \includegraphics[width=0.6\linewidth]{figures/experiments/mutation-rate/MutationParamInfluence_untilactive_seismic-bumps_meangraph_mutationRate_accuracy.pdf}
+    \caption{Mean classification accuracy on the Seismic Bumps dataset at different mutation rates.}
+\end{figure}
+
+\begin{figure}[H]
+    \label{fig:mutation_experiment_result_iris}
+    \centering
+    \includegraphics[width=0.6\linewidth]{figures/experiments/mutation-rate/MutationParamInfluence_untilactive_iris_meangraph_mutationRate_accuracy.pdf}
+    \caption{Mean classification accuracy on the Iris dataset at different mutation rates.}
+\end{figure}
+
+\section{Experiment 2: Accuracy Convergence Over Generations}
+
+\paragraph{Experiment Settings:}
+For this experiment, the CGP configuration was mostly set to default values as depicted in Table~\ref{tab:generation_experiment_settings}.
+
+\begin{table}[H]
+    \label{tab:generation_experiment_settings}
+    \centering
+    \caption{CGP configuration for the accuracy convergence over generations experiment.}
+    \bigskip
+    \begin{tabular}{lr}
+        \toprule
+         Number of nodes            & 2,500                 \\
+         Input threshold mode       & k-means              \\
+         Mutation rate              & 0.03                 \\
+         Mutation strategy          & until active changed \\
+         \bottomrule
+    \end{tabular}
+\end{table}
+
+\bigskip
+
+\paragraph{Expectations and Rationale:} 
+In this experiment, the number of generations is the variable parameter. The objective is to observe the convergence rate of the evolutionary process across all three datasets. Consequently, the results of this experiment determine the generations parameter for all subsequent program runs. 
+
+\paragraph{Results and Analysis:}
+The experimental results demonstrate distinct convergence behaviors depending on the dataset. Both KC1 and Seismic bumps datasets showed convergence after only hundreds of generations, as shown in Figures~\ref{fig:generation_experiment_result_kc1} and~\ref{fig:generation_experiment_result_sb}; therefore, the generation parameter for these datasets can be set to 500. The Iris dataset, however, showed convergence after 100,000 generations, likely due to its substantially smaller number of data instances. This is visualized in Figure~\ref{fig:generation_experiment_result_iris}.
+
+\begin{figure}[H]
+    \label{fig:generation_experiment_result_kc1}
+    \centering
+    \includegraphics[width=1\linewidth]{figures/experiments/generations/GenerationInfluence_kc1_generationCnt_accuracy.pdf}
+    \caption{Classification accuracy convergence over generations for the KC1 dataset.}
+\end{figure}
+
+\begin{figure}[H]
+    \label{fig:generation_experiment_result_sb}
+    \centering
+    \includegraphics[width=1\linewidth]{figures/experiments/generations/GenerationInfluence_seismic-bumps_generationCnt_accuracy.pdf}
+    \caption{Classification accuracy convergence over generations for the Seismic Bumps dataset.}
+\end{figure}
+
+\begin{figure}[H]
+    \label{fig:generation_experiment_result_iris}
+    \centering
+    \includegraphics[width=1\linewidth]{figures/experiments/generations/GenerationInfluence_iris_generationCnt_accuracy.pdf}
+    \caption{Classification accuracy convergence over generations for the Iris dataset.}
+\end{figure}
+
+\bigskip
+
+\section{Experiment 3: Comparison of Fitness Functions}
+
+\paragraph{Experiment Settings:}
+The generation parameter was set according to the results of the previous experiment, with both KC1 and Seismic Bumps datasets configured to 500 and the Iris dataset configured to 100,000. The mutation rate parameter was set to 0.05, as it showed the best results in Experiment 1 (see Section~\ref{sec_experiment_mutation_rate}). The rest of the CGP configuration is presented in Table~\ref{tab:fitness_experiment_settings}.
+
+\begin{table}[H]
+    \label{tab:fitness_experiment_settings}
+    \centering
+    \caption{CGP configuration for the comparison of fitness functions experiment.}
+    \bigskip
+    \begin{tabular}{lr}
+        \toprule
+         Number of nodes            & 2,500                \\
+         Input threshold mode       & k-means              \\
+         Mutation rate              & 0.05                 \\
+         Mutation strategy          & until active changed \\
+         \bottomrule
+    \end{tabular}
+\end{table}
+
+\paragraph{Expectations and Rationale:}
+As the fitness function has a considerable influence on the behavior of the evolutionary process, an important step is to evaluate the three implemented metrics. The goal is to determine how each fitness function affects the final classification accuracy. The expected result is for the number of incorrect vectors to be the best-performing fitness function, as the number of incorrect bits can promote candidate solutions with lower overall accuracy caused by only a single-bit difference. Similarly, the percentage of incorrect vectors may prefer candidate solutions with lower accuracy if the calculated percentage is the same for both individuals.
+
+\paragraph{Results and Analysis:}
+The experimental results in Figures~\ref{fig:fitness_experiment_result_kc1},~\ref{fig:fitness_experiment_result_sb} and~\ref{fig:fitness_experiment_result_iris} revealed that the optimal fitness metric depends heavily on the dataset. The KC1 dataset achieved its highest accuracy when evaluated using the number of incorrect vectors. Conversely, both the Seismic Bumps and Iris datasets performed best when evaluated using the number of incorrect bits, which contradicts the initial expectation that the incorrect vectors metric would be universally superior. The initial hypothesis was confirmed for the fitness score calculated by the percentage of incorrect vectors. However, additional testing revealed that this percentage-based metric is highly viable in very specific scenarios (e.g., the Iris dataset with a limited number of generations), where it performed better and allowed for quicker convergence compared to the other fitness functions.
+
+\begin{figure}[H]
+    \label{fig:fitness_experiment_result_kc1}
+    \centering
+    \includegraphics[width=0.6\linewidth]{figures/experiments/fitness/FitnessFunctionComparison_kc1_fitnessFunction_accuracy.pdf}
+    \caption{Classification accuracy on the KC1 dataset using different fitness functions}
+\end{figure}
+
+\begin{figure}[H]
+    \label{fig:fitness_experiment_result_sb}
+    \centering
+    \includegraphics[width=0.6\linewidth]{figures/experiments/fitness/FitnessFunctionComparison_seismic-bumps_fitnessFunction_accuracy.pdf}
+    \caption{Classification accuracy on the Seismic Bumps dataset using different fitness functions}
+\end{figure}
+
+\begin{figure}[H]
+    \label{fig:fitness_experiment_result_iris}
+    \centering
+    \includegraphics[width=0.6\linewidth]{figures/experiments/fitness/FitnessFunctionComparison_iris_fitnessFunction_accuracy.pdf}
+    \caption{Classification accuracy on the Iris dataset using different fitness functions}
+\end{figure}
+
+\section{Experiment 4: Evaluation of Discretization and Thresholding Methods}
+
+\paragraph{Experiment Settings:}
+Similarly to the previous experiment, the generation parameter was set to 500 for KC1 and Seismic Bumps datasets and 100,000 for the Iris dataset. For all datasets, the fitness score was calculated as the number of wrong vectors, as detailed in Table~\ref{tab:threshold_experiment_settings} alongside the rest of the CGP configuration for this experiment.
+
+\begin{table}[H]
+    \label{tab:threshold_experiment_settings}
+    \centering
+    \caption{CGP configuration for the comparison of thresholding methods.}
+    \bigskip
+    \begin{tabular}{lr}
+        \toprule
+         Number of nodes            & 2,500                   \\
+         Mutation rate              & 0.05                    \\
+         Mutation strategy          & until active changed    \\
+         Fitness function           & number of wrong vectors \\
+         \bottomrule
+    \end{tabular}
+\end{table}
+
+\paragraph{Expectations and Rationale:}
+The choice of data discretization\footnote{Note that due to the nature of classification tasks, the investigated threshold methods apply only to the input attributes, as the output attribute is nominal and thus does not require discretization.} fundamentally alters the search space. This experiment contrasts Uniform Quantization, Quantiles, and the proposed 1D k-means method. Due to the natural clustering of the data, the k-means method is expected to yield the best results.
+
+\paragraph{Results and Analysis:}
+The experimental results contradicted the initial hypothesis. The proposed k-means thresholding method yielded no better results, as depicted in Figures~\ref{fig:threshold_experiment_result_kc1} and~\ref{fig:threshold_experiment_result_sb}. In the case of the Iris dataset, Figure~\ref{fig:threshold_experiment_result_iris} demonstrates that the k-means thresholding method had a detrimental effect on the accuracy of the evolved classifier. Ultimately, the overall best-performing method was Quantization.
+
+\begin{figure}[H]
+    \label{fig:threshold_experiment_result_kc1}
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/experiments/thresholds/ThresholdModeComparison_kc1_inputThresMode_accuracy.pdf}
+    \caption{Impact of data discretization methods on the classification accuracy for the KC1 dataset.}
+\end{figure}
+
+\begin{figure}[H]
+    \label{fig:threshold_experiment_result_sb}
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/experiments/thresholds/ThresholdModeComparison_seismic-bumps_inputThresMode_accuracy.pdf}
+    \caption{Impact of data discretization methods on the classification accuracy for the Seismic Bumps dataset.}
+\end{figure}
+
+\begin{figure}[H]
+    \label{fig:threshold_experiment_result_iris}
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/experiments/thresholds/ThresholdModeComparison_iris_inputThresMode_accuracy.pdf}
+    \caption{Impact of data discretization methods on the classification accuracy for the Iris dataset.}
+\end{figure}
+
+\section{Experiment 5: Impact of Different Bitwidth Architectures}
+
+\paragraph{Experiment Settings:}
+For this experiment, the generation parameter was increased to 10,000 for KC1 and Seismic Bumps datasets, as early testing showed that higher bitwidth architectures require more generations to converge. For Iris dataset, the generation count was kept at 100,000 (see results below). Based on the results of the previous experiment the thresholding method was changed to quantization, as outlined in Table~\ref{tab:bitwidth_experiment_settings}.
+
+\begin{table}[H]
+    \label{tab:bitwidth_experiment_settings}
+    \centering
+    \caption{CGP configuration for the comparison of different bitwidth architectures.}
+    \bigskip
+    \begin{tabular}{lr}
+        \toprule
+         Number of nodes            & 2,500                   \\
+         Input thresholding method  & quantization            \\
+         Mutation rate              & 0.05                    \\
+         Mutation strategy          & until active changed    \\
+         Fitness function           & number of wrong vectors \\
+         \bottomrule
+    \end{tabular}
+\end{table}
+
+\paragraph{Expectations and Rationale:}
+The purpose of this experiment is to investigate the impact of different bitwidths on the accuracy of the evolved classifier. Because the application of multi-bit logic gates within CGP for TinyML classification is a highly novel approach, it is difficult to formulate a rigid baseline expectation. Theoretically, higher bitwidths (such as 2-bit or 4-bit architectures) increase the expressivity of individual logic nodes, potentially allowing the network to capture more complex data relationships using fewer components. Conversely, increasing the bitwidth fundamentally alters the evolutionary search space, which could inadvertently make the fitness landscape harder for the algorithm to navigate.
+
+\paragraph{Results and Analysis:}
+ During initial testing, it was observed that higher-bitwidth architectures required significantly more generations to converge than the baseline 1-bit architecture. This contradicted the initial assertion made in Section~\ref{sec_evaluation}. Consequently, the generation parameter for the KC1 and Seismic Bumps datasets was increased from the initial 500 to 10,000. This adjustment allowed the candidate solutions to properly stabilize, and the classifiers trained on these datasets ultimately demonstrated a highly significant increase in accuracy, as presented in Tables~\ref{fig:bitwidth_experiment_result_kc1} and~\ref{fig:bitwidth_experiment_result_sb}.
+
+Conversely, higher-bitwidth architectures had a detrimental effect on the accuracy of models trained on the Iris dataset, as visualized in Figure~\ref{fig:bitwidth_experiment_result_iris}. Because increasing the generation budget yielded no improvement in this specific case, further experimentation with the generation parameter for the Iris dataset was discontinued.
+
+A particularly notable aspect of the results is the performance disparity between the 2-bit and 4-bit architectures. While the 2-bit variants generally yielded accuracy comparable to or worse than the 1-bit solutions, the 4-bit variants improved the final accuracy substantially. This phenomenon is likely tied to the previously established precision limit of 4 bits per input attribute. By utilizing a 4-bit architecture, the CGP nodes are capable of processing an entire discretized input attribute simultaneously, potentially allowing the algorithm to capture the complete relationship between that attribute and the output class within a single logic block. While highly plausible, rigorously proving this hypothesis would require further targeted experimentation, which is beyond the scope of this work.
+
+\begin{figure}[H]
+    \label{fig:bitwidth_experiment_result_kc1}
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/experiments/bitwidth/CGPBitwidth_kc1_cgpBitwidth_accuracy.pdf}
+    \caption{Comparison of classification accuracy across 1-bit, 2-bit, and 4-bit architectures for the KC1 dataset}
+\end{figure}
+
+\begin{figure}[H]
+    \label{fig:bitwidth_experiment_result_sb}
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/experiments/bitwidth/CGPBitwidth_seismic-bumps_cgpBitwidth_accuracy.pdf}
+    \caption{Comparison of classification accuracy across 1-bit, 2-bit, and 4-bit architectures for the Seismic Bumps dataset}
+\end{figure}
+
+\begin{figure}[H]
+    \label{fig:bitwidth_experiment_result_iris}
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/experiments/bitwidth/CGPBitwidth_iris_cgpBitwidth_accuracy.pdf}
+    \caption{Comparison of classification accuracy across 1-bit, 2-bit, and 4-bit architectures for the Iris dataset}
+\end{figure}
+
+\section{Experiment 6: Impact of Spatial Constraints on Model Accuracy} 
+
+\paragraph{Experiment Settings:}
+The generation parameter was set to 10,000 for the KC1 and Seismic Bumps datasets to ensure stabilization, and 100,000 for the Iris dataset. The bitwidth remained 1. Other parameters are listed in Table~\ref{tab:node_cnt_experiment_settings}.
+
+\begin{table}[H]
+    \label{tab:node_cnt_experiment_settings}
+    \centering
+    \caption{CGP configuration for the spatial constraints experiment.}
+    \bigskip
+    \begin{tabular}{lr}
+        \toprule
+         Number of rows             & 1                       \\
+         Input thresholding method  & quantization            \\
+         Mutation rate              & 0.05                    \\
+         Mutation strategy          & until active changed    \\
+         Fitness function           & number of wrong vectors \\
+         \bottomrule
+    \end{tabular}
+\end{table}
+
+\paragraph{Expectations and Rationale:}
+The final experiment investigates the spatial limitations of the evolved models. The independent variable is the total number of nodes\footnote{Note that the previously introduced graph topology is maintained. The number of rows is restricted to 1, while the number of columns and the levels-back parameter are both dynamically set to equal the maximum number of nodes.}. By artificially constraining the maximum number of nodes available in the CGP grid, we can limit the maximum hardware footprint of the resulting classifier and observe how small the model can be made before the classification accuracy decreases below acceptable bounds.
+
+\paragraph{Results and Analysis:}
+The experimental results yielded highly promising findings for the deployment of these models in area-constrained hardware. Contrary to the initial expectation of a gradual accuracy curve, the classifiers demonstrated remarkable robustness even at severely restricted node counts.
+
+Figures~\ref{fig:node_cnt_experiment_result_kc1} and~\ref{fig:node_cnt_experiment_result_sb} demonstrate that the classification accuracy for the KC1 and Seismic Bumps datasets remains practically constant across all evaluated architectures. Even with the grid severely constrained to just 10 or 25 nodes, the classifiers were able to successfully surpass the majority class baseline.
+
+The Iris dataset exhibited a more traditional trajectory. At 10 nodes, the median accuracy was at its lowest, displaying significant variance, while the peak accuracy could be observed between 250 and 750 nodes, as illustrated in Figure~\ref{fig:node_cnt_experiment_result_iris}. Notably, across all three datasets, providing an excessive number of nodes (e.g., 5000) unnecessarily expanded the search space, hindering the evolutionary process from reaching higher accuracies.
+
+\begin{figure}[H]
+    \label{fig:node_cnt_experiment_result_kc1}
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/experiments/area-constraint/AreaConstraint_kc1_columns_accuracy.pdf}
+    \caption{Impact of spatial constraints (maximum node count) on the classification accuracy for the KC1 dataset.}
+\end{figure}
+
+\begin{figure}[H]
+    \label{fig:node_cnt_experiment_result_sb}
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/experiments/area-constraint/AreaConstraint_seismic-bumps_columns_accuracy.pdf}
+    \caption{Impact of spatial constraints (maximum node count) on the classification accuracy for the Seismic Bumps dataset.}
+\end{figure}
+
+\begin{figure}[H]
+    \label{fig:node_cnt_experiment_result_iris}
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/experiments/area-constraint/AreaConstraint_iris_columns_accuracy.pdf}
+    \caption{Impact of spatial constraints (maximum node count) on the classification accuracy for the Iris dataset.}
+\end{figure}
+
+\section{Optimal configuration and Global Pareto Front}
+
+Despite the chip area not being actively minimized during evolution, a wide range of generated classifiers can still be evaluated for this metric. Through the series of experiments conducted in this chapter, the optimal\footnote{By optimal, we mean the best obtained configuration from all experiments} evolutionary configurations were successfully identified for each dataset. The CGP was run with these configurations 256 times to evolve a~substantial amount of candidate solutions, which are further analyzed in Figures~\ref{fig:pareto_kc1},~\ref{fig:pareto_sb} and~\ref{fig:pareto_iris}. The parameters used are summarized in Table~\ref{tab:best_parameter_config}.
+
+\begin{table}[H]
+    \label{tab:best_parameter_config}
+    \centering
+    \caption{Optimal CGP configuration for all datasets}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Parameter} & \textbf{KC1} & \textbf{Seismic Bumps} & \textbf{Iris} \\
+        \midrule
+        Input encoding & binary & binary & gray \\
+        Bitwidth & 4 & 4 & 1\\
+        Rows & 1 & 1 & 1 \\
+        Columns & 250 & 250 & 500 \\
+        Levels-back & 250 & 250 & 500 \\
+        Mutation rate & 0.05 & 0.05 & 0.05 \\
+        Mutation strategy & until active changed & until active changed & until active changed \\
+        Fitness function & wrong vectors & wrong bits & wrong bits \\
+        Generations & 10,000 & 10,000 & 100,000 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Since the primary goal of TinyML is deployment on resource-constrained edge devices, the following analysis evaluates the peak-performing individual classifiers. To identify the ultimate trade-off between hardware footprint and classification performance, these candidate solutions were plotted to construct a global Pareto front. As the primary metric for hardware cost, the estimated chip area ($\mu m^2$) was plotted against the classification error~rate~(\%).
+
+For the KC1 dataset, as depicted in Figure~\ref{fig:best_result_kc1}, the error rate drops severely as the chip area increases, finding an optimal "knee" in the curve at 137.77 $\mu m^2$, where the classifier achieves a highly competitive 4.74\,\% error rate (95.26\,\% accuracy). Beyond this point, allocating more chip area does not sufficiently improve the accuracy.
+
+\begin{figure}[H]
+    \label{fig:best_result_kc1}
+    \centering
+    \includegraphics[width=0.7\linewidth]{figures/pareto-fronts/BestParams_kc1_pareto_chipArea_accuracy.pdf}
+    \caption{Pareto front for the KC1 dataset, illustrating the trade-off between estimated chip area ($\mu m^2$) and classification error (\%).}
+    \label{fig:pareto_kc1}
+\end{figure}
+
+Similarly to KC1, the Seismic Bumps dataset proves that the vast majority of the dataset's variance can be captured with an extremely small logic circuit as illustrated in Figure~\ref{fig:best_result_sb}. The Pareto front exhibits a sharp knee at 101.18 $\mu m^2$, where the achieved error rate is only 3.1\,\% (96.9\,\% accuracy).
+
+\begin{figure}[H]
+    \label{fig:best_result_sb}
+    \centering
+    \includegraphics[width=0.7\linewidth]{figures/pareto-fronts/BestParams_seismic-bumps_pareto_chipArea_accuracy.pdf}
+    \caption{Pareto front for the Seismic Bumps dataset, showing the multi-objective trade-off between the estimated chip area ($\mu m^2$) and classification error (\%).}
+    \label{fig:pareto_sb}
+\end{figure}
+
+In contrast to the previous datasets, the results for the Iris dataset, presented in Figure~\ref{fig:best_result_iris}, do not exhibit a traditional Pareto curve. This is because the CGP algorithm was able to find a solution with 100\,\% accuracy and a minimal chip area of 20.14~$\mu m^2$.
+
+\begin{figure}[H]
+    \label{fig:best_result_iris}
+    \centering
+    \includegraphics[width=0.7\linewidth]{figures/pareto-fronts/BestParams_iris_pareto_chipArea_accuracy.pdf}
+    \caption{Scatter plot of classification error (\%) against estimated chip area ($\mu m^2$) for the best-performing models on the Iris dataset.}
+    \label{fig:pareto_iris}
+\end{figure}
+
+\section{Comparison with State-of-the-Art}
+
+To properly contextualize the results achieved in this thesis, the optimal solutions extracted from the Pareto fronts were compared against recent state-of-the-art baselines from the literature.
+
+For the KC1 dataset, the optimal CGP model achieved a 95.26\,\% accuracy (4.74\,\% error rate), demonstrating highly competitive performance when compared to recent literature. For instance, Meng et al. evaluated several traditional machine learning and ensemble models on KC1, reporting accuracies ranging from 74.5\,\% (Naive Bayes) to 85.6\,\% (Random Forest)~\cite{Meng2023}. Moreover, the optimal solution evolved by CGP outperformed the complex Hybrid Deep Learning technique proposed by Chinyio et al., which achieved an accuracy of 93.20\,\%~\cite{Chinyio2025}.
+
+Furthermore, on the Seismic Bumps dataset, the optimal CGP model achieved 96.9\,\% accuracy. This significantly outperforms standard baseline models; for example, Li et al. reported a 94.00\,\% accuracy using a standard Random Forest~\cite{Li2025}. While Li et al. achieved a higher peak accuracy of 98.7\,\% using a heavily optimized Random Forest with Coati Optimization (RFCO), the CGP model remains highly competitive. The slight trade-off in accuracy is well justified by the fact that the CGP model is a minimal hardware circuit, rather than a massive, memory-intensive ensemble tree model.
+
+For the Iris dataset, multiple studies have reported a range of accuracies depending on the specific algorithm and data splitting methodologies~\cite{Dani2024, Mondal2024}. Accuracies typically span from 91\,\% for basic Decision Trees up to 100\,\% for optimized Gaussian Naive Bayes implementations. The evolved CGP model successfully matched the peak performance reported in the literature by achieving a perfect 100\,\% classification accuracy on the test set.
+
+Ultimately, this comparison highlights the strength of utilizing CGP to evolve predictive combinational circuits. The synthesized models not only provide a highly favorable trade-off in predictive performance; they frequently match or even surpass unconstrained traditional machine learning techniques.
+
+\chapter{Conclusion}
+\label{chap7_concl}
+
+The primary objective of this thesis was to propose and demonstrate the viability of an alternative approach to designing TinyML models. Through an extensive experimentation, it was successfully proven that a Cartesian Genetic Programming is a highly effective algorithm for the automated design of these models.
+
+The proposed methodology was evaluated on three distinct classification tasks (KC1, Seismic Bumps, and Iris). Across all benchmarks, the evolved CGP classifiers achieved high classification accuracy while maintaining a fundamentally low hardware footprint. Notably, the best-evolved classifiers for the KC1, Seismic Bumps, and Iris datasets achieved accuracies of 95.26\,\%, 96.9\,\%, and 100\,\%, while requiring an extremely low estimated on-chip area of only 137.77~$\mu m^2$ , 101.18~$\mu m^2$, and 20.14~$\mu m^2$, respectively. Furthermore, when evaluated against state-of-the-art baselines, the evolved models proved highly competitive: the KC1 classifier outperformed recent complex methodologies, the Iris model matched the peak reported literature accuracy of 100\,\%, and the Seismic Bumps model performed remarkably close to heavily optimized ensembles. These results confirm that CGP is highly capable of synthesizing machine learning models for severely constrained environments without sacrificing much predictive performance.
+
+ Beyond the final classification metrics, one of the most significant findings of this work was the impact of different bitwidth architectures on the evolutionary process. The experiments revealed that utilizing a 4-bit architecture substantially improved final accuracy compared to standard 1-bit or 2-bit variants. By aligning the node bitwidth with the discretized input, the algorithm was able to capture complex data relationships within individual logic blocks.
+
+While this thesis establishes a strong foundation for CGP-based TinyML design, multiple promising directions remain open for future research. First, the methodology could be scaled to evaluate more complex, higher-dimensional datasets to test the upper limits of the 4-bit architecture. Additionally, exploring dynamic fitness functions, where the optimization objective shifts after achieving a specific score threshold, could yield even more efficient architectures. Finally, the physical synthesis and deployment of these evolved combinational circuits onto actual FPGA or ASIC hardware would provide valuable empirical data regarding their real-world energy efficiency and inference latency in edge applications.
