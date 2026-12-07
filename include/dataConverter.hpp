@@ -71,8 +71,9 @@ struct bitSlice_s {
  * ...
  */
 struct CGPData {
-    uint32_t n_i; // number of input bits
-    uint32_t n_o; // number of output bits
+    uint32_t n_i;            // number of input bits
+    uint32_t n_o;            // number of output bits
+    uint32_t outputClassCnt; // number of valid output values (nominal value count or thresCnt + 1 in case the attribut is numeric)
 
     vector<bitSlice_s> trainingData;
     uint64_t trainingDataCnt;

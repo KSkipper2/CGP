@@ -532,30 +532,37 @@ threshold_s DataConverter::getAttributeThreshold(uint32_t attributeIndex, Encodi
             .values = {}
         };
 
+        uint32_t outputClassCnt = attrib.nominalValues.size();
+
         if (encodingMode == ONE_HOT) {
-            resultThreshold.bitsNeeded = attrib.nominalValues.size();
+            resultThreshold.bitsNeeded = outputClassCnt;
         } else {
             resultThreshold.bitsNeeded = 1;
-            while ((1u << resultThreshold.bitsNeeded) < attrib.nominalValues.size()) {
+            while ((1u << resultThreshold.bitsNeeded) < outputClassCnt) {
                 resultThreshold.bitsNeeded++;
             }
         }
+
+        convertedData.outputClassCnt = outputClassCnt;
+    } else {
+        switch (thresholdMode) {
+            case QUANTIZATION:
+                resultThreshold = getThreshByQuantization(attributeIndex, maxThresholds);
+                break;
+            case QUANTILES:
+                resultThreshold = getThreshByQuantiles(attributeIndex, maxThresholds);
+                break;
+            case K_MEANS:
+                resultThreshold = getThreshByKMeans(attributeIndex, maxThresholds);
+                break;
+            default:
+                throw invalid_argument("Unsupported threshold mode for threshold generation (only QUANTIZATION, QUANTILES and K_MEANS are supported)");
+        }
+
+        convertedData.outputClassCnt = resultThreshold.values.size() + 1;
     }
 
-    switch (thresholdMode) {
-        case QUANTIZATION:
-            resultThreshold = getThreshByQuantization(attributeIndex, maxThresholds);
-            break;
-        case QUANTILES:
-            resultThreshold = getThreshByQuantiles(attributeIndex, maxThresholds);
-            break;
-        case K_MEANS:
-            resultThreshold = getThreshByKMeans(attributeIndex, maxThresholds);
-            break;
-        default:
-            throw invalid_argument("Unsupported threshold mode for threshold generation (only QUANTIZATION, QUANTILES and K_MEANS are supported)");
-    }
-
+    // outputClassCount must be assigned before bitwidth allignment, otherwise the computation is non-trivial for no reason, when the values are avaliable here
     alignToCGPBitwidth(attributeIndex, encodingMode, resultThreshold);
 
     return resultThreshold;
@@ -582,6 +589,7 @@ void DataConverter::getThresholds() {
 
     attributeThresholds.push_back(outputThreshold);
     convertedData.n_o = outputThreshold.bitsNeeded / cgpBitwidth;
+    // convertedData.outputClassCnt filled in getAttributeThreshold(), see above
 }
 
 /**
