@@ -1,9 +1,13 @@
 # Evolutionary Design of Tiny Machine Learning Models
 
 **Brno University of Technology, Faculty of Information technology**
+
 **Department:** UPSY
+
 **Author:** Jakub Peňás
+
 **Thesis Supervisor:** Prof. Ing. Lukáš Sekanina, Ph.D.
+
 **Year:** 2026
 
 ## Overview
