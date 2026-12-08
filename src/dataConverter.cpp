@@ -590,6 +590,7 @@ void DataConverter::getThresholds() {
     attributeThresholds.push_back(outputThreshold);
     convertedData.n_o = outputThreshold.bitsNeeded / cgpBitwidth;
     // convertedData.outputClassCnt filled in getAttributeThreshold(), see above
+    convertedData.outputEncoding = outputEncodMode;
 }
 
 /**

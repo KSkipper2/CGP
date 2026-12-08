@@ -16,6 +16,7 @@
 #include "datasetParser.hpp"
 #include "argParser.hpp"
 #include "constants.hpp"
+#include "runSettings.hpp"
 
 using namespace std;
 
@@ -74,6 +75,7 @@ struct CGPData {
     uint32_t n_i;            // number of input bits
     uint32_t n_o;            // number of output bits
     uint32_t outputClassCnt; // number of valid output values (nominal value count or thresCnt + 1 in case the attribut is numeric)
+    EncodingMode outputEncoding;    // duplicite information, but necesary due to CGP class needing to decode bit values in metric evaluation
 
     vector<bitSlice_s> trainingData;
     uint64_t trainingDataCnt;
