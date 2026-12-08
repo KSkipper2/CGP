@@ -37,7 +37,7 @@ ConfusionMatrix::ConfusionMatrix(uint64_t classCnt) : classCnt(classCnt) {
 /**
  * @brief Returns N (sum of all matrix cells)
  */
-uint64_t ConfusionMatrix::matrixSum() {
+uint64_t ConfusionMatrix::matrixSum() const {
     uint64_t sum = 0;
 
     for (uint64_t x = 0; x < classCnt; x++) {
@@ -54,7 +54,7 @@ uint64_t ConfusionMatrix::matrixSum() {
  * 
  * Out of bounds access is not checked, because this is a private function - valid row index is expected
  */
-uint64_t ConfusionMatrix::rowSum(uint64_t row) {
+uint64_t ConfusionMatrix::rowSum(uint64_t row) const {
     uint64_t rowSum = 0;
 
     for (uint64_t y = 0; y < classCnt + 1; y++) {
@@ -69,7 +69,7 @@ uint64_t ConfusionMatrix::rowSum(uint64_t row) {
  * 
  * Out of bounds access is not checked, again valid row index is expected
  */
-uint64_t ConfusionMatrix::columnSum(uint64_t column) {
+uint64_t ConfusionMatrix::columnSum(uint64_t column) const {
     uint64_t columnSum = 0;
 
     for (uint64_t x = 0; x < classCnt; x++) {
@@ -117,7 +117,7 @@ ConfusionMatrix ConfusionMatrix::operator+(const ConfusionMatrix& other) const {
  *
  * Acc = Sum of all D_k / N
  */
-double ConfusionMatrix::getAccuracy() {
+double ConfusionMatrix::getAccuracy() const {
     uint64_t tpSum = 0;
     
     for (uint64_t i = 0; i < classCnt; i++) {
@@ -134,7 +134,7 @@ double ConfusionMatrix::getAccuracy() {
  *
  * Pcs_k = D_k / P_k
  */
-double ConfusionMatrix::getClassPrecision(uint64_t classIdx) {
+double ConfusionMatrix::getClassPrecision(uint64_t classIdx) const {
     if (classIdx >= classCnt) {
         throw out_of_range("Index " + to_string(classIdx) + " is out of bounds");
     }
@@ -150,7 +150,7 @@ double ConfusionMatrix::getClassPrecision(uint64_t classIdx) {
  *
  * Rec_k = D_k / R_k
  */
-double ConfusionMatrix::getClassRecall(uint64_t classIdx) {
+double ConfusionMatrix::getClassRecall(uint64_t classIdx) const {
     if (classIdx >= classCnt) {
         throw out_of_range("Index " + to_string(classIdx) + " is out of bounds");
     }
@@ -166,7 +166,7 @@ double ConfusionMatrix::getClassRecall(uint64_t classIdx) {
  * 
  * F1_k = 2 * D_k / (R_k + P_k)
  */
-double ConfusionMatrix::getClassF1(uint64_t classIdx) {
+double ConfusionMatrix::getClassF1(uint64_t classIdx) const {
     if (classIdx >= classCnt) {
         throw out_of_range("Index " + to_string(classIdx) + " is out of bounds");
     }

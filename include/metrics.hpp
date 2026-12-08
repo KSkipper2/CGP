@@ -33,9 +33,9 @@ class ConfusionMatrix {
         uint64_t classCnt;
         vector<vector<uint64_t>> matrix;
 
-        uint64_t matrixSum();
-        uint64_t rowSum(uint64_t row);
-        uint64_t columnSum(uint64_t column);
+        uint64_t matrixSum() const;
+        uint64_t rowSum(uint64_t row) const;
+        uint64_t columnSum(uint64_t column) const;
     public:
         ConfusionMatrix(uint64_t classCnt);
         ~ConfusionMatrix() = default;
@@ -51,10 +51,10 @@ class ConfusionMatrix {
         ConfusionMatrix& operator+=(const ConfusionMatrix& other);
         ConfusionMatrix operator+(const ConfusionMatrix& other) const;
 
-        double getAccuracy();
-        double getClassPrecision(uint64_t classIdx);
-        double getClassRecall(uint64_t classIdx);
-        double getClassF1(uint64_t classIdx);
+        double getAccuracy() const;
+        double getClassPrecision(uint64_t classIdx) const;
+        double getClassRecall(uint64_t classIdx) const;
+        double getClassF1(uint64_t classIdx) const;
         // double getF1();
 };
 
