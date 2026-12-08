@@ -48,6 +48,8 @@ class ConfusionMatrix {
         };
 
         ConfusionMatrixRow operator[](uint64_t x) { return ConfusionMatrixRow(matrix.at(x)); }
+        ConfusionMatrix& operator+=(const ConfusionMatrix& other);
+        ConfusionMatrix operator+(const ConfusionMatrix& other) const;
 
         double getAccuracy();
         double getClassPrecision(uint64_t classIdx);

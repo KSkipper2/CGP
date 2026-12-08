@@ -80,6 +80,39 @@ uint64_t ConfusionMatrix::columnSum(uint64_t column) {
 }
 
 /**
+ * @brief Adds two confusion matrices of the same dimensions together
+ * 
+ * Operation works exactly as matrix addition. IMPORTANT: the operation is valid only if:
+ *  - matrices have the same dimensions
+ *  - matrices use the same class ordering
+ *  - both matrices contain evaluations of the SAME trained model on two DISJOINT set of samples
+ */
+ConfusionMatrix& ConfusionMatrix::operator+=(const ConfusionMatrix& other) {
+    if (classCnt != other.classCnt) {
+        throw std::invalid_argument("Confusion matrices have different dimensions");
+    }
+
+    for (uint64_t row = 0; row < classCnt; row++) {
+        for (uint64_t col = 0; col < classCnt + 1; col++) {
+            matrix[row][col] += other.matrix[row][col];
+        }
+    }
+
+    return *this;
+}
+
+/**
+ * @brief Adds two confusion matrices of the same dimensions together
+ * 
+ * More detailed info in operator += overload, same conditions apply here
+*/
+ConfusionMatrix ConfusionMatrix::operator+(const ConfusionMatrix& other) const {
+    ConfusionMatrix result = *this;
+    result += other;
+    return result;
+}
+
+/**
  * @brief Returns overall accuracy
  *
  * Acc = Sum of all D_k / N
