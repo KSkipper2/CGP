@@ -38,7 +38,7 @@ class ConfusionMatrix {
         uint64_t columnSum(uint64_t column);
     public:
         ConfusionMatrix(uint64_t classCnt);
-        ~ConfusionMatrix();
+        ~ConfusionMatrix() = default;
 
         class ConfusionMatrixRow {
                 vector<uint64_t>& row;

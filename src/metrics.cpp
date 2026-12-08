@@ -93,7 +93,7 @@ double ConfusionMatrix::getAccuracy() {
 
     uint64_t N = this->matrixSum();
 
-    return tpSum / N;
+    return static_cast<double>(tpSum) / N;
 }
 
 /**
@@ -109,7 +109,7 @@ double ConfusionMatrix::getClassPrecision(uint64_t classIdx) {
     uint64_t P_k = columnSum(classIdx);
     uint64_t D_k = matrix[classIdx][classIdx];
 
-    return D_k / P_k;
+    return static_cast<double>(D_k) / P_k;
 }
 
 /**
@@ -125,7 +125,7 @@ double ConfusionMatrix::getClassRecall(uint64_t classIdx) {
     uint64_t R_k = rowSum(classIdx);
     uint64_t D_k = matrix[classIdx][classIdx];
 
-    return D_k / R_k;
+    return static_cast<double>(D_k) / R_k;
 }
 
 /**
@@ -142,7 +142,7 @@ double ConfusionMatrix::getClassF1(uint64_t classIdx) {
     uint64_t R_k = rowSum(classIdx);
     uint64_t P_k = columnSum(classIdx);
 
-    return (2 * D_k) / (R_k + P_k);
+    return (2.0f * D_k) / (R_k + P_k);
 }
 
 
