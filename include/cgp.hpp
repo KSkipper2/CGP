@@ -45,6 +45,11 @@ using namespace std;
  */
 using genotype_t = vector<uint32_t>;
 
+struct outputEvaluations_s {
+    vector<bitSlice_s> predictedValues;
+    vector<bitSlice_s> expectedValues; // i.e. the correct values
+};
+
 
 /**
  * @brief Class representing Cartesian Genetic Programming (CGP) algorithm

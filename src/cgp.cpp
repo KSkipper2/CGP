@@ -563,27 +563,29 @@ set<uint32_t> CGP::getActiveNodes(const genotype_t& g) const {
 }
 
 /**
- * @brief Evaluates fitness of given genotype on given evaluation data using provided fitness function
+ * @brief Evaluates given genotype and returns output evaluations (predicted values) together with their expected values
  * 
- * Function is generic, so that it can be used for both training and test data with different fitness functions.
- * 
- * Evaluation is optimized by only evaluating active nodes, recursive search for active nodes and then sequential
- * evaluation of active nodes (values can be reused).
+ * Evaluation is optimized by only evaluating active nodes, recursive search is used for finding active nodes, evaluation
+ * is then run sequentially (active node values can be reused).
  * 
  * @param g Genotype to evaluate
- * @param evaluationData Evaluation data to evaluate on, vector of `BitSlice`, where each `BitSlice` represents `CGP_BITWIDTH` bit of all data instances for given input/output
+ * @param evaluationData Evaluation data to evaluate on, vector of `BitSlice`, where each `BitSlice` represents `CGP_BITWIDTH` bits of all data instances for given input/output
  * @param evaluationDataCnt Number of data instances in evaluation data, needed for cutting out irrelevant bits in last data vector
- * @param fitnessFunc Fitness function to use for calculating fitness value from output and expected values
  * 
- * @return Fitness value calculated by provided fitness function
+ * @return Struct with two vectors of bitSlices containing predicted values and correct (expected) values
  */
-uint32_t CGP::evaluateFitness(const genotype_t& g, const vector<bitSlice_s>& evaluationData, uint64_t evaluationDataCnt, fitnessCb_t fitnessFunc) {
-    map<uint32_t, uint64_t> activeNodeValues; // node index -> value
-    set<uint32_t> activeNodes = getActiveNodes(g);  
+outputEvaluations_s CGP::getOutputEvaluations(const genotype_t& g, const vector<bitSlice_s>& evaluationData, uint64_t evaluationDataCnt) const {
+    uint32_t totalBits = evaluationDataCnt * cgpBitwidth;
+    uint32_t evaluationCnt = (totalBits + 63) / 64; // number of bitfields in bitslice vector to evaluate
+    uint32_t tailBits = totalBits % 64;
 
-    uint32_t evaluationCnt = (evaluationDataCnt + 63) / 64;
-    vector<bitSlice_s> outputValues(data.n_o, bitSlice_s{.sliceName = "outputValues", .values = vector<uint64_t>(evaluationCnt, 0)});
-    vector<bitSlice_s> expectedValues(data.n_o, bitSlice_s{.sliceName = "expectedValues", .values = vector<uint64_t>(evaluationCnt, 0)});
+    outputEvaluations_s evaluations {
+        .predictedValues = vector<bitSlice_s>(data.n_o, bitSlice_s{.sliceName = "predictedValues", .values = vector<uint64_t>(evaluationCnt, 0)}),
+        .expectedValues = vector<bitSlice_s>(data.n_o, bitSlice_s{.sliceName = "expectedValues", .values = vector<uint64_t>(evaluationCnt, 0)})
+    };
+
+    map<uint32_t, uint64_t> activeNodeValues; // node index -> value
+    set<uint32_t> activeNodes = getActiveNodes(g);
 
     for (uint32_t i = 0; i < evaluationCnt; i++) {
         // fill input values
@@ -607,24 +609,41 @@ uint32_t CGP::evaluateFitness(const genotype_t& g, const vector<bitSlice_s>& eva
             uint32_t outputGeneIndex = columns * rows * (1 + FIXED_ARITY) + o;
             uint32_t outputConnection = g[outputGeneIndex];
 
-            uint64_t outputValue = activeNodeValues[outputConnection];
+            uint64_t predictedValue = activeNodeValues[outputConnection];
             uint64_t expectedValue = evaluationData[data.n_i + o].values[i];
 
             // cut out irrelevant bits (last data vector case)
-            if (i == evaluationCnt - 1) {
-                uint64_t relevantBits = evaluationDataCnt % 64;
-                uint64_t shift = 64 - relevantBits;
+            if (i == evaluationCnt - 1 && tailBits != 0) {
+                uint64_t mask = (1ull << tailBits) - 1;
 
-                outputValue = (outputValue << shift) >> shift;
-                expectedValue = (expectedValue << shift) >> shift;
+                predictedValue &= mask;
+                expectedValue &= mask;
             }
 
-            outputValues[o].values[i] = outputValue;
-            expectedValues[o].values[i] = expectedValue;
+            evaluations.predictedValues[o].values[i] = predictedValue;
+            evaluations.expectedValues[o].values[i] = expectedValue;
         }
     }
 
-    return (this->*fitnessFunc)(outputValues, expectedValues, evaluationDataCnt);
+    return evaluations;
+}
+
+/**
+ * @brief Evaluates fitness of given genotype on given evaluation data using provided fitness function
+ * 
+ * Function is generic, so that it can be used for both training and test data with different fitness functions.
+ * 
+ * @param g Genotype to evaluate
+ * @param evaluationData Evaluation data to evaluate on, vector of `BitSlice`, where each `BitSlice` represents `CGP_BITWIDTH` bits of all data instances for given input/output
+ * @param evaluationDataCnt Number of data instances in evaluation data, needed for cutting out irrelevant bits in last data vector
+ * @param fitnessFunc Fitness function to use for calculating fitness value from output and expected values
+ * 
+ * @return Fitness value calculated by provided fitness function
+ */
+uint32_t CGP::evaluateFitness(const genotype_t& g, const vector<bitSlice_s>& evaluationData, uint64_t evaluationDataCnt, fitnessCb_t fitnessFunc) {
+    outputEvaluations_s evaluations = getOutputEvaluations(g, evaluationData, evaluationDataCnt);
+
+    return (this->*fitnessFunc)(evaluations.predictedValues, evaluations.expectedValues, evaluationDataCnt);
 }
 
 /**
