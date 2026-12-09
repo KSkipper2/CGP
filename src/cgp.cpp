@@ -657,7 +657,7 @@ void CGP::generateInitialPopulation() {
  * @brief Generates offspring genotypes by mutating parent genotype using selected mutation strategy
  */
 void CGP::generateOffspring() {
-    for (uint32_t i = 1; i < populationCnt; i++) {
+    for (uint32_t i = 1; i <= populationCnt; i++) {
         genotypes[i] = (this->*mutationStrategy)();
     }
 }
