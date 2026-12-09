@@ -718,6 +718,10 @@ uint32_t CGP::getCMIndex(uint64_t bitValue) const {
             idx >>= 1;
             ++classIdx;
         }
+    } else if (data.outputEncoding == GRAY_CODE) {
+        for (uint64_t shifted = bitValue >> 1; shifted != 0; shifted >>= 1) {
+            classIdx ^= shifted;
+        }
     }
 
     if (classIdx >= data.outputClassCnt) {
