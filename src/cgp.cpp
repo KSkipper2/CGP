@@ -666,19 +666,33 @@ void CGP::generateOffspring() {
  * @brief Selects fittest genotype and promotes it to be the new parent for the next generation
  */
 bool CGP::selectFittest() {
-    int bestIndex = 0;
+    uint32_t bestFitness = topFitness;
+    vector<uint32_t> bestChildren;
 
     // evaluate offspring fitness
     for (uint32_t i = 1; i < 1 + populationCnt; i++) {
         uint32_t fitness = evaluateFitness(genotypes[i], data.trainingData, data.trainingDataCnt, this->fitnessFunction);
 
-        if (fitness < topFitness) {
-            topFitness = fitness;
-            bestIndex = i;
+        if (fitness < bestFitness) {
+            bestFitness = fitness;
+            bestChildren.clear();
+        } else if (fitness == bestFitness) {
+            bestChildren.push_back(i);
         }
     }
 
-    genotypes[0] = genotypes[bestIndex];
+    if (!bestChildren.empty()) {
+        uint32_t winner = bestChildren.front();
+
+        // not necessary due to uniform randomness in offspring generation (mutation function)
+        if (bestChildren.size() > 1) {
+            uniform_int_distribution<uint32_t> pick(0, bestChildren.size() - 1);
+            winner = bestChildren[pick(rng)];
+        }
+
+        genotypes[0] = genotypes[winner];
+        topFitness = bestFitness;
+    }
 
     return topFitness == 0;
 }
@@ -770,13 +784,12 @@ void CGP::run() {
 
     // evaluate initial parent (not evalutated in selectFittest())
     topFitness = evaluateFitness(genotypes[0], data.trainingData, data.trainingDataCnt, this->fitnessFunction);
-    selectFittest();
+    bool solutionFound = selectFittest();
     // debug
     DEBUG_PRINT("Initial top fitness: " << topFitness);
 
     // 1 + λ evolutionary algorithm
     uint64_t generation = 0;
-    bool solutionFound = false;
 
     while (!solutionFound && generation < generationCnt) {
         // debug
