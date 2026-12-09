@@ -273,39 +273,32 @@ uint32_t CGP::fitnessWrongBits(vector<bitSlice_s> predictedValues, vector<bitSli
  * 
  * Fitness is calculated by comparing output values with expected values bit by bit and counting number of data instances where at least one output bit is different.
  * 
- * @param outputValues Output values to compare, each `BitSlice` represents `CGP_BITWIDTH` bit of all data instances for given output
- * @param expectedValues Expected values to compare, each `BitSlice` represents `CGP_BITWIDTH` bit of all data instances for given output
+ * @param predictedValues Output values to compare, each `BitSlice` represents `CGP_BITWIDTH` bits of all data instances for given output
+ * @param expectedValues Expected values to compare, each `BitSlice` represents `CGP_BITWIDTH` bits of all data instances for given output
  * @param evaluationDataCnt Number of data instances in evaluation data, needed for cutting out irrelevant bits in last data vector
  * 
  * @return Fitness value, number of incorrectly classified data instances (0 = best fitness)
  */
-uint32_t CGP::fitnessWrongVectors(vector<bitSlice_s> outputValues, vector<bitSlice_s> expectedValues, uint64_t evaluationDataCnt) {
+uint32_t CGP::fitnessWrongVectors(vector<bitSlice_s> predictedValues, vector<bitSlice_s> expectedValues, uint64_t evaluationDataCnt) {
     uint32_t fitness = 0;
-    uint32_t evaluationCnt = (evaluationDataCnt + 63) / 64;
+    uint32_t evaluationCnt = (evaluationDataCnt * cgpBitwidth + 63) / 64;
+    uint64_t vectorMask = (1ull << cgpBitwidth) - 1;
 
     for (uint32_t i = 0; i < evaluationCnt; i++) {
-        uint64_t incorrectOutputVectors = 0;
+        uint64_t differences = 0;
 
         for (uint32_t o = 0; o < data.n_o; o++) {
-            uint64_t outputValue = outputValues[o].values[i];
+            uint64_t outputValue = predictedValues[o].values[i];
             uint64_t expectedValue = expectedValues[o].values[i];
 
-            // cut out irrelevant bits (last data vector case)
-            if (i == evaluationCnt - 1) {
-                uint64_t relevantBits = evaluationDataCnt % 64;
-                uint64_t shift = 64 - relevantBits;
-
-                outputValue = (outputValue << shift) >> shift;
-                expectedValue = (expectedValue << shift) >> shift;
-            }
-
             uint64_t diff = outputValue ^ expectedValue;
-            incorrectOutputVectors |= diff;
+            differences |= diff;
         }
 
-        while (incorrectOutputVectors > 0) {
-            fitness += (incorrectOutputVectors & 1ULL);
-            incorrectOutputVectors >>= 1;
+        for (unsigned offset = 0; offset < 64; offset += cgpBitwidth) {
+            if (((differences >> offset) & vectorMask) != 0) {
+                fitness++;
+            }
         }
     }
 
