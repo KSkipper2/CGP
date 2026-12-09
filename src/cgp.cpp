@@ -308,22 +308,25 @@ uint32_t CGP::fitnessWrongVectors(vector<bitSlice_s> predictedValues, vector<bit
 /**
  * @brief Fitness function calculating percentage of incorrectly classified data instances (0 = best fitness)
  * 
- * Fitness is calculated by first using `fitness2` to get number of incorrectly classified data instances and
+ * Fitness is calculated by first using `fitnessWrongVectors` to get number of incorrectly classified data instances and
  * then calculating percentage based on total number of data instances in evaluation data. The goal of this
  * approach is to give the cgp a bit more flexibility to overcome local minima by allowing fluctuations in 
- * incorrectly classified vectors, but still giving a good signal for improvement
+ * incorrectly classified vectors, but still giving a good signal for improvement.
  * 
- * @param outputValues Output values to compare, each `BitSlice` represents `CGP_BITWIDTH` bit of all data instances for given output
- * @param expectedValues Expected values to compare, each `BitSlice` represents `CGP_BITWIDTH` bit of all data instances for given output
+ * The percentage is intentionaly offseted in a way that only at 0 incorrect vectors function returns 0
+ * (the evolution would otherwise stop, even though some vectors are still incorrectly classified).
+ * 
+ * @param predictedValues Output values to compare, each `BitSlice` represents `CGP_BITWIDTH` bits of all data instances for given output
+ * @param expectedValues Expected values to compare, each `BitSlice` represents `CGP_BITWIDTH` bits of all data instances for given output
  * @param evaluationDataCnt Number of data instances in evaluation data, needed for cutting out irrelevant bits in last data vector and for calculating percentage
  * 
  * @return Fitness value, percentage of incorrectly classified data instances (0 = best fitness)
  */
-uint32_t CGP::fitnessPercentageOfWV(vector<bitSlice_s> outputValues, vector<bitSlice_s> expectedValues, uint64_t evaluationDataCnt) {
+uint32_t CGP::fitnessPercentageOfWV(vector<bitSlice_s> predictedValues, vector<bitSlice_s> expectedValues, uint64_t evaluationDataCnt) {
     uint32_t fitness = 0;
-    uint32_t incorrectVectors = fitnessWrongVectors(outputValues, expectedValues, evaluationDataCnt);
+    uint32_t incorrectVectors = fitnessWrongVectors(predictedValues, expectedValues, evaluationDataCnt);
 
-    fitness = (incorrectVectors * 100) / evaluationDataCnt;
+    fitness = (incorrectVectors * 100 + evaluationDataCnt - 1) / evaluationDataCnt;
     return fitness;
 }
 
