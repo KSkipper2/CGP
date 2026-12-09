@@ -19,19 +19,23 @@
 #include <sstream>
 #include <algorithm>
 #include <filesystem>
+#include <bit>
 
 #include "cgp.hpp"
+#include "dataConverter.hpp"
 #include "datasetParser.hpp"
 #include "debugPrints.hpp"
 #include "datasetParser.hpp"
 #include "argParser.hpp"
 #include "fileHandler.hpp"
 #include "helperFunctions.hpp"
+#include "metrics.hpp"
+#include "runSettings.hpp"
 
 using namespace std;
 
 
-CGP::CGP(CGPConfig config, CGPData& cgpData, uint32_t seed) :  data(cgpData), topFitness(numeric_limits<uint32_t>::max()), rng(seed) {
+CGP::CGP(CGPConfig config, CGPData& cgpData, uint32_t seed) :  data(cgpData), topFitness(numeric_limits<uint32_t>::max()), testDataMetrics(cgpData.outputClassCnt), trainingDataMetrics(cgpData.outputClassCnt), DatasetMetrics(cgpData.outputClassCnt), rng(seed) {
     if (config.populationCnt == 0) {
         cerr << "WARNING: Population count should be a positive integer, setting to default value " << DEFAULT_POPULATION_CNT << endl;
         populationCnt = DEFAULT_POPULATION_CNT;
@@ -94,22 +98,22 @@ CGP::CGP(CGPConfig config, CGPData& cgpData, uint32_t seed) :  data(cgpData), to
             fitnessFunction = DEFAULT_FITNESS_FUNCTION_CALLBACK;
     }
 
-    uint32_t bitwidth = config.cgpBitwidth;
-    if (bitwidth == 0 || bitwidth > MAX_CGP_BITWIDTH) { // 64 % bitdwidth != 0
+    cgpBitwidth = config.cgpBitwidth;
+    if (cgpBitwidth == 0 || cgpBitwidth > MAX_CGP_BITWIDTH) { // 64 % bitdwidth != 0
         cerr << "WARNING: CGP bitwidth should be between 1 and " << MAX_CGP_BITWIDTH << ", setting to default value " << DEFAULT_CGP_BITWIDTH << endl;
-        bitwidth = DEFAULT_CGP_BITWIDTH;
+        cgpBitwidth = DEFAULT_CGP_BITWIDTH;
     }
 
     lut = {
-        new AndGate(bitwidth),          // AND
-        new OrGate(bitwidth),           // OR
-        new XorGate(bitwidth),          // XOR
-        // new NandGate(bitwidth),         // NAND
-        // new NorGate(bitwidth),          // NOR
-        // new XnorGate(bitwidth),         // XNOR
-        new BufGate(bitwidth),         // BUF A
-        new NotGate(bitwidth),         // NOT A
-        new AddGate(bitwidth)          // ADD
+        new AndGate(cgpBitwidth),          // AND
+        new OrGate(cgpBitwidth),           // OR
+        new XorGate(cgpBitwidth),          // XOR
+        // new NandGate(cgpBitwidth),         // NAND
+        // new NorGate(cgpBitwidth),          // NOR
+        // new XnorGate(cgpBitwidth),         // XNOR
+        new BufGate(cgpBitwidth),         // BUF A
+        new NotGate(cgpBitwidth),         // NOT A
+        new AddGate(cgpBitwidth)          // ADD
     };
 
     funcCnt = lut.size();
@@ -700,19 +704,82 @@ bool CGP::selectFittest() {
 }
 
 /**
- * @brief Fills `accuracy` and `incorrectTestVectorCnt` members
+ * @brief Decodes bitValue and returns value in range 0 - outputClassCnt (= K + 1)
  * 
- * Fills `accuracy` member with accuracy of best genotype on test data and `incorrectTestVectorCnt` with number of incorrectly classified test data instances
+ * @param bitValue value to decode
+ * 
+ * @returns Valid index to confusion matrix, if the value is valid, returns classIdx, otherwise returns outputClassCnt (last class idx (outputClassCnt - 1) + 1)
  */
-void CGP::assessAccuracy() {
-    incorrectTestVectorCnt = evaluateFitness(genotypes[0], data.testData, data.testDataCnt, &CGP::fitnessWrongVectors);
-    accuracy = 1.0 - static_cast<double>(incorrectTestVectorCnt) / data.testDataCnt;
+uint32_t CGP::getCMIndex(uint64_t bitValue) const {
+    uint32_t classIdx = bitValue;
 
-    // uint32_t incorrectTrainingVectors = evaluateFitness(genotypes[0], data.trainingData, data.trainingDataCnt, fitnessWrongVectors);
-    // incorrectVectors = incorrectTrainingVectors + incorrectTestVectors;
+    if (data.outputEncoding == ONE_HOT) {
+        if (!has_single_bit(bitValue)) {
+            return data.outputClassCnt;
+        }
 
-    // cout << "Test accuracy: " << accuracy * 100.0 << "% (" << incorrectTestVectors << " incorrect vectors out of " << data.testDataCnt << ")" << endl;
-    // cout << "Number of all incorrect vectors (training + test data): " << incorrectVectors << "/" << data.trainingDataCnt + data.testDataCnt << endl;
+        uint32_t idx = bitValue;
+        classIdx = 0;
+        while (idx > 1) {
+            idx >>= 1;
+            ++classIdx;
+        }
+    }
+
+    if (classIdx >= data.outputClassCnt) {
+        return data.outputClassCnt;
+    }
+    
+    return static_cast<uint32_t>(classIdx);
+}
+
+/**
+ * @brief Fills given confusion matrix with data from given model evaluation on given data
+ * 
+ * IMPORTANT: Function isn't generic - given confusion matrix must be initialized with `this->data.outputClassCnt`.
+ * This is necessary, because the helper `function getCMIndex()` uses exactly this value to decode the bitValue.
+ * Not adhering to this will produce invalid confusion matrix or lead to out of bounds access.
+ * 
+ * @param g Genotype to evaluate
+ * @param evaluationData Data on which the model is evaluated
+ * @param evaluationDataCnt Number of data instances in evaluation data, needed for cutting out irrelevant bits in last data vector
+ * @param matrix Confusion matrix to fill, must be initialized with k = this->data.outputClassCnt
+ */
+void CGP::evaluateModelOnData(const genotype_t& g, const vector<bitSlice_s>& evaluationData, uint64_t evaluationDataCnt, ConfusionMatrix& matrix) const {
+    outputEvaluations_s evaluations = getOutputEvaluations(g, evaluationData, evaluationDataCnt);
+
+    uint32_t bitfieldAddress = 0;   // address of uint64_t in the bitslice
+    uint32_t bitOffset = 0;         // address of currently evaluated bit in the uint64_t inside bitslice 
+    
+    for (uint32_t i = 0; i < evaluationDataCnt; i++) {
+        bitfieldAddress = i / (64 / cgpBitwidth);           // if the bitwidth is 4, then we only want to divide by 16, because only 16 samples are in that bitfield
+        bitOffset = (i % (64 / cgpBitwidth)) * cgpBitwidth; // the offset will be in multiples of cgpBitwidth and we offset only (64 / cgpBitwidth) times (0 - 15 for example), then we are in the next bitfield
+
+        uint64_t predictedValue = 0;
+        uint64_t expectedValue = 0;
+
+        // build single output value (both predicted and expected) from the bitSlices
+        for (size_t b = 0; b < data.n_o; b++) {
+            uint32_t bitwidthMask = (1ull << cgpBitwidth) - 1;
+            predictedValue |= ((evaluations.predictedValues[b].values[bitfieldAddress] >> bitOffset) & bitwidthMask) << (b * cgpBitwidth);
+            expectedValue |= ((evaluations.expectedValues[b].values[bitfieldAddress] >> bitOffset) & bitwidthMask) << (b * cgpBitwidth);
+        }
+
+        uint32_t predValIdx = getCMIndex(predictedValue);
+        uint32_t expcValIdx = getCMIndex(expectedValue);
+
+        matrix[expcValIdx][predValIdx] += 1;
+    }
+}
+
+void CGP::getModelMetrics() {
+    testDataMetrics.clear();
+    trainingDataMetrics.clear();
+    DatasetMetrics.clear();
+
+    evaluateModelOnData(genotypes[0], data.testData, data.testDataCnt, testDataMetrics);
+    evaluateModelOnData(genotypes[0], data.trainingData, data.trainingDataCnt, trainingDataMetrics);
+    DatasetMetrics += testDataMetrics + trainingDataMetrics; // data are disjoint, thus we can add the matrices together to get metrics for the whole dataset
 }
 
 /**
@@ -757,7 +824,7 @@ void CGP::run() {
         generation++;
     }
 
-    assessAccuracy();
+    getModelMetrics();
     activeNodeCnt = getActiveNodes(genotypes[0]).size();
 }
 
@@ -837,7 +904,7 @@ double CGP::getChipArea() const {
  */
 void CGP::generateChFile(const RunSettings_s& runSettings, double runTime, uint32_t runID) const {
     stringstream accStream;
-    accStream << fixed << setprecision(2) << (accuracy * 100.0);
+    accStream << fixed << setprecision(2) << (testDataMetrics.getAccuracy() * 100.0);
     string accStr = accStream.str();
     replace(accStr.begin(), accStr.end(), '.', '-');
 
@@ -872,8 +939,8 @@ void CGP::generateChFile(const RunSettings_s& runSettings, double runTime, uint3
     chFile << "#   fitnessFunction=" << getFitnessFunctionName(runSettings.fitnessFunction) << "\n";
     chFile << "# Run results: " << "\n";
     chFile << "#   run time: ";
-    printFormatedTime(chFile, runTime);
-    chFile << "#   accuracy: " << fixed << setprecision(2) << (accuracy * 100.0) << " %\n";
+    printFormatedTime(chFile, runTime); chFile << "\n";
+    chFile << "#   accuracy: " << fixed << setprecision(2) << (testDataMetrics.getAccuracy() * 100.0) << " %\n";
     chFile << "#   top fitness: " << topFitness << "\n";
     chFile << "#   active nodes: " << activeNodeCnt << "\n";
     chFile << "#   transistor count: " << getTransistorCnt() << "\n";
@@ -883,6 +950,28 @@ void CGP::generateChFile(const RunSettings_s& runSettings, double runTime, uint3
         chFile << "#     " << gateName << ": " << count << "\n";
     }
     chFile << "#   chip area: " << getChipArea() << " μm^2\n";
+    chFile << "#   model metrics:\n";
+    chFile << "#     test data:    accuracy=" << fixed << setprecision(2) << to_string(testDataMetrics.getAccuracy()) << "\n";
+    for (uint32_t cls = 0; cls < data.outputClassCnt; cls++) {
+        chFile << "#       class " << to_string(cls) << ": ";
+        chFile << "precision=" << fixed << setprecision(2) << to_string(testDataMetrics.getClassPrecision(cls)) << ", ";
+        chFile << "recall=" << fixed << setprecision(2) << to_string(testDataMetrics.getClassRecall(cls)) << ", ";
+        chFile << "F1=" << fixed << setprecision(2) << to_string(testDataMetrics.getClassF1(cls)) << "\n";
+    }
+    chFile << "#     training data:    accuracy=" << fixed << setprecision(2) << to_string(trainingDataMetrics.getAccuracy()) << "\n";
+    for (uint32_t cls = 0; cls < data.outputClassCnt; cls++) {
+        chFile << "#       class " << to_string(cls) << ": ";
+        chFile << "precision=" << fixed << setprecision(2) << to_string(trainingDataMetrics.getClassPrecision(cls)) << ", ";
+        chFile << "recall=" << fixed << setprecision(2) << to_string(trainingDataMetrics.getClassRecall(cls)) << ", ";
+        chFile << "F1=" << fixed << setprecision(2) << to_string(trainingDataMetrics.getClassF1(cls)) << "\n";
+    }
+    chFile << "#     whole dataset:    accuracy=" << fixed << setprecision(2) << to_string(DatasetMetrics.getAccuracy()) << "\n";
+    for (uint32_t cls = 0; cls < data.outputClassCnt; cls++) {
+        chFile << "#       class " << to_string(cls) << ": ";
+        chFile << "precision=" << fixed << setprecision(2) << to_string(DatasetMetrics.getClassPrecision(cls)) << ", ";
+        chFile << "recall=" << fixed << setprecision(2) << to_string(DatasetMetrics.getClassRecall(cls)) << ", ";
+        chFile << "F1=" << fixed << setprecision(2) << to_string(DatasetMetrics.getClassF1(cls)) << "\n";
+    }
 
     // input names
     chFile << "#%i ";

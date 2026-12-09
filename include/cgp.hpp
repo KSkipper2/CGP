@@ -22,6 +22,7 @@
 #include "dataConverter.hpp"
 #include "runSettings.hpp"
 #include "constants.hpp"
+#include "metrics.hpp"
 
 using namespace std;
 
@@ -61,6 +62,7 @@ class CGP {
     
     private:
         // configuration
+        uint32_t cgpBitwidth;
         uint32_t populationCnt;
         uint64_t generationCnt;
         uint32_t columns;
@@ -80,12 +82,16 @@ class CGP {
         vector<genotype_t> genotypes; // genotype[0] = parent, genotype[1..populationCnt] = offspring
         
         // statistics
-        double accuracy = 0.0;
         uint32_t topFitness;
         uint32_t activeNodeCnt = 0;
         string usedMutationFunc;
         string usedFitnessFunc;
-        uint32_t incorrectTestVectorCnt = 0; // TODO
+        
+        // metrics of evolved model
+        ConfusionMatrix testDataMetrics;
+        ConfusionMatrix trainingDataMetrics;
+        ConfusionMatrix DatasetMetrics;     // metrics for the whole unseparated dataset
+
 
         mt19937 rng;
         uniform_int_distribution<uint32_t> dist_f;    // distribution for function genes
@@ -98,9 +104,9 @@ class CGP {
 
         void mutateGenotype(genotype_t& g, uint32_t geneToMutate);
         void findActiveNodes(const genotype_t& g, set<uint32_t>& activeNodes, uint32_t nodeIndex) const;
-        uint32_t fitnessWrongBits(vector<bitSlice_s> outputValues, vector<bitSlice_s> expectedValues, uint64_t evaluationDataCnt);
-        uint32_t fitnessWrongVectors(vector<bitSlice_s> outputValues, vector<bitSlice_s> expectedValues, uint64_t evaluationDataCnt);
-        uint32_t fitnessPercentageOfWV(vector<bitSlice_s> outputValues, vector<bitSlice_s> expectedValues, uint64_t evaluationDataCnt);
+        uint32_t fitnessWrongBits(vector<bitSlice_s> predictedValues, vector<bitSlice_s> expectedValues, uint64_t evaluationDataCnt);
+        uint32_t fitnessWrongVectors(vector<bitSlice_s> predictedValues, vector<bitSlice_s> expectedValues, uint64_t evaluationDataCnt);
+        uint32_t fitnessPercentageOfWV(vector<bitSlice_s> predictedValues, vector<bitSlice_s> expectedValues, uint64_t evaluationDataCnt);
         
         genotype_t mutateAnything();
         genotype_t mutateAnyNoDuplicate();
@@ -108,12 +114,15 @@ class CGP {
         genotype_t mutateOnlyActiveStatic();
         genotype_t mutateOnlyActiveUpdating();
         set<uint32_t> getActiveNodes(const genotype_t& g) const;
+        outputEvaluations_s getOutputEvaluations(const genotype_t& g, const vector<bitSlice_s>& evaluationData, uint64_t evaluationDataCnt) const;
         uint32_t evaluateFitness(const genotype_t& g, const vector<bitSlice_s>& evaluationData, uint64_t evaluationDataCnt, fitnessCb_t fitnessFunc);
 
         void generateInitialPopulation();
         void generateOffspring();
         bool selectFittest();
-        void assessAccuracy();
+        uint32_t getCMIndex(uint64_t bitValue) const;
+        void evaluateModelOnData(const genotype_t& g, const vector<bitSlice_s>& evaluationData, uint64_t evaluationDataCnt, ConfusionMatrix& matrix) const;
+        void getModelMetrics();
 
     public:
         CGP(CGPConfig config, CGPData& cgpData, uint32_t seed = random_device{}());
@@ -123,7 +132,7 @@ class CGP {
         
         // NOTE: returned values of following methods are valid only after calling `run()`
         uint32_t getTopFitness() const { return topFitness; }
-        double getAccuracy() const { return accuracy; }
+        double getAccuracy() const { return testDataMetrics.getAccuracy(); }
         uint32_t getActiveNodesCnt() const { return activeNodeCnt; }
         uint32_t getTransistorCnt() const;
         map<string, uint32_t> getGateCnt() const;
