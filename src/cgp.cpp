@@ -676,7 +676,9 @@ bool CGP::selectFittest() {
         if (fitness < bestFitness) {
             bestFitness = fitness;
             bestChildren.clear();
-        } else if (fitness == bestFitness) {
+        }
+        
+        if (fitness == bestFitness) {
             bestChildren.push_back(i);
         }
     }
