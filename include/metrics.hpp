@@ -51,6 +51,8 @@ class ConfusionMatrix {
         ConfusionMatrix& operator+=(const ConfusionMatrix& other);
         ConfusionMatrix operator+(const ConfusionMatrix& other) const;
 
+        void clear();
+
         double getAccuracy() const;
         double getClassPrecision(uint64_t classIdx) const;
         double getClassRecall(uint64_t classIdx) const;

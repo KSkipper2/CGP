@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <exception>
 #include <stdexcept>
+#include <algorithm>
 
 #include "metrics.hpp"
 
@@ -113,9 +114,20 @@ ConfusionMatrix ConfusionMatrix::operator+(const ConfusionMatrix& other) const {
 }
 
 /**
+ * @brief Sets all matrix cells to 0
+ */
+void ConfusionMatrix::clear() {
+    for (auto& row : matrix) {
+        std::fill(row.begin(), row.end(), 0);
+    }
+}
+
+/**
  * @brief Returns overall accuracy
  *
  * Acc = Sum of all D_k / N
+ *
+ * @return Accuracy, if the matrix is empty (N = 0), returns 0
  */
 double ConfusionMatrix::getAccuracy() const {
     uint64_t tpSum = 0;
@@ -126,13 +138,15 @@ double ConfusionMatrix::getAccuracy() const {
 
     uint64_t N = this->matrixSum();
 
-    return static_cast<double>(tpSum) / N;
+    return N == 0 ? 0.0 : static_cast<double>(tpSum) / N;
 }
 
 /**
  * @brief Returns precision for given class
  *
  * Pcs_k = D_k / P_k
+ * 
+ * @return Precision for given class, if given class was never predicted (i.e. P_k = 0), returns 0
  */
 double ConfusionMatrix::getClassPrecision(uint64_t classIdx) const {
     if (classIdx >= classCnt) {
@@ -142,13 +156,15 @@ double ConfusionMatrix::getClassPrecision(uint64_t classIdx) const {
     uint64_t P_k = columnSum(classIdx);
     uint64_t D_k = matrix[classIdx][classIdx];
 
-    return static_cast<double>(D_k) / P_k;
+    return P_k == 0 ? 0.0 : static_cast<double>(D_k) / P_k;
 }
 
 /**
  * @brief Returns recall for given class
  *
  * Rec_k = D_k / R_k
+ * 
+ * @return Recall for given class, if given class has no samples (i.e. R_k = 0), returns 0
  */
 double ConfusionMatrix::getClassRecall(uint64_t classIdx) const {
     if (classIdx >= classCnt) {
@@ -158,13 +174,15 @@ double ConfusionMatrix::getClassRecall(uint64_t classIdx) const {
     uint64_t R_k = rowSum(classIdx);
     uint64_t D_k = matrix[classIdx][classIdx];
 
-    return static_cast<double>(D_k) / R_k;
+    return R_k == 0 ? 0.0 : static_cast<double>(D_k) / R_k;
 }
 
 /**
  * @brief Returns F1 score for given class
  * 
  * F1_k = 2 * D_k / (R_k + P_k)
+ * 
+ * @return F1 score for given class, if given class has no samples and is never predicted (i.e. (R_k + P_k) = 0), returns 0
  */
 double ConfusionMatrix::getClassF1(uint64_t classIdx) const {
     if (classIdx >= classCnt) {
@@ -175,7 +193,7 @@ double ConfusionMatrix::getClassF1(uint64_t classIdx) const {
     uint64_t R_k = rowSum(classIdx);
     uint64_t P_k = columnSum(classIdx);
 
-    return (2.0f * D_k) / (R_k + P_k);
+    return (R_k + P_k) == 0 ? 0.0 : (2.0 * D_k) / (R_k + P_k);
 }
 
 
