@@ -209,3 +209,28 @@ All notable changes to this project
 ### Fixed
  - rare bug occurring in approximately 1 in 24 batch runs, where simultaneously ending threads would call `getUniqueStr()` at the same time; due to localtime not being thread safe the application would crash
  - parsing bug that did not allow seed values higher than 2147483648 due to wrong data type used for parsing that value  
+
+
+## [1.2.0] - 2026-12-09
+### Added
+ - class `ConfusionMatrix`
+ - additional metrics of evolved model - precision, recall and F1 score
+ - struct `outputEvaluations_s` for encapsulating returned results from genotype output evaluations
+
+### Changed
+ - some comments to be more descriptive
+ - `CGP` class members - added `testDataMetrics`, `trainingDataMetrics`, `DatasetMetrics` and removed `accuracy` and `incorrectTestVectorCnt`
+ - `CGPData` struct members - `outputClassCnt`, `outputEncoding` (needed for metric computation)
+ - moved genotype output evaluation logic to separate function `getOutputEvaluations()` so that it can be reused in metric computation
+ - in case more offspring have the same fitness, the parent is chosen at random; this is not really necesary as uniform randomness is already creating by mutation function, however it was changed to correspond to algorithm definition. This decision could be for optimization purposes reverted in the future and will also break backwards compatibility (runs with the same seed and configuration won't create the same result)
+
+### Fixed
+### **Major change** - all run results after this version behave differently even with identical configuration
+ - off by one bug that caused the last genotype in population to not be mutated
+ - incorrect behavior of next parent promotion, where neutral drift was not allowed (offspring with the same fitness score would not replace the parent)
+ - behavior of `fitnessWrongVectors()` function - incorrect vector count was not computed correctly at higher bitwidths
+ - `fitnessPercentageOfWV()` now returns 0 only when all training vectors are classified correctly 
+
+### Removed
+ - `assessAccuracy()` - not needed, all metrics are now handled via confusion matrices
+ - redundant 'irrelevant bits' cut-off in fitness functions (handled already in `getOutputEvaluations()`)
