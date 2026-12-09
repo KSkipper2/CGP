@@ -246,38 +246,22 @@ void CGP::findActiveNodes(const genotype_t& g, set<uint32_t>& activeNodes, uint3
 /**
  * @brief Fitness function calculating number of wrong bits in output (0 = best fitness)
  * 
- * Fitness is calculated by comparing output values with expected values bit by bit and counting number of different bits.
+ * Fitness is calculated by comparing predicted output values with expected values bit by bit and counting number of different bits.
  * 
- * @param outputValues Output values to compare, each `BitSlice` represents `CGP_BITWIDTH` bit of all data instances for given output
- * @param expectedValues Expected values to compare, each `BitSlice` represents `CGP_BITWIDTH` bit of all data instances for given output
+ * @param predictedValues Output values to compare, each `BitSlice` represents `CGP_BITWIDTH` bits of all data instances for given output
+ * @param expectedValues Expected values to compare, each `BitSlice` represents `CGP_BITWIDTH` bits of all data instances for given output
  * @param evaluationDataCnt Number of data instances in evaluation data, needed for cutting out irrelevant bits in last data vector
  * 
  * @return Fitness value, number of wrong bits (0 = best fitness)
  */
-uint32_t CGP::fitnessWrongBits(vector<bitSlice_s> outputValues, vector<bitSlice_s> expectedValues, uint64_t evaluationDataCnt) {
+uint32_t CGP::fitnessWrongBits(vector<bitSlice_s> predictedValues, vector<bitSlice_s> expectedValues, uint64_t /* evaluationDataCnt */) {
     uint32_t fitness = 0;
-    uint32_t evaluationCnt = (evaluationDataCnt + 63) / 64;
 
     for (uint32_t o = 0; o < data.n_o; o++) {
-        for (uint32_t i = 0; i < evaluationCnt; i++) {
-            uint64_t outputValue = outputValues[o].values[i];
-            uint64_t expectedValue = expectedValues[o].values[i];
+        for (uint32_t bfIdx = 0; bfIdx < predictedValues[o].values.size(); bfIdx++) {   // bfIdx = bitfield index
+            uint64_t diff = predictedValues[o].values[bfIdx] ^ expectedValues[o].values[bfIdx];
 
-            // cut out irrelevant bits (last data vector case)
-            if (i == evaluationCnt - 1) {
-                uint64_t relevantBits = evaluationDataCnt % 64;
-                uint64_t shift = 64 - relevantBits;
-
-                outputValue = (outputValue << shift) >> shift;
-                expectedValue = (expectedValue << shift) >> shift;
-            }
-
-            uint64_t diff = outputValue ^ expectedValue;
-
-            while (diff > 0) {
-                fitness += (diff & 1ULL);
-                diff >>= 1;
-            }
+            fitness += popcount(diff);
         }
     }
 
