@@ -23,6 +23,7 @@
 #include "runSettings.hpp"
 #include "constants.hpp"
 #include "metrics.hpp"
+#include "cgpRunner.hpp"
 
 using namespace std;
 
@@ -132,7 +133,11 @@ class CGP {
         
         // NOTE: returned values of following methods are valid only after calling `run()`
         uint32_t getTopFitness() const { return topFitness; }
-        double getAccuracy() const { return testDataMetrics.getAccuracy(); }
+        double getAccuracy(DatasetScope scope) const;
+        ModelAccuracy_s getAccuracy() const;
+        ModelPrecision_s getPrecision() const;
+        ModelRecall_s getRecall() const;
+        ModelF1_s getF1() const;
         uint32_t getActiveNodesCnt() const { return activeNodeCnt; }
         uint32_t getTransistorCnt() const;
         map<string, uint32_t> getGateCnt() const;

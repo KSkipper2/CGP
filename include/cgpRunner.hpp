@@ -13,11 +13,36 @@
 #include <cstdint>
 #include <string>
 #include <map>
+#include <vector>
 
 #include "runSettings.hpp"
 
 using namespace std;
 
+
+struct ModelAccuracy_s {
+    double training;
+    double test;
+    double whole;
+};
+
+struct ModelPrecision_s {
+    vector<double> training;
+    vector<double> test;
+    vector<double> whole;
+};
+
+struct ModelRecall_s {
+    vector<double> training;
+    vector<double> test;
+    vector<double> whole;
+};
+
+struct ModelF1_s {
+    vector<double> training;
+    vector<double> test;
+    vector<double> whole;
+};
 
 struct RunResult_s {
     int retVal;
@@ -27,7 +52,10 @@ struct RunResult_s {
     
     double runTime;
     
-    double accuracy;
+    ModelAccuracy_s accuracy;
+    ModelPrecision_s precision;
+    ModelRecall_s recall;
+    ModelF1_s f1;
     uint32_t topFitness;
     uint32_t activeNodesCnt;
     uint32_t transistorCnt;
@@ -46,8 +74,8 @@ class CGPRunner {
     private:
         RunSettings settings;
 
-        void makeCSVheader(ofstream& file);
-        void makeCSVentry(ofstream& file, const RunResult_s& result);
+        void makeCSVheader(ofstream& file, uint32_t classCnt);
+        void makeCSVentry(ofstream& file, uint32_t classCnt, const RunResult_s& result);
 
         RunResult_s runCGP(uint32_t runID, bool disableOutput);
 

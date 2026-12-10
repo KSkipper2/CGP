@@ -7,6 +7,7 @@
  * date: 24.03.2026
  */
 
+#include <cstdint>
 #include <iostream>
 #include <fstream>
 #include <vector>
@@ -14,6 +15,7 @@
 #include <chrono>
 #include <filesystem>
 #include <mutex>
+#include <string>
 
 #include "cgpRunner.hpp"
 #include "fileHandler.hpp"
@@ -36,11 +38,24 @@ CGPRunner::CGPRunner(RunSettings settings) : settings(settings) {}
  * 
  * @param file Output file stream of experiment results file, file is expected to be open in append mode
  */
-void CGPRunner::makeCSVheader(ofstream& file) {
+void CGPRunner::makeCSVheader(ofstream& file, uint32_t classCnt) {
     file << "seed,"
          << "runTime,"
-         << "accuracy,"
-         << "topFitness,"
+         << "testAccuracy,"
+         << "trainingAccuracy,"
+         << "wholeAccuracy,";
+    for (uint32_t cls = 0; cls < classCnt; cls++) {
+        file << "testPrecisionClass" << to_string(cls) << ","
+             << "testRecallClass" << to_string(cls) << ","
+             << "testF1Class" << to_string(cls) << ","
+             << "trainingPrecisionClass" << to_string(cls) << ","
+             << "trainingRecallClass" << to_string(cls) << ","
+             << "trainingF1Class" << to_string(cls) << ","
+             << "wholePrecisionClass" << to_string(cls) << ","
+             << "wholeRecallClass" << to_string(cls) << ","
+             << "wholeF1Class" << to_string(cls) << ",";
+    }
+    file << "topFitness,"
          << "activeNodesCnt,"
          << "transistorCnt,"
          << "andGate:cnt,"
@@ -74,17 +89,33 @@ void CGPRunner::makeCSVheader(ofstream& file) {
  * @param file Output file stream of experiment results file, file is expected to be open in append mode
  * @param result Run result to be written as a CSV entry
  */
-void CGPRunner::makeCSVentry(ofstream& file, const RunResult_s& result){
+void CGPRunner::makeCSVentry(ofstream& file, uint32_t classCnt, const RunResult_s& result){
     file << result.seed << ","
          << result.runTime << ","
-         << result.accuracy << ","
-         << result.topFitness << ","
+         << result.accuracy.test << ","
+         << result.accuracy.training << ","
+         << result.accuracy.whole << ",";
+    for (uint32_t cls = 0; cls < classCnt; cls++) {
+        file << to_string(result.precision.test[cls]) << ","
+             << to_string(result.recall.test[cls]) << ","
+             << to_string(result.f1.test[cls]) << ","
+             << to_string(result.precision.training[cls]) << ","
+             << to_string(result.recall.training[cls]) << ","
+             << to_string(result.f1.training[cls]) << ","
+             << to_string(result.precision.whole[cls]) << ","
+             << to_string(result.recall.whole[cls]) << ","
+             << to_string(result.f1.whole[cls]) << ",";
+    }
+    file << result.topFitness << ","
          << result.activeNodesCnt << ","
          << result.transistorCnt << ",";
 
-    for (const auto& [gateName, gateCount] : result.gateCnt) {
-        file << gateName << ":" << gateCount << "," ;
+    for (const char* gate : {"AND", "OR", "XOR", "BUF", "NOT", "ADD"}) {
+        file << gate << ':' << result.gateCnt.at(gate) << ',';
     }
+    // for (const auto& [gateName, gateCount] : result.gateCnt) {
+    //     file << gateName << ":" << gateCount << "," ;
+    // }
 
     file << result.chipArea << ",";
 
@@ -137,7 +168,10 @@ RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
         .runID = runID,
         .seed = seed,
         .runTime = 0.0,
-        .accuracy = 0.0,
+        .accuracy = {},
+        .precision = {},
+        .recall = {},
+        .f1 = {},
         .topFitness = numeric_limits<uint32_t>::max(),
         .activeNodesCnt = 0,
         .transistorCnt = 0,
@@ -186,6 +220,9 @@ RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
 
         result.runTime = CGPRunTime;
         result.accuracy = cgp.getAccuracy();
+        result.precision = cgp.getPrecision();
+        result.recall = cgp.getRecall();
+        result.f1 = cgp.getF1();
         result.topFitness = cgp.getTopFitness();
         result.activeNodesCnt = cgp.getActiveNodesCnt();
         result.transistorCnt = cgp.getTransistorCnt();
@@ -195,7 +232,7 @@ RunResult_s CGPRunner::runCGP(uint32_t runID, bool disableOutput) {
         result.usedFitnessFunc = cgp.getUsedFitnessFunc();
 
         LOG("CGP run completed in " << CGPRunTime << " s");
-        LOG("Accuracy: " << (result.accuracy * 100.0) << " %");
+        LOG("Accuracy: " << (result.accuracy.test * 100.0) << " %");
         LOG("Top fitness: " << result.topFitness);
         LOG("Average time per generation: " << CGPRunTime / cgpConfig.generationCnt << " s");
         
@@ -250,7 +287,7 @@ int CGPRunner::batchRun() {
     filesystem::create_directories(resultsDir);
 
     string experimentFileName = resultsDir + "/" + settings.getExperimentName() + ".csv";
-    bool isNewFile = !filesystem::exists(experimentFileName);
+    bool needsHeader = !filesystem::exists(experimentFileName) || filesystem::file_size(experimentFileName) == 0;
     ofstream experimentResults = ofstream(experimentFileName, ios::app);
 
     if (!experimentResults.is_open()) {
@@ -258,10 +295,6 @@ int CGPRunner::batchRun() {
         return 1;
     }
 
-    // Write CSV header if file is new
-    if (isNewFile) {
-        makeCSVheader(experimentResults);
-    }
 
     vector<future<RunResult_s>> threads;
     uint32_t threadCnt = settings.getThreadCnt();
@@ -281,9 +314,17 @@ int CGPRunner::batchRun() {
             continue;
         }
 
-        cout << "Thread " << i << " completed. Accuracy: " << (result.accuracy * 100.0) << " %, Run time: " << result.runTime << " s" << endl;
+        cout << "Thread " << i << " completed. Accuracy: " << (result.accuracy.test * 100.0) << " %, Run time: " << result.runTime << " s" << endl;
 
-        makeCSVentry(experimentResults, result);
+
+        // Write CSV header if file is new or empty; necessary after first run, due to header needing classCnt (= result.metric.anything.size())
+        uint32_t classCnt = result.precision.whole.size();
+        if (needsHeader) {
+            makeCSVheader(experimentResults, classCnt);
+            needsHeader = false;
+        }
+
+        makeCSVentry(experimentResults, classCnt, result);
     }
 
     experimentResults.close();

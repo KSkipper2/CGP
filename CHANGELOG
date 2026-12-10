@@ -234,3 +234,13 @@ All notable changes to this project
 ### Removed
  - `assessAccuracy()` - not needed, all metrics are now handled via confusion matrices
  - redundant 'irrelevant bits' cut-off in fitness functions (handled already in `getOutputEvaluations()`)
+
+
+## [1.2.1] - 2026-12-10
+### Added
+ - getter functions in `CGP` for previously added metrics
+ - batch runs now collect new metrics and include them in generated csv file
+
+### Fixed
+ - `valueCnt` calculation in `alignToCGPBitwidth()` for nominal attributes
+ - incorrect early alignment to `cgpBitwidth` in `getAttributeThreshold()` for nominal attributes removed

@@ -677,7 +677,7 @@ bool CGP::selectFittest() {
             bestFitness = fitness;
             bestChildren.clear();
         }
-        
+
         if (fitness == bestFitness) {
             bestChildren.push_back(i);
         }
@@ -825,6 +825,78 @@ void CGP::run() {
 
     getModelMetrics();
     activeNodeCnt = getActiveNodes(genotypes[0]).size();
+}
+
+/**
+ * @brief Returns overall accuracy for give dataset scope
+ */
+double CGP::getAccuracy(DatasetScope scope) const {
+    switch(scope) {
+        case TRAINING:
+            return trainingDataMetrics.getAccuracy();
+        case TEST:
+            return testDataMetrics.getAccuracy();
+        default:
+            return DatasetMetrics.getAccuracy();
+    }
+}
+
+/**
+ * @brief Returns accuracy for all dataset scopes in a struct
+ */
+ModelAccuracy_s CGP::getAccuracy() const {
+    ModelAccuracy_s accuracies = {
+        .training = trainingDataMetrics.getAccuracy(),
+        .test = testDataMetrics.getAccuracy(),
+        .whole = DatasetMetrics.getAccuracy()
+    };
+
+    return accuracies;
+}
+
+/**
+ * @brief Returns precision for all classes and dataset scopes in a struct
+ */
+ModelPrecision_s CGP::getPrecision() const {
+    ModelPrecision_s classPrecisions;
+
+    for (uint32_t cls = 0; cls < data.outputClassCnt; cls++) {
+        classPrecisions.training.push_back(trainingDataMetrics.getClassPrecision(cls));
+        classPrecisions.test.push_back(testDataMetrics.getClassPrecision(cls));
+        classPrecisions.whole.push_back(DatasetMetrics.getClassPrecision(cls));
+    }
+
+    return classPrecisions;
+}
+
+/**
+ * @brief Returns recall for all classes and dataset scopes in a struct
+ */
+ModelRecall_s CGP::getRecall() const {
+    ModelRecall_s classRecalls;
+
+    for (uint32_t cls = 0; cls < data.outputClassCnt; cls++) {
+        classRecalls.training.push_back(trainingDataMetrics.getClassRecall(cls));
+        classRecalls.test.push_back(testDataMetrics.getClassRecall(cls));
+        classRecalls.whole.push_back(DatasetMetrics.getClassRecall(cls));
+    }
+
+    return classRecalls;
+}
+
+/**
+ * @brief Returns F1 score for all classes and dataset scopes in a struct
+ */
+ModelF1_s CGP::getF1() const {
+    ModelF1_s classF1s;
+
+    for (uint32_t cls = 0; cls < data.outputClassCnt; cls++) {
+        classF1s.training.push_back(trainingDataMetrics.getClassF1(cls));
+        classF1s.test.push_back(testDataMetrics.getClassF1(cls));
+        classF1s.whole.push_back(DatasetMetrics.getClassF1(cls));
+    }
+
+    return classF1s;
 }
 
 /**

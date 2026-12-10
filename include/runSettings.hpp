@@ -107,6 +107,15 @@ enum FitnessFunction {
     PERCENTAGE_OF_WV
 };
 
+/**
+ * @brief Values describe which part of the dataset is ment in current context
+ */
+enum DatasetScope {
+    TRAINING,
+    TEST,
+    WHOLE
+};
+
 struct DataConverterConfig {
     uint32_t cgpBitwidth = DEFAULT_CGP_BITWIDTH;
     uint32_t trainingDataRatio = DEFAULT_TRAINING_DATA_RATIO;
