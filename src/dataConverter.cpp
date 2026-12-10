@@ -481,7 +481,9 @@ threshold_s DataConverter::getThreshByKMeans(uint32_t attributeIndex, uint32_t m
 void DataConverter::alignToCGPBitwidth(uint32_t attributeIndex, EncodingMode mode, threshold_s& threshold) {
     uint32_t maxBits = attributeIndex != dataset.attribs.size() - 1 ? maxBitsPerInput : maxBitsPerOutput;
     uint32_t bitsNeeded = 0;
-    uint32_t valueCnt = threshold.values.size() + 1;
+    // uint32_t valueCnt = threshold.values.size() + 1;
+    const Attribute& attribute = dataset.attribs[attributeIndex];
+    const auto valueCnt = attribute.type == NOMINAL ? attribute.nominalValues.size() : threshold.values.size() + 1;
 
     if (mode == ONE_HOT) {
         bitsNeeded = valueCnt;
@@ -532,18 +534,7 @@ threshold_s DataConverter::getAttributeThreshold(uint32_t attributeIndex, Encodi
             .values = {}
         };
 
-        uint32_t outputClassCnt = attrib.nominalValues.size();
-
-        if (encodingMode == ONE_HOT) {
-            resultThreshold.bitsNeeded = outputClassCnt;
-        } else {
-            resultThreshold.bitsNeeded = 1;
-            while ((1u << resultThreshold.bitsNeeded) < outputClassCnt) {
-                resultThreshold.bitsNeeded++;
-            }
-        }
-
-        convertedData.outputClassCnt = outputClassCnt;
+        convertedData.outputClassCnt = attrib.nominalValues.size();
     } else {
         switch (thresholdMode) {
             case QUANTIZATION:
